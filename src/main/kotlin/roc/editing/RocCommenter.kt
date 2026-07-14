@@ -1,0 +1,15 @@
+package org.roc.community.roc.editing
+
+import com.intellij.lang.Commenter
+
+class RocCommenter : Commenter {
+    override fun getLineCommentPrefix(): String = "#"
+
+    override fun getBlockCommentPrefix(): String? = null
+
+    override fun getBlockCommentSuffix(): String? = null
+
+    override fun getCommentedBlockCommentPrefix(): String? = null
+
+    override fun getCommentedBlockCommentSuffix(): String? = null
+}
