@@ -1,18 +1,22 @@
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
+import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
 
 plugins {
     id("org.jetbrains.kotlin.jvm")
     id("org.jetbrains.changelog")
     id("org.jetbrains.intellij.platform")
+    id("org.jetbrains.intellij.platform.grammarkit")
 }
+
+val generatedSources = layout.projectDirectory.dir("src/main/gen")
+val generatedRocPackage = "org/roc/community/roc"
 
 sourceSets.getByName("main") {
     java {
-        srcDir("src/main/gen")
+        srcDir(generatedSources)
     }
 }
-
 
 dependencies {
     testImplementation(libs.junit)
@@ -27,30 +31,64 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.12.2")
 }
 
+val rocLexer = tasks.register<GenerateLexerTask>("rocLexer") {
+    sourceFile = layout.projectDirectory.file("src/main/kotlin/roc/lexer/Roc.flex")
+    targetRootOutputDir = generatedSources
+    classpath(configurations.named("intellijPlatformJFlex"))
+    purgeOldFiles = false
 
+    val lexerFile = generatedSources.file("$generatedRocPackage/lexer/RocLexer.java").asFile
+    doFirst {
+        // JFlex backs up the old Java file when it overwrites one.
+        check(!lexerFile.exists() || lexerFile.delete()) { "Cannot replace $lexerFile" }
+    }
+    doLast {
+        // Keep the source header independent of the checkout path.
+        val original = lexerFile.readText()
+        val normalized = original.replaceFirst(Regex("(?m)^// source: .+$"), "// source: Roc.flex")
+        if (normalized != original) lexerFile.writeText(normalized)
+    }
+}
 
-val lexers = listOf(
-    Triple("roc", "roc", "src/main/kotlin/roc/lexer/Roc.flex"),
-)
+@Suppress("DEPRECATION")
+val rocParser = tasks.named<GenerateParserTask>("generateParser") {
+    sourceFile = layout.projectDirectory.file("src/main/kotlin/roc/parser/Roc.bnf")
+    targetRootOutputDir = generatedSources
+    pathToParser = "$generatedRocPackage/parser/RocParser.java"
+    pathToPsiRoot = "$generatedRocPackage/psi"
+    purgeOldFiles = false
 
-lexers.forEach { (lexerName, folder, lexerPath) ->
-    project.tasks.register<GenerateLexerTask>("${lexerName}Lexer") {
-        sourceFile = file(lexerPath)
-        targetRootOutputDir = file("src/main/gen")
-        purgeOldFiles.set(false)
-        doLast {
-            // post-process generated lexer files to match the output of the "Run JFlex Generator" action in IDEA
-            val flexFileName = file(lexerPath).name
-            file("src/main/gen").walk()
-                .filter { it.extension == "java" }
-                .forEach { javaFile ->
-                    val original = javaFile.readText()
-                    val normalized = original.replace(
-                        "// source: $lexerPath",
-                        "// source: $flexFileName"
-                    )
-                    if (normalized != original) javaFile.writeText(normalized)
-                }
+    val outputRoot = generatedSources.asFile
+    val parserFile = outputRoot.resolve(pathToParser.get())
+    val psiRoot = outputRoot.resolve(pathToPsiRoot.get())
+    doFirst {
+        // Require an empty parser and PSI output scope before generating.
+        for (oldOutput in listOf(parserFile, psiRoot)) {
+            check(oldOutput.deleteRecursively()) { "Cannot clear parser output: $oldOutput" }
         }
     }
+    doLast {
+        check(parserFile.isFile && psiRoot.resolve("RocTypes.java").isFile) { "Missing generated parser or PSI output" }
+        // Grammar-Kit's PrintWriter can suppress write errors. Check for the top-level closing brace.
+        val javaFiles = psiRoot.walkTopDown().filter { it.isFile && it.extension == "java" } + parserFile
+        for (file in javaFiles) {
+            check(file.readText().trimEnd().endsWith("\n}")) { "Incomplete generated source: $file" }
+        }
+    }
+}
+
+// Both tasks declare the shared source root as an output.
+listOf(rocLexer, rocParser).forEach {
+    it.configure {
+        outputs.upToDateWhen { false }
+        outputs.doNotCacheIf("The generated source root is shared") { true }
+    }
+}
+
+tasks.compileKotlin {
+    dependsOn(rocLexer, rocParser)
+}
+
+tasks.compileJava {
+    dependsOn(rocLexer, rocParser)
 }
