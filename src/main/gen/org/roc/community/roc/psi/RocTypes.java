@@ -111,9 +111,11 @@ public interface RocTypes {
   IElementType CLOSE_STRING_INTERPOLATION = new RocTokenType("CLOSE_STRING_INTERPOLATION");
   IElementType COMMA = new RocTokenType(",");
   IElementType COMMENT = new RocTokenType("COMMENT");
+  IElementType DEPRECATED_NUMBER_SUFFIX = new RocTokenType("DEPRECATED_NUMBER_SUFFIX");
   IElementType DOT = new RocTokenType(".");
   IElementType DOT_INT = new RocTokenType("DOT_INT");
   IElementType DOT_LOWER_IDENT = new RocTokenType("DOT_LOWER_IDENT");
+  IElementType DOT_QUESTION_LOWER_IDENT = new RocTokenType("DOT_QUESTION_LOWER_IDENT");
   IElementType DOT_STAR = new RocTokenType(".*");
   IElementType DOT_UPPER_IDENT = new RocTokenType("DOT_UPPER_IDENT");
   IElementType DOUBLE_DOT = new RocTokenType("..");
@@ -130,6 +132,7 @@ public interface RocTypes {
   IElementType KW_EXPOSES = new RocTokenType("exposes");
   IElementType KW_EXPOSING = new RocTokenType("exposing");
   IElementType KW_FOR = new RocTokenType("for");
+  IElementType KW_FOR_BANG = new RocTokenType("for!");
   IElementType KW_GENERATES = new RocTokenType("generates");
   IElementType KW_HAS = new RocTokenType("has");
   IElementType KW_HOSTED = new RocTokenType("hosted");
@@ -157,10 +160,14 @@ public interface RocTypes {
   IElementType LBRACK = new RocTokenType("[");
   IElementType LOWER_IDENT = new RocTokenType("LOWER_IDENT");
   IElementType LPAREN = new RocTokenType("(");
+  IElementType MALFORMED_DOT_QUESTION_IDENT = new RocTokenType("MALFORMED_DOT_QUESTION_IDENT");
+  IElementType MALFORMED_NO_SPACE_DOT_QUESTION_IDENT = new RocTokenType("MALFORMED_NO_SPACE_DOT_QUESTION_IDENT");
+  IElementType MALFORMED_NUMBER = new RocTokenType("MALFORMED_NUMBER");
   IElementType MULTILINE_STRING_START = new RocTokenType("MULTILINE_STRING_START");
   IElementType NAMED_UNDERSCORE = new RocTokenType("NAMED_UNDERSCORE");
   IElementType NO_SPACE_DOT_INT = new RocTokenType("NO_SPACE_DOT_INT");
   IElementType NO_SPACE_DOT_LOWER_IDENT = new RocTokenType("NO_SPACE_DOT_LOWER_IDENT");
+  IElementType NO_SPACE_DOT_QUESTION_LOWER_IDENT = new RocTokenType("NO_SPACE_DOT_QUESTION_LOWER_IDENT");
   IElementType NO_SPACE_DOT_UPPER_IDENT = new RocTokenType("NO_SPACE_DOT_UPPER_IDENT");
   IElementType NO_SPACE_LPAREN = new RocTokenType("NO_SPACE_LPAREN");
   IElementType NO_SPACE_OP_QUESTION = new RocTokenType("NO_SPACE_OP_QUESTION");
@@ -178,6 +185,8 @@ public interface RocTypes {
   IElementType OP_COLON = new RocTokenType(":");
   IElementType OP_COLON_EQUAL = new RocTokenType(":=");
   IElementType OP_DOUBLE_COLON = new RocTokenType("::");
+  IElementType OP_DOUBLE_DOT_EQUALS = new RocTokenType("..=");
+  IElementType OP_DOUBLE_DOT_LESS_THAN = new RocTokenType("..<");
   IElementType OP_DOUBLE_QUESTION = new RocTokenType("??");
   IElementType OP_DOUBLE_SLASH = new RocTokenType("//");
   IElementType OP_EQUALS = new RocTokenType("==");

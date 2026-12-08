@@ -6,12 +6,20 @@ import org.roc.community.roc.psi.RocTypes
 object RocTokenSets {
     // TODO: Maybe others too
     val IDENTIFIERS: TokenSet = TokenSet.create(RocTypes.LOWER_IDENT, RocTypes.UPPER_IDENT)
+    val OPTIONAL_FIELDS: TokenSet = TokenSet.create(
+        RocTypes.DOT_QUESTION_LOWER_IDENT, RocTypes.NO_SPACE_DOT_QUESTION_LOWER_IDENT,
+        RocTypes.MALFORMED_DOT_QUESTION_IDENT, RocTypes.MALFORMED_NO_SPACE_DOT_QUESTION_IDENT,
+    )
+    val NUMBERS: TokenSet = TokenSet.create(
+        RocTypes.INT, RocTypes.FLOAT, RocTypes.DEPRECATED_NUMBER_SUFFIX, RocTypes.MALFORMED_NUMBER,
+    )
     val COMMENTS: TokenSet = TokenSet.create(RocTypes.COMMENT)
 
     val KEYWORDS: TokenSet = TokenSet.create(
         RocTypes.KW_AND, RocTypes.KW_APP, RocTypes.KW_AS, RocTypes.KW_BREAK,
         RocTypes.KW_CRASH, RocTypes.KW_DBG, RocTypes.KW_ELSE, RocTypes.KW_EXPECT,
-        RocTypes.KW_EXPOSES, RocTypes.KW_EXPOSING, RocTypes.KW_FOR, RocTypes.KW_GENERATES,
+        RocTypes.KW_EXPOSES, RocTypes.KW_EXPOSING, RocTypes.KW_FOR, RocTypes.KW_FOR_BANG,
+        RocTypes.KW_GENERATES,
         RocTypes.KW_HAS, RocTypes.KW_HOSTED, RocTypes.KW_IF, RocTypes.KW_IMPLEMENTS,
         RocTypes.KW_IMPORT, RocTypes.KW_IMPORTS, RocTypes.KW_IN, RocTypes.KW_INTERFACE,
         RocTypes.KW_MATCH, RocTypes.KW_MODULE, RocTypes.KW_OR, RocTypes.KW_PACKAGE,
@@ -31,6 +39,7 @@ object RocTokenSets {
         RocTypes.OP_UNARY_MINUS,
         // spread / range / record-builder operators that happen to start with a dot
         RocTypes.DOUBLE_DOT, RocTypes.TRIPLE_DOT, RocTypes.DOT_STAR,
+        RocTypes.OP_DOUBLE_DOT_LESS_THAN, RocTypes.OP_DOUBLE_DOT_EQUALS,
     )
 
     val STRINGS: TokenSet = TokenSet.create(

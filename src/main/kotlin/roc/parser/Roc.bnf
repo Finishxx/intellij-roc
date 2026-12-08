@@ -61,6 +61,8 @@
     // dot family
     DOT = '.'
     DOUBLE_DOT = '..'
+    OP_DOUBLE_DOT_LESS_THAN = '..<'
+    OP_DOUBLE_DOT_EQUALS = '..='
     TRIPLE_DOT = '...'
     DOT_STAR = '.*'
     DOT_INT
@@ -69,12 +71,19 @@
     NO_SPACE_DOT_INT
     NO_SPACE_DOT_LOWER_IDENT
     NO_SPACE_DOT_UPPER_IDENT
+    // Explicit debug names keep lexer-only tokens in Grammar-Kit's generated table.
+    DOT_QUESTION_LOWER_IDENT = 'DOT_QUESTION_LOWER_IDENT'
+    NO_SPACE_DOT_QUESTION_LOWER_IDENT = 'NO_SPACE_DOT_QUESTION_LOWER_IDENT'
+    MALFORMED_DOT_QUESTION_IDENT = 'MALFORMED_DOT_QUESTION_IDENT'
+    MALFORMED_NO_SPACE_DOT_QUESTION_IDENT = 'MALFORMED_NO_SPACE_DOT_QUESTION_IDENT'
 
     // identifiers & literals
     LOWER_IDENT
     UPPER_IDENT
     INT
     FLOAT
+    DEPRECATED_NUMBER_SUFFIX = 'DEPRECATED_NUMBER_SUFFIX'
+    MALFORMED_NUMBER = 'MALFORMED_NUMBER'
     SINGLE_QUOTE
     UNDERSCORE = '_'
     NAMED_UNDERSCORE
@@ -102,6 +111,7 @@
     KW_EXPOSES = 'exposes'
     KW_EXPOSING = 'exposing'
     KW_FOR = 'for'
+    KW_FOR_BANG = 'for!'
     KW_GENERATES = 'generates'
     KW_HAS = 'has'
     KW_HOSTED = 'hosted'
@@ -153,6 +163,7 @@ private lexerOnlyTokens ::= COMMENT | OPAQUE_NAME | OP_BACKSLASH
 //   list keeps its container node with a "closer expected" error.
 
 // FIRST sets — lead tokens of each element kind, used only by the recover predicates below.
+// INT and FLOAT include signed literals. Invalid numeric spellings are not recovery stops.
 private exprFirst ::= INT | FLOAT | SINGLE_QUOTE | STRING_START | MULTILINE_STRING_START
                     | LOWER_IDENT | UPPER_IDENT | NAMED_UNDERSCORE | TRIPLE_DOT
                     | KW_IF | KW_MATCH | KW_FOR | KW_DBG | OP_BAR

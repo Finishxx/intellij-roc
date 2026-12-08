@@ -1,6 +1,7 @@
 package org.roc.community.roc.lexer
 
 import com.intellij.lexer.Lexer
+import com.intellij.psi.tree.IElementType
 import com.intellij.testFramework.LexerTestCase
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,9 +18,51 @@ class RocLexerTest : LexerTestCase() {
     override fun getPathToTestDataFile(extension: String): String =
         lexerTestDataPath().resolve(getTestName(true) + extension).toString()
 
-    // (TODO(incremental-lexing) in Roc.flex). These golden tests lock the forward token stream;
-    //   skip the platform's restart-equivalence check, which that design does not satisfy.
-    override fun checkCorrectRestart(text: String) {}
+    override fun doFileTest(fileExt: String) {
+        val text = loadTestDataFile(".$fileExt")
+        doTest(text)
+        checkCorrectRestart(text)
+    }
+
+    @Test
+    fun testMainTokens() = doFileTest("roc")
+
+    @Test
+    fun testMinusContexts() = doFileTest("roc")
+
+    @Test
+    fun testTupleIndices() = doFileTest("roc")
+
+    @Test
+    fun testAsciiControl() = doFileTest("roc")
+
+    @Test
+    fun testNumberSpelling() = doFileTest("roc")
+
+    @Test
+    fun testMinusAndOptionalFieldRestart() {
+        val text = "a-b; x-1; x=-1; x = -1; if True -10 else 1; x.?field .?field; -x; -"
+        val lexer = createLexer()
+        val expected = stream(createLexer(), text)
+        // Leave the reused lexer inside an interpolation before restarting it.
+        stream(lexer, "\"\${ x")
+        assertEquals(expected, stream(lexer, text))
+        // Check the saved state at every boundary, including the nonzero no-space states.
+        expected.forEachIndexed { index, token ->
+            assertEquals(expected.drop(index), stream(lexer, text, token.start, token.state))
+        }
+    }
+
+    private data class Token(val type: IElementType, val start: Int, val end: Int, val state: Int)
+
+    private fun stream(lexer: Lexer, text: String, start: Int = 0, state: Int = 0): List<Token> = buildList {
+        lexer.start(text, start, text.length, state)
+        while (true) {
+            val type = lexer.tokenType ?: break
+            add(Token(type, lexer.tokenStart, lexer.tokenEnd, lexer.state))
+            lexer.advance()
+        }
+    }
 
     // ---- lifted from all_syntax_test.roc (line range noted; see plan case-split) ----
     @Test

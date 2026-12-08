@@ -184,6 +184,9 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testExprTupleAccess() = doTest(true)
 
     @Test
+    fun testMalformedTupleIndex() = doTest(true)
+
+    @Test
     fun testExprMethodCall() = doTest(true)
 
     @Test
@@ -229,6 +232,18 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
 
     @Test
     fun testExprUnaryMinus() = doTest(true)
+
+    @Test
+    fun testSignedNumbers() = doTest(true)
+
+    @Test
+    fun testRemovedNumberSuffix() = doTest(true)
+
+    @Test
+    fun testMalformedNumberSpelling() = doTest(true)
+
+    @Test
+    fun testEscapedMultilineDollar() = doTest(true)
 
     @Test
     fun testExprUnaryBang() = doTest(true)
