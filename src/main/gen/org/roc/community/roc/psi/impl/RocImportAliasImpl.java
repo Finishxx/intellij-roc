@@ -28,9 +28,9 @@ public class RocImportAliasImpl extends ASTWrapperPsiElement implements RocImpor
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getUpperIdent() {
-    return findNotNullChildByType(UPPER_IDENT);
+    return findChildByType(UPPER_IDENT);
   }
 
 }

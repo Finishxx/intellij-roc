@@ -29,8 +29,8 @@ public class RocTargetFileImpl extends ASTWrapperPsiElement implements RocTarget
 
   @Override
   @Nullable
-  public RocString getString() {
-    return findChildByClass(RocString.class);
+  public RocTargetString getTargetString() {
+    return findChildByClass(RocTargetString.class);
   }
 
   @Override

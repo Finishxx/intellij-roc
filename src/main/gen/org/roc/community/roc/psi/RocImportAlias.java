@@ -7,7 +7,7 @@ import com.intellij.psi.PsiElement;
 
 public interface RocImportAlias extends PsiElement {
 
-  @NotNull
+  @Nullable
   PsiElement getUpperIdent();
 
 }

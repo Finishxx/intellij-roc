@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocPlatformTargets extends PsiElement {
 
   @NotNull
-  List<RocTargetsField> getTargetsFieldList();
+  List<RocTargetEntry> getTargetEntryList();
+
+  @NotNull
+  List<RocTargetInputsDir> getTargetInputsDirList();
 
 }

@@ -29,8 +29,14 @@ public class RocPlatformTargetsImpl extends ASTWrapperPsiElement implements RocP
 
   @Override
   @NotNull
-  public List<RocTargetsField> getTargetsFieldList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTargetsField.class);
+  public List<RocTargetEntry> getTargetEntryList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTargetEntry.class);
+  }
+
+  @Override
+  @NotNull
+  public List<RocTargetInputsDir> getTargetInputsDirList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTargetInputsDir.class);
   }
 
 }

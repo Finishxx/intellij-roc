@@ -8,7 +8,10 @@ import com.intellij.psi.PsiElement;
 public interface RocPackageEntry extends PsiElement {
 
   @Nullable
-  RocString getString();
+  RocPlainString getPlainString();
+
+  @Nullable
+  RocPlatformDependency getPlatformDependency();
 
   @NotNull
   PsiElement getLowerIdent();

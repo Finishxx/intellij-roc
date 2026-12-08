@@ -4,4 +4,4 @@ platform "foo"
     }
     exposes [Simple]
     packages {}
-    provides { init_for_host: "init" }
+    provides { "init-for-host": init }

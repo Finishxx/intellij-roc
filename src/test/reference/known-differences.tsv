@@ -53,10 +53,7 @@ roc-lang/test/alloc-count/app_try_field_read_callback.roc	line 30: <expr> expect
 roc-lang/test/alloc-count/app_try_unique_payload.roc	line 71: '{' expected
 roc-lang/test/alloc-count/app_while.roc	line 19: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/alloc-count/app_whole_move_field_reads.roc	line 28: <expr> expected
-roc-lang/test/alloc-count/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/archive/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/box-model-uniqueness/app.roc	line 24: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/box-model-uniqueness/platform/main.roc	line 15: LOWER_IDENT expected
 roc-lang/test/bump/field_kinds_dec_default_v1/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_dec_default_v2/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_default_20_v2/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
@@ -69,8 +66,6 @@ roc-lang/test/bump/field_kinds_signed_dec_default_v2/FieldKinds.roc	line 2: ',',
 roc-lang/test/bump/field_kinds_string_default_v1/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_string_default_v2/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_v1/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/bump/nested_public_v1/main.roc	line 1: ',', '.*', ']' or as expected
-roc-lang/test/bump/nested_public_v2/main.roc	line 1: ',', '.*', ']' or as expected
 roc-lang/test/bump/parser_v2_add_method/Parser.roc	line 23: <function type>, <tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
 roc-lang/test/bump/parser_v2_mixed/Parser.roc	line 19: <function type>, <tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
 roc-lang/test/cli/AliasedRequirement.roc	line 8: ':', '=', NO_SPACE_LPAREN or as expected
@@ -254,7 +249,6 @@ roc-lang/test/cli/boxy_compile_time_objects/Util.roc	line 3: <expr> expected
 roc-lang/test/cli/boxy_imported_custom_eq/pkg/Key.roc	line 3: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/boxy_interface_edits/Point.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/boxy_interface_edits/Spaced.roc	line 1: ',', '->' or '=>' expected
-roc-lang/test/cli/boxy_platform_evaluation/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/boxy_published_restitution/demands.roc	line 6: <expr>, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/boxy_published_restitution/ignores.roc	line 6: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/boxy_requirement_type_unit/platform/main.roc	line 7: LOWER_IDENT expected
@@ -266,35 +260,25 @@ roc-lang/test/cli/encoder_for_bare_formal_nominal.roc	line 8: ')', ',', NO_SPACE
 roc-lang/test/cli/issue9717-platform/NodeValue.roc	line 113: '{' expected
 roc-lang/test/cli/issue9717-platform/Signal.roc	line 48: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/issue9717-platform/Ui.roc	line 34: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/cli/issue9717-platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/issue_10124_spec_constr_case_budget/pkg/FxEnv.roc	line 16: '{' expected
 roc-lang/test/cli/issue_10124_spec_constr_case_budget/pkg/FxPath.roc	line 15: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/issue_10141_quote_dispatch_poison.roc	line 1: NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10156_structural_eq_evidence/Main.roc	line 12: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/cli/issue_10162_platform_derived_codec/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/issue_10207_structural_parser_empty_tag_union.roc	line 3: '{' expected
 roc-lang/test/cli/issue_10301_borrowed_sublist.roc	line 26: '{' expected
-roc-lang/test/cli/issue_10344_tag_union_non_tag_union/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_10345_required_provides/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_10347_distinct_local_proc_specializations/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_10369_reexported_alias_associated_items/Result.roc	line 3: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10379_custom_encoder_field_state/Main.roc	line 32: '{' expected
 roc-lang/test/cli/issue_10379_custom_encoder_field_state/platform/FieldFormat.roc	line 90: '{' expected
-roc-lang/test/cli/issue_10379_custom_encoder_field_state/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_10502_recursive_generic_nominal_map/Bar.roc	line 14: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/issue_10527_record_update_open_row.roc	line 20: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10560_generated_iterator_evidence.roc	line 28: '{' expected
 roc-lang/test/cli/issue_10584_encode_decode_custom_item_kind.roc	line 13: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
-roc-lang/test/cli/issue_10590_flat_requires_alias_relation/platform/main.roc	line 8: LOWER_IDENT expected
 roc-lang/test/cli/issue_10620_optimized_sublist_import/Main.roc	line 8: NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10620_optimized_sublist_import/Sublist.roc	line 4: '{' expected
 roc-lang/test/cli/issue_10648_osstr_missing_method/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_10667_nested_platform_exposes/platform/main.roc	line 3: ',', '.*', ']' or as expected
 roc-lang/test/cli/issue_10705_two_nested_platform_exposes/app.roc	line 13: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/cli/issue_10705_two_nested_platform_exposes/platform/main.roc	line 3: ',', '.*', ']' or as expected
 roc-lang/test/cli/issue_10788_nominal_record_update_rewrap/Sc.roc	line 9: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10788_nominal_record_update_rewrap/Sh.roc	line 9: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/cli/issue_10824_generated_codec_contract/platform/main.roc	line 10: LOWER_IDENT expected
 roc-lang/test/cli/issue_10847_nominal_record_patterns/binding.roc	line 5: ':', '::', ':=', <type header args>, '=', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or as expected
 roc-lang/test/cli/issue_10847_nominal_record_patterns/external.roc	line 6: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_10847_nominal_record_patterns/independent.roc	line 3: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
@@ -305,17 +289,11 @@ roc-lang/test/cli/issue_10847_nominal_record_patterns/nonexistent.roc	line 3: ',
 roc-lang/test/cli/issue_10847_nominal_record_patterns/omitted.roc	line 3: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
 roc-lang/test/cli/issue_10847_nominal_record_patterns/unannotated.roc	line 3: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
 roc-lang/test/cli/issue_10847_nominal_record_patterns/valid.roc	line 3: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
-roc-lang/test/cli/issue_10850_duplicate_platform_entrypoint_annotation.roc	line 10: LOWER_IDENT expected
-roc-lang/test/cli/issue_10871_platform_model_record_update/platform/main.roc	line 10: LOWER_IDENT expected
 roc-lang/test/cli/issue_10886/Foo.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/issue_10898_json_parse_nominal_record_platform.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/issue_10968_reencoded_decoded_str.roc	line 32: <expr> expected
 roc-lang/test/cli/issue_10987_affine_cipher_optimized.roc	line 12: ')', ',', NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_11158_empty_record_parser.roc	line 64: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/cli/issue_11220_required_main_host_entry/platform/aliases.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_11220_required_main_host_entry/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/issue_11344_shared_ctfe/Diagnostics.roc	line 12: <expr> expected
-roc-lang/test/cli/issue_11344_shared_ctfe/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/issue_11532_imported_destructure_closure/Setup.roc	line 7: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_11602_growing_where_nominal.roc	line 9: ':', '=', NO_SPACE_LPAREN or as expected
 roc-lang/test/cli/issue_11602_undeclared_where_nominal.roc	line 7: ':', '=', NO_SPACE_LPAREN or as expected
@@ -354,32 +332,16 @@ roc-lang/test/cli/issue_12608_try_after_custom_numeral/LevelReturn.roc	line 6: '
 roc-lang/test/cli/issue_12693_shared_package_cache/pkg/Api.roc	line 10: ',' or ']' expected
 roc-lang/test/cli/issue_12701_shared_package_codec_cache/pkg/Api.roc	line 2: ',' or ']' expected
 roc-lang/test/cli/issue_12728_boxy_built_codecs/App.roc	line 31: '{' expected
-roc-lang/test/cli/issue_12744_platform_derived_codec/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_12767_local_type_rejected_return.roc	line 2: <expr> expected
 roc-lang/test/cli/issue_12798_cache_determinism/main.roc	line 14: '{' expected
-roc-lang/test/cli/issue_12851_provides_undeclared_type/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/cli/issue_12851_provides_undeclared_type/platform_anno_only/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_12859_build_then_test/Color.roc	line 5: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_12869_branching_recursive_closure/LocalMethod.roc	line 40: ',', '->', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, where or '}' expected
 roc-lang/test/cli/issue_12919/Gates.roc	line 51: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/cli/issue_12967_module_test_finds_owning_main/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/cli/issue_12969_identical_modules_across_packages/platform/main.roc	line 9: LOWER_IDENT expected
 roc-lang/test/cli/issue_13079/Repro.roc	line 5: <expr> expected
-roc-lang/test/cli/issue_13113_platform_type_variables/invalid_provides_platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_13113_platform_type_variables/invalid_requires_platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_13113_platform_type_variables/valid_platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_13215_cached_module_tests/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/cli/issue_13218_unbound_hosted_import/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_13281_hoist_generic_destructure.roc	line 8: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_13344_twice_read_nominal_field/Output.roc	line 27: '{' expected
-roc-lang/test/cli/issue_13363_provided_nominal_wrapper/platform.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_9691_expect_try_tag_discriminant.roc	line 11: '{' expected
-roc-lang/test/cli/issue_9731_nominal_for_clause/platform/platform.roc	line 9: LOWER_IDENT expected
 roc-lang/test/cli/issue_9762_record_platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_9826_open_host_boundary/hosted/platform/platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_9826_open_host_boundary/hosted_no_ext/platform/platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_9826_open_host_boundary/provides/platform/platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/issue_9864_static_dispatch_package_nominal/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_9875_nested_associated_alias.roc	line 6: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_9875_toplevel_alias.roc	line 6: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/issue_9889_roc_parser/CSV.roc	line 18: '{' expected
@@ -388,7 +350,6 @@ roc-lang/test/cli/issue_9889_roc_parser/Issue10167BoxedParserConst.roc	line 9: N
 roc-lang/test/cli/issue_9889_roc_parser/Parser.roc	line 102: '{' expected
 roc-lang/test/cli/issue_9889_roc_parser/String.roc	line 98: '{' expected
 roc-lang/test/cli/issue_9892_associated_method_by_reference.roc	line 9: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/cli/issue_9912_platform_url_package/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/issue_9943_ambiguous_where_second_use.roc	line 13: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/issue_9968_pin_deferred_spec_requests/cli_repro_pkg/Builder.roc	line 15: '{' expected
 roc-lang/test/cli/issue_9968_pin_deferred_spec_requests/cli_repro_pkg/Cli.roc	line 20: <function type>, <tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
@@ -414,16 +375,10 @@ roc-lang/test/cli/multi_module_default_expect/Main.roc	line 9: NO_SPACE_DOT_LOWE
 roc-lang/test/cli/mutually_recursive_record_defaults.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/open_records_imported/ImportedOpenRecordsRejected.roc	line 8: ',', '->' or '=>' expected
 roc-lang/test/cli/optional_field_host_boundary/absorbed_default/app.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/optional_field_host_boundary/absorbed_default/platform/platform.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/optional_field_host_boundary/hosted/platform/Fallible.roc	line 2: ':' expected
-roc-lang/test/cli/optional_field_host_boundary/hosted/platform/platform.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/optional_field_host_boundary/provides/platform/platform.roc	line 2: ':' expected
-roc-lang/test/cli/platform_expect_requires/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/platform_requirement_wider_error_row/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/platform_typed_constant/platform.roc	line 5: LOWER_IDENT expected
 roc-lang/test/cli/point_default_through_try/Point.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/polymorphic_constant_derived_instance/platform.roc	line 5: LOWER_IDENT expected
-roc-lang/test/cli/reassign_type_error_platform_root/platform.roc	line 7: LOWER_IDENT expected
 roc-lang/test/cli/record_update_nominal_result.roc	line 10: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/recursive_record_default.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/runtime_simd_smoke.roc	line 24: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
@@ -433,14 +388,11 @@ roc-lang/test/cli/same_name_module_default_crash/platform/main.roc	line 7: LOWER
 roc-lang/test/cli/simd_inspect.roc	line 26: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/simd_prefilter_codegen.roc	line 16: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/cli/source_file_identity/First.roc	line 5: <expr> expected
-roc-lang/test/cli/source_file_identity/MinimalGlue.roc	line 1: ',' or '}' expected
 roc-lang/test/cli/source_file_identity/Second.roc	line 5: <expr> expected
 roc-lang/test/complex_package/Field.roc	line 43: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/complex_package/Pipeline.roc	line 48: '{' expected
 roc-lang/test/complex_package/Transform.roc	line 18: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/complex_package/Validator.roc	line 71: '{' expected
-roc-lang/test/downstream-compiler/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/dylib/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/echo/EchoFrame.roc	line 20: '{' expected
 roc-lang/test/echo/EchoHandler.roc	line 7: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/echo/Issue11737Db.roc	line 2: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
@@ -556,25 +508,20 @@ roc-lang/test/echo/to_inspect_override_forms.roc	line 61: ')', ',', NO_SPACE_DOT
 roc-lang/test/echo/utf16_errors_at_every_position.roc	line 44: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/echo/utf8_errors_at_every_position.roc	line 67: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/fuzzing/corpus/canonicalize/issue-10141.roc	line 1: NO_SPACE_LPAREN expected
-roc-lang/test/fuzzing/corpus/canonicalize/issue-10850.roc	line 11: LOWER_IDENT expected
 roc-lang/test/fuzzing/corpus/canonicalize/issue-11233.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/canonicalize/issue-11259.roc	line 6: NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/canonicalize/issue-11263.roc	line 2: '{' expected
 roc-lang/test/fuzzing/corpus/parse/issue-10056.roc	line 2: '=' or NO_SPACE_LPAREN expected
-roc-lang/test/fuzzing/corpus/parse/issue-10094.roc	line 1: ',', '.*', ']' or as expected
 roc-lang/test/fuzzing/corpus/parse/issue-10096.roc	line 2: MULTILINE_STRING_START, NO_SPACE_LPAREN, OPEN_STRING_INTERPOLATION or STRING_PART expected
 roc-lang/test/fuzzing/corpus/parse/issue-10097.roc	line 2: '=', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or as expected
-roc-lang/test/fuzzing/corpus/parse/issue-10480.roc	line 1: ',', '.*', ']' or as expected
 roc-lang/test/fuzzing/corpus/parse/issue-11043.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/parse/issue-11160.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/parse/issue-11208.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/parse/issue-11273.roc	line 1: ')', ',' or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/parse/issue-9786.roc	line 1: '=', NO_SPACE_LPAREN or as expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-10056.roc	line 2: '=' or NO_SPACE_LPAREN expected
-roc-lang/test/fuzzing/corpus/tokenize/issue-10094.roc	line 1: ',', '.*', ']' or as expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-10096.roc	line 2: MULTILINE_STRING_START, NO_SPACE_LPAREN, OPEN_STRING_INTERPOLATION or STRING_PART expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-10097.roc	line 2: '=', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or as expected
-roc-lang/test/fuzzing/corpus/tokenize/issue-10480.roc	line 1: ',', '.*', ']' or as expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-11043.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-11160.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fuzzing/corpus/tokenize/issue-11208.roc	line 1: NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
@@ -597,21 +544,14 @@ roc-lang/test/fx-open/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/fx-open/rejected_quote_in_main_result.roc	line 12: ')', ',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/fx-open/test_three_branches.roc	line 8: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/fx/aoc_day2.roc	line 11: '{' expected
-roc-lang/test/fx/boxy_procedure_aliases.roc	line 4: <module name>, LOWER_IDENT, STRING_START or UPPER_IDENT expected
 roc-lang/test/fx/callable_iterator_result_host_round_trip.roc	line 26: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
 roc-lang/test/fx/check_then_test_served_callees_pkg/P.roc	line 7: <function type>, <tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
 roc-lang/test/fx/control_flow_iterator_join_host_round_trip.roc	line 55: '{' expected
 roc-lang/test/fx/dbg_corrupts_recursive_tag_union.roc	line 42: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/fx/dict_pseudo_seed_repro.roc	line 11: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/fx/directory_qualified_local_module/Src/Widget.roc	line 1: LOWER_IDENT, STRING_START or UPPER_IDENT expected
 roc-lang/test/fx/directory_qualified_local_module/main.roc	line 3: DOT_UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT, as or exposing expected
-roc-lang/test/fx/directory_qualified_local_module/package/main.roc	line 3: DOT_UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT, as or exposing expected
 roc-lang/test/fx/drop_prefix_match_uaf.roc	line 9: '{' expected
 roc-lang/test/fx/early_return_rc.roc	line 23: '{' expected
-roc-lang/test/fx/import_paths/consumer/main.roc	line 3: LOWER_IDENT, STRING_START or UPPER_IDENT expected
-roc-lang/test/fx/import_paths/dependency/main.roc	line 3: LOWER_IDENT, STRING_START or UPPER_IDENT expected
-roc-lang/test/fx/import_paths/package/Pages/Admin/View.roc	line 2: LOWER_IDENT, STRING_START or UPPER_IDENT expected
-roc-lang/test/fx/import_paths/package/main.roc	line 3: LOWER_IDENT, STRING_START or UPPER_IDENT expected
 roc-lang/test/fx/index_oob_instantiate.roc	line 16: '{' expected
 roc-lang/test/fx/inline_list_slow_arms.roc	line 19: '{' expected
 roc-lang/test/fx/issue8826_full.roc	line 8: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
@@ -669,8 +609,6 @@ roc-lang/test/fx/packed_list_two_bodies.roc	line 27: '{' expected
 roc-lang/test/fx/platform/Builder.roc	line 6: ',', '->' or '=>' expected
 roc-lang/test/fx/platform/Padded.roc	line 9: ',', '->' or '=>' expected
 roc-lang/test/fx/platform/Proc.roc	line 22: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/fx/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/fx/platform/requirement_codecs.roc	line 8: LOWER_IDENT expected
 roc-lang/test/fx/question_mark_operator.roc	line 19: '{' expected
 roc-lang/test/fx/record_builder_cli_parser.roc	line 52: NO_SPACE_LPAREN expected
 roc-lang/test/fx/record_builder_imported_map2_repro.roc	line 15: NO_SPACE_LPAREN expected
@@ -706,56 +644,15 @@ roc-lang/test/fx/where_method_try_question_hosted_wrapper.roc	line 36: NO_SPACE_
 roc-lang/test/fx/wildcard_match_open_union_bug.roc	line 25: '{' expected
 roc-lang/test/fx/zst_nested_singleton_shapes.roc	line 29: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/glue/app-model/View.roc	line 5: ',', '->' or '=>' expected
-roc-lang/test/glue/app-model/main.roc	line 11: LOWER_IDENT expected
-roc-lang/test/glue/application-only-requires/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/bang-record-fields/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/boxed-app-type/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/boxed-iter-stream/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/glue/cli-main/contract.roc	line 13: '{' expected
-roc-lang/test/glue/cli-main/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/declared-name-collisions/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/duplicate-tags/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/glue/frozen-generator/main.roc	line 1: ',' or '}' expected
 roc-lang/test/glue/generic-callable-arg/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/generic-nominal-shapes/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/hosted-erased-generic-callback/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/imported-nominal-field/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/glue/keyword-names/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/glue/layout-probe/contract.roc	line 109: '{' expected
-roc-lang/test/glue/layout-probe/main.roc	line 31: LOWER_IDENT expected
 roc-lang/test/glue/nominal-canonical-field/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/opaque-ownership/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/package-nominal-api/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/payload-free-tag-union/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/provided-context-callable-outcome/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/record-function-field/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/glue/recursive-slot-box/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/return-list-elements/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/glue/rust-include/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/single-tag-multi-payload/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/single-tag-vector-payloads/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/tag-union-layouts/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/try-box-model/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/type-catalog/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/glue/unresolved-arg-by-value/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/unresolved-by-value/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/glue/zero-sized-values/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/glue/zig-keyword-tags/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/duplicate_hosted_entry/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/issue_10423_hosted_implementation/main.roc	line 6: <expr>, <value annotation>, <value decl>, UPPER_IDENT, break, crash, expect, import, return, targets, var or while expected
-roc-lang/test/hosted-section-errors/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/platform_root_hosted_declaration/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/platform_root_hosted_entry/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/unbound_hosted_call/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted-section-errors/unlisted_hosted_declaration/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/hosted_nominal_return/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/http-headers/app.roc	line 55: '{' expected
-roc-lang/test/http-headers/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/int/platform/main.roc	line 12: LOWER_IDENT expected
 roc-lang/test/json-decoder/app.roc	line 94: '{' expected
 roc-lang/test/json-decoder/camel_app.roc	line 20: '{' expected
-roc-lang/test/json-decoder/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/missing-host-symbol/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/package-effect-boundary/pfroot/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/package_simple_parser/Parser.roc	line 27: <function type>, <tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
 roc-lang/test/perf/all_syntax_modules/Records.roc	line 26: NO_SPACE_LPAREN expected
@@ -764,30 +661,19 @@ roc-lang/test/perf/all_syntax_modules/Strings.roc	line 18: NO_SPACE_LPAREN expec
 roc-lang/test/perf/all_syntax_modules/main.roc	line 23: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
 roc-lang/test/postcheck/boxy_construct_imported_generic_nominal/Optional.roc	line 1: ':' expected
 roc-lang/test/postcheck/boxy_construct_imported_generic_nominal/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/postcheck/boxy_rejected_provided_export/platform/main.roc	line 10: LOWER_IDENT expected
-roc-lang/test/postcheck/erased_callable_alias_digest/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/postcheck/erased_callable_return_forwarding/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_10027_duplicate_dispatch_targets/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_10028_tag_pattern/platform/Draw.roc	line 13: '{' expected
 roc-lang/test/postcheck/issue_10028_tag_pattern/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_10071_exposed_capturing_constant/app_helper_field_dispatch.roc	line 20: '{' expected
 roc-lang/test/postcheck/issue_10071_exposed_capturing_constant/platform/Http.roc	line 9: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/postcheck/issue_10071_exposed_capturing_constant/platform/invalid_hosted.roc	line 7: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_10071_exposed_capturing_constant/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_10220_cross_module_nominal_platform_type/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_10403_unannotated_record_closure/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_10670_platform_required_capture.roc	line 8: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_10870_hosted_try_nominal_arg_mismatch/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_10977_decoded_structural_tag_lifted_to_nominal/app.roc	line 15: '{' expected
 roc-lang/test/postcheck/issue_10977_decoded_structural_tag_lifted_to_nominal/app_imported_parse.roc	line 8: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/postcheck/issue_11265_each_forwarded_requirements/platform/NodeValue.roc	line 113: '{' expected
 roc-lang/test/postcheck/issue_11265_each_forwarded_requirements/platform/Signal.roc	line 48: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/postcheck/issue_11265_each_forwarded_requirements/platform/Ui.roc	line 34: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/postcheck/issue_11265_each_forwarded_requirements/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_11287_hosted_try_host_abi_layout/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_11287_hosted_try_return/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_11288_nested_task_closure_evidence/platform/Files.roc	line 9: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/postcheck/issue_11288_nested_task_closure_evidence/platform/main.roc	line 10: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_11292_generalized_string_pattern/custom.roc	line 46: ')', ',' or NO_SPACE_LPAREN expected
 roc-lang/test/postcheck/issue_11292_generalized_string_pattern/expect.roc	line 15: ')', ',' or NO_SPACE_LPAREN expected
 roc-lang/test/postcheck/issue_11292_generalized_string_pattern/expect_only.roc	line 19: ')', ',' or NO_SPACE_LPAREN expected
@@ -823,19 +709,9 @@ roc-lang/test/postcheck/issue_12230_codec_result_specialized_per_module/app.roc	
 roc-lang/test/postcheck/issue_12230_codec_result_specialized_per_module/lifted.roc	line 23: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/postcheck/issue_12230_codec_result_specialized_per_module/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/postcheck/issue_12632_capturing_main_function_to_host_box/platform/Prog.roc	line 6: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/postcheck/issue_12632_capturing_main_function_to_host_box/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_13009_derived_hash_write_order/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_13249_platform_callback/pf/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_9750_opaque_imported_nested_alias/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/postcheck/issue_9767_platform_generic_state/platform/main.roc	line 13: LOWER_IDENT expected
-roc-lang/test/postcheck/lir_pass_box_reuse/platform.roc	line 8: LOWER_IDENT expected
 roc-lang/test/postcheck/platform_required_init/app.roc	line 14: '{' expected
 roc-lang/test/postcheck/platform_required_init/platform/main.roc	line 10: LOWER_IDENT expected
 roc-lang/test/postcheck/platform_requires_imported_generic_type/platform/Program.roc	line 3: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/postcheck/platform_requires_imported_generic_type/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/postcheck/provided_callable_boundary/platform/main.roc	line 7: LOWER_IDENT expected
-roc-lang/test/postcheck/provided_callable_context_union/platform/main.roc	line 9: LOWER_IDENT expected
-roc-lang/test/provided-callable-host/platform/main.roc	line 13: LOWER_IDENT expected
 roc-lang/test/repros/issue-13035/inhabited.roc	line 18: '{' expected
 roc-lang/test/repros/issue-13056/main.roc	line 7: <expr> expected
 roc-lang/test/repros/issue-13057/Probe.roc	line 47: ',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN, as or '|' expected
@@ -847,37 +723,19 @@ roc-lang/test/repros/issue-13081/boxy.roc	line 37: NO_SPACE_DOT_LOWER_IDENT, NO_
 roc-lang/test/repros/issue-13081/lib/W.roc	line 34: '{' expected
 roc-lang/test/repros/issue-13101/main.roc	line 9: '{' expected
 roc-lang/test/repros/issue-13165/Repro.roc	line 7: <expr> expected
-roc-lang/test/repros/issue_13102_wasm_dbg/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/repros/parser-compiler-issues/StreamRecordUpdate.roc	line 17: '{' expected
 roc-lang/test/simd/SimdDifferential.roc	line 1344: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/simd/oracle/SimdOracle.roc	line 91: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
-roc-lang/test/static-data-host/platform/main.roc	line 32: LOWER_IDENT expected
-roc-lang/test/str/platform/main.roc	line 8: LOWER_IDENT expected
 roc-lang/test/wasm/boxy_padded_records_app.roc	line 5: ',', '->' or '=>' expected
 roc-lang/test/wasm/builtin_routing_static_lib_app.roc	line 36: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/wasm/field_default_root_order/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/wasm/hosted_try_widen_static_lib_app.roc	line 10: '{' expected
-roc-lang/test/wasm/issue_10827_strong_intrinsic_host/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/issue_10951_wasm_exports/empty_exports/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/issue_10951_wasm_exports/missing_exports/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/issue_10951_wasm_exports/unknown_export/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/wasm/issue_10957_json_camel_long_field_static_lib_app.roc	line 16: '{' expected
 roc-lang/test/wasm/issue_11419_static_record_reloc_order_static_lib_app.roc	line 21: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/wasm/issue_11455_boxed_zst_nominal_payload_static_lib_app.roc	line 18: '{' expected
-roc-lang/test/wasm/issue_12554_reserved_low_memory/platform/main.roc	line 7: LOWER_IDENT expected
 roc-lang/test/wasm/issue_13028_small_copy_app.roc	line 15: '{' expected
 roc-lang/test/wasm/issue_13029_static_data_segments_app.roc	line 30: '{' expected
-roc-lang/test/wasm/issue_13195_unreached_provide/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/issue_9801_spec_constr_realloc/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/wasm/list_builtin_static_lib_app.roc	line 5: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/wasm/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/reserved-low-memory-platform/main.roc	line 8: LOWER_IDENT expected
 roc-lang/test/wasm/spec_constr_return_target_app.roc	line 12: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/wasm/stack_first_maximum_memory_too_large/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/static-lib-platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/target_config_memory_size_invalid/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/target_config_not_constant/platform/main.roc	line 5: LOWER_IDENT expected
-roc-lang/test/wasm/target_config_unknown_field/platform/main.roc	line 5: LOWER_IDENT expected
 roc-lang/test/wasm/utf_errors_at_every_position_static_lib_app.roc	line 73: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/wasm/wasm32v1_vector_app.roc	line 11: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
-roc-lang/test/wasm/wasm_import_conflict/platform/main.roc	line 5: LOWER_IDENT expected

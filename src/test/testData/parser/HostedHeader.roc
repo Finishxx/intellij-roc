@@ -1,1 +1,1 @@
-hosted [readLine, writeLine]
+hosted [readLine, Console.Terminal.write! as Write, Console.Terminal.*]

@@ -1,1 +1,1 @@
-module [foo as bar, Baz.*, Qux as Quux]
+module [foo as bar, Baz.*, Qux as Quux, Ui.Theme.Dark, Ui.Theme.*, Ui.Paint.draw as Draw, Ui.palette.Kind as Color]

@@ -29,8 +29,8 @@ public class RocPlatformProvidesImpl extends ASTWrapperPsiElement implements Roc
 
   @Override
   @NotNull
-  public List<RocPlatformProvidesField> getPlatformProvidesFieldList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocPlatformProvidesField.class);
+  public List<RocSymbolMapEntry> getSymbolMapEntryList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocSymbolMapEntry.class);
   }
 
 }

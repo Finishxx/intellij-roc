@@ -29,8 +29,8 @@ public class RocImportStatementImpl extends ASTWrapperPsiElement implements RocI
 
   @Override
   @Nullable
-  public RocFunctionType getFunctionType() {
-    return findChildByClass(RocFunctionType.class);
+  public RocFileImport getFileImport() {
+    return findChildByClass(RocFileImport.class);
   }
 
   @Override
@@ -47,56 +47,8 @@ public class RocImportStatementImpl extends ASTWrapperPsiElement implements RocI
 
   @Override
   @Nullable
-  public RocInferredType getInferredType() {
-    return findChildByClass(RocInferredType.class);
-  }
-
-  @Override
-  @Nullable
-  public RocInferredTypeVar getInferredTypeVar() {
-    return findChildByClass(RocInferredTypeVar.class);
-  }
-
-  @Override
-  @Nullable
   public RocModuleName getModuleName() {
     return findChildByClass(RocModuleName.class);
-  }
-
-  @Override
-  @Nullable
-  public RocRecordType getRecordType() {
-    return findChildByClass(RocRecordType.class);
-  }
-
-  @Override
-  @Nullable
-  public RocString getString() {
-    return findChildByClass(RocString.class);
-  }
-
-  @Override
-  @Nullable
-  public RocTagUnionType getTagUnionType() {
-    return findChildByClass(RocTagUnionType.class);
-  }
-
-  @Override
-  @Nullable
-  public RocTupleType getTupleType() {
-    return findChildByClass(RocTupleType.class);
-  }
-
-  @Override
-  @Nullable
-  public RocTypeReference getTypeReference() {
-    return findChildByClass(RocTypeReference.class);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getLowerIdent() {
-    return findChildByType(LOWER_IDENT);
   }
 
 }

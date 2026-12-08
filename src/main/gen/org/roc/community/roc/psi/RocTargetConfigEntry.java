@@ -5,12 +5,15 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface RocTargetLinkEntry extends PsiElement {
+public interface RocTargetConfigEntry extends PsiElement {
 
-  @NotNull
-  List<RocTargetFile> getTargetFileList();
+  @Nullable
+  RocTargetConfigValue getTargetConfigValue();
 
-  @NotNull
+  @Nullable
+  RocTargetFileList getTargetFileList();
+
+  @Nullable
   PsiElement getLowerIdent();
 
 }

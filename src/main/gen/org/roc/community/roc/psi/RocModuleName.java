@@ -7,6 +7,12 @@ import com.intellij.psi.PsiElement;
 
 public interface RocModuleName extends PsiElement {
 
+  @NotNull
+  List<RocImportDirectory> getImportDirectoryList();
+
+  @Nullable
+  RocImportRoot getImportRoot();
+
   @Nullable
   PsiElement getLowerIdent();
 

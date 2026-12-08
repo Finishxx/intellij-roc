@@ -11,14 +11,14 @@ import static org.roc.community.roc.psi.RocTypes.*;
 import com.intellij.extapi.psi.ASTWrapperPsiElement;
 import org.roc.community.roc.psi.*;
 
-public class RocTargetLinkTypeImpl extends ASTWrapperPsiElement implements RocTargetLinkType {
+public class RocSymbolMapEntryImpl extends ASTWrapperPsiElement implements RocSymbolMapEntry {
 
-  public RocTargetLinkTypeImpl(@NotNull ASTNode node) {
+  public RocSymbolMapEntryImpl(@NotNull ASTNode node) {
     super(node);
   }
 
   public void accept(@NotNull RocVisitor visitor) {
-    visitor.visitTargetLinkType(this);
+    visitor.visitSymbolMapEntry(this);
   }
 
   @Override
@@ -29,8 +29,14 @@ public class RocTargetLinkTypeImpl extends ASTWrapperPsiElement implements RocTa
 
   @Override
   @NotNull
-  public List<RocTargetLinkEntry> getTargetLinkEntryList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTargetLinkEntry.class);
+  public RocPlainString getPlainString() {
+    return findNotNullChildByClass(RocPlainString.class);
+  }
+
+  @Override
+  @Nullable
+  public RocSymbolFunction getSymbolFunction() {
+    return findChildByClass(RocSymbolFunction.class);
   }
 
 }
