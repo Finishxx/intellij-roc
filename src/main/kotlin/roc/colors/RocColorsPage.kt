@@ -30,11 +30,6 @@ private val DEMO_TEXT: String by lazy {
         .getResourceAsStream("org/roc/community/roc/colors/highlighterDemoText.roc")
         ?: error("Cannot load resource `org/roc/community/roc/colors/highlighterDemoText.roc`")
     stream.use {
-        StreamUtil.convertSeparators(it.reader().readText()) + "\n" + """
-
-            optional_name = user.?name
-            positions = [0..<5, 6..=9]
-            for! place in positions dbg place
-        """.trimIndent()
+        StreamUtil.convertSeparators(it.reader().readText())
     }
 }

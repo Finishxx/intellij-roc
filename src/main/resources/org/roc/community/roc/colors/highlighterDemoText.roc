@@ -442,3 +442,7 @@ expect {
 	y = 5
 	x + y == 9
 }
+
+optional_name = user.?name
+positions = [0..<5, 6..=9]
+for! place in positions dbg place
