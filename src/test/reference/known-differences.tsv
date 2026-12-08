@@ -529,7 +529,6 @@ roc-lang/test/echo/issue_13024_restituted_try_payload_field.roc	line 11: NO_SPAC
 roc-lang/test/echo/iterator_identity_pkg/Scalar.roc	line 17: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/echo/iterator_wrapper_reuse.roc	line 6: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or '{' expected
 roc-lang/test/echo/json_record_field_names.roc	line 21: '{' expected
-roc-lang/test/echo/literal_pattern_kinds.roc	line 62: <match branch> expected
 roc-lang/test/echo/local_type_derived_eq.roc	line 34: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/echo/local_type_enclosing_type_variable.roc	line 16: ':', '::', ':=', <type header args>, '=', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or as expected
 roc-lang/test/echo/local_type_for_loop.roc	line 20: <expr>, NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected

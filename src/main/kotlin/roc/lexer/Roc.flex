@@ -7,104 +7,174 @@ import static org.roc.community.roc.psi.RocTypes.*;
 
 %%
 
-// Reference is zig compiler at d7e3fd64
+// Token rules follow Roc's tokenize.zig.
 %class RocLexer
 %implements FlexLexer
 %unicode
-%function advance
+%function scanToken
 %type IElementType
 
 %{
-  // --- Whitespace-sensitivity & previous-token tracking (mirrors tokenize.zig sawWhitespace / lastTokenTag) ---
-  // True if the token we are about to read was immediately preceded by whitespace,
-  // a comment, a newline, or the start of file
-  private boolean sawSpace = true;
-  // The last *real* (non-trivia) token returned
-  private IElementType lastToken = null;
-
-  // --- String-interpolation stack (mirrors tokenize.zig string_interpolation_stack, plus Kotlin-style brace depth) ---
-  // Each entry is one of: STR_SINGLE / STR_MULTI for an open `${`, or BRACE for a `{` opened inside an interpolation.
   private static final int STR_SINGLE = 0;
-  private static final int STR_MULTI  = 1;
-  private static final int BRACE      = 2;
+  private static final int STR_MULTI = 1;
+  private static final int BRACE = 2;
   private final java.util.ArrayDeque<Integer> interpStack = new java.util.ArrayDeque<>();
 
-  // TODO(incremental-lexing): sawSpace / lastToken / interpStack are NOT saved or
-  // restored across IntelliJ's incremental relex — FlexAdapter persists only
-  // yystate(). A relex that restarts mid-stream can mis-pick a NO_SPACE_* / minus
-  // variant near the edit, and deep interpolation nesting isn't perfectly
-  // restartable. Self-heals for highlighting; revisit if it becomes visible.
-  // Possible fixes:
-  //   1. Encode sawSpace into dedicated JFlex states (e.g. AFTER_SPACE vs
-  //      AFTER_TOKEN) so it rides inside yystate() and is saved automatically.
-  //   2. Replace FlexAdapter with a custom restartable Lexer that snapshots these
-  //      fields into its saved state (how Kotlin's lexer handles template nesting).
-  //   3. Move the whitespace-sensitive decisions to the parser via PsiBuilder
-  //      rawLookup predicates (the OP_MINUS / single-LPAREN alternative we weighed).
+  // The code states encode all context for whitespace-sensitive tokens.
+  // Interpolation states are nonzero because they also need the live brace stack.
+  public IElementType advance() throws java.io.IOException {
+    int state = yystate();
+    if (state == YYINITIAL || state == AFTER_EXPR || state == AFTER_TOKEN) interpStack.clear();
+    return scanToken();
+  }
 
-  // Return a real token: record it and clear the "saw space" flag.
-  private IElementType tok(IElementType type) { lastToken = type; sawSpace = false; return type; }
-  // Return trivia (whitespace/comment): mark that the next token is preceded by space,
-  // but do NOT touch lastToken (Roc's minus looks at the last *real* token, not whitespace).
-  private IElementType trivia(IElementType type) { sawSpace = true; return type; }
+  private boolean sawSpace() {
+    return yystate() == YYINITIAL || yystate() == INTERP_SPACE;
+  }
 
-  // Peek the input char just after the current match (uses JFlex internals).
-  private char peekChar() { return zzMarkedPos < zzEndRead ? zzBuffer.charAt(zzMarkedPos) : '\0'; }
+  private void codeState(boolean space, boolean endsExpr) {
+    if (interpStack.isEmpty()) yybegin(space ? YYINITIAL : endsExpr ? AFTER_EXPR : AFTER_TOKEN);
+    else yybegin(space ? INTERP_SPACE : endsExpr ? INTERP_EXPR : INTERP_TOKEN);
+  }
 
-  // tokenize.zig:322 canEndExpression — if the previous token can end an expression,
-  // a following `-` with no leading space is binary (x-1), otherwise unary.
-  private boolean prevCanEndExpr() {
-    IElementType t = lastToken;
-    return t == LOWER_IDENT || t == UPPER_IDENT || t == INT || t == FLOAT
-        || t == RPAREN || t == RBRACK || t == RBRACE
-        || t == STRING_END || t == SINGLE_QUOTE
+  // tokenize.zig:327 canEndExpression
+  private boolean canEndExpr(IElementType t) {
+    return t == LOWER_IDENT || t == UPPER_IDENT || t == NAMED_UNDERSCORE || t == OPAQUE_NAME
+        || t == INT || t == FLOAT || t == DEPRECATED_NUMBER_SUFFIX || t == MALFORMED_NUMBER
+        || t == RPAREN || t == RBRACK || t == RBRACE || t == CLOSE_STRING_INTERPOLATION
+        || t == TRIPLE_DOT || t == STRING_END || t == SINGLE_QUOTE
         || t == DOT_INT || t == DOT_LOWER_IDENT || t == DOT_UPPER_IDENT
         || t == NO_SPACE_DOT_INT || t == NO_SPACE_DOT_LOWER_IDENT || t == NO_SPACE_DOT_UPPER_IDENT
-        || t == NAMED_UNDERSCORE || t == OPAQUE_NAME || t == CLOSE_STRING_INTERPOLATION;
+        || t == DOT_QUESTION_LOWER_IDENT || t == NO_SPACE_DOT_QUESTION_LOWER_IDENT
+        || t == MALFORMED_DOT_QUESTION_IDENT || t == MALFORMED_NO_SPACE_DOT_QUESTION_IDENT;
   }
 
-  // tokenize.zig:1252 minus handling, with the sign kept as a separate token (the
-  // number is lexed independently — cleaner for an IntelliJ parser).
-  private IElementType minusType() {
-    char n = peekChar();
-    if (n == '\0' || n == ' ' || n == '\t' || n == '\n' || n == '\r' || n == '#') return OP_BINARY_MINUS;
-    if (n >= '0' && n <= '9') return (!sawSpace && prevCanEndExpr()) ? OP_BINARY_MINUS : OP_UNARY_MINUS;
-    if ((n >= 'a' && n <= 'z') || (n >= 'A' && n <= 'Z') || n == '_' || n == '(' || n >= 0x80) return OP_UNARY_MINUS;
-    return OP_BINARY_MINUS;
+  private IElementType tok(IElementType type) {
+    codeState(false, canEndExpr(type));
+    return type;
   }
 
-  // tokenize.zig:1453 close_curly — a `}` may close a record/lambda OR an interpolation.
+  private IElementType trivia(IElementType type) {
+    codeState(true, false);
+    return type;
+  }
+
+  // The scanner extends the current JFlex match from its end, within the active buffer.
+  private char peek(int offset) {
+    int pos = zzMarkedPos + offset;
+    return pos < zzEndRead ? zzBuffer.charAt(pos) : '\0';
+  }
+
+  private static boolean isDigit(char c) { return c >= '0' && c <= '9'; }
+  private static boolean isExponent(char c) { return c == 'e' || c == 'E'; }
+  private static boolean isNameStart(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_' || c == '$' || c >= 0x80;
+  }
+
+  // tokenize.zig:1575 minus, with an arrow matched by JFlex before this action.
+  private IElementType minus() {
+    if (zzMarkedPos == zzEndRead) return tok(OP_UNARY_MINUS);
+    if (yystate() == AFTER_EXPR || yystate() == INTERP_EXPR) return tok(OP_BINARY_MINUS);
+    char n = peek(0);
+    if (isDigit(n)) return number();
+    boolean operand = isNameStart(n) || n == '(' || (n == '.' && peek(1) == '.' && peek(2) == '.');
+    return tok(operand ? OP_UNARY_MINUS : OP_BINARY_MINUS);
+  }
+
+  private boolean digits(int radix) {
+    boolean found = false;
+    while (true) {
+      char c = peek(0);
+      if (c != '_') {
+        if (c >= 0x80 || Character.digit(c, radix) < 0) return found;
+        found = true;
+      }
+      zzMarkedPos++;
+    }
+  }
+
+  // tokenize.zig:877-1031. Both the unsigned and signed paths are at the first
+  // digit (the unsigned JFlex rule has already matched it).
+  private IElementType number() {
+    if (zzBuffer.charAt(zzStartRead) != '-') zzMarkedPos--;
+    char first = peek(0);
+    zzMarkedPos++;
+    IElementType type = INT;
+    if (first == '0') {
+      int radix = switch (peek(0)) {
+        case 'x', 'X' -> 16;
+        case 'o', 'O' -> 8;
+        case 'b', 'B' -> 2;
+        default -> 0;
+      };
+      if (radix != 0) {
+        zzMarkedPos++;
+        return numberSuffix(digits(radix) ? INT : MALFORMED_NUMBER);
+      }
+      while (peek(0) == '_') zzMarkedPos++;
+      if (!isDigit(peek(0)) && peek(0) != '.') return numberSuffix(INT);
+    }
+    digits(10);
+    if (peek(0) == '.' && (isDigit(peek(1)) || isExponent(peek(1)))) {
+      zzMarkedPos++;
+      digits(10);
+      type = FLOAT;
+    }
+    if (isExponent(peek(0))) {
+      zzMarkedPos++;
+      if (peek(0) == '+' || peek(0) == '-') zzMarkedPos++;
+      type = digits(10) ? FLOAT : MALFORMED_NUMBER;
+    }
+    return numberSuffix(type);
+  }
+
+  private IElementType numberSuffix(IElementType type) {
+    if (!isNameStart(peek(0)) && !isDigit(peek(0))) return tok(type);
+    int start = zzMarkedPos++;
+    while (isNameStart(peek(0)) || isDigit(peek(0)) || peek(0) == '!') zzMarkedPos++;
+    if (type == MALFORMED_NUMBER || type == DOT_INT || type == NO_SPACE_DOT_INT) return tok(MALFORMED_NUMBER);
+    // Keep the entire spelling as one token, as the reference does. A separate
+    // kind lets the grammar report the deprecated spelling at that token.
+    String suffix = zzBuffer.subSequence(start, zzMarkedPos).toString();
+    return tok(switch (suffix) {
+      case "i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128",
+          "f32", "f64", "dec" -> DEPRECATED_NUMBER_SUFFIX;
+      default -> MALFORMED_NUMBER;
+    });
+  }
+
+  private IElementType openString(int state, IElementType type) {
+    yybegin(state);
+    return type;
+  }
+
+  private IElementType openInterpolation(int kind) {
+    interpStack.push(kind);
+    return tok(OPEN_STRING_INTERPOLATION);
+  }
+
   private IElementType closeCurly() {
     if (!interpStack.isEmpty()) {
       int top = interpStack.pop();
-      if (top == BRACE) return tok(RBRACE);                 // inner record/lambda brace
-      yybegin(top == STR_MULTI ? IN_MULTILINE_STRING : IN_STRING);
-      return tok(CLOSE_STRING_INTERPOLATION);               // closes the `${ ... }`
+      if (top != BRACE) {
+        yybegin(top == STR_MULTI ? IN_MULTILINE_STRING : IN_STRING);
+        return CLOSE_STRING_INTERPOLATION;
+      }
     }
     return tok(RBRACE);
   }
 %}
 
 // ---- whitespace / comment ----
-LINE_WS      = [ \t\f]
 EOL          = \r\n | \n | \r
-WHITE_SPACE  = ({LINE_WS} | {EOL})+
+WHITE_SPACE  = [ \t\r\n]+
+ASCII_CONTROL = [\u0000-\u0008\u000B\u000C\u000E-\u001F]
 LINE_COMMENT = "#" [^\r\n]*
 
-// ---- identifiers (Roc idents allow ! and $; tokenize.zig:838) ----
+// ---- identifiers (Roc idents allow ! and $) ----
 LOWER_IDENT_M = [a-z][a-zA-Z0-9_!$]*
 UPPER_IDENT_M = [A-Z][a-zA-Z0-9_!$]*
-
-// ---- numbers (tokenize.zig:605) ----
-DEC_DIGITS    = [0-9][0-9_]*
-HEX_LITERAL   = "0x" [0-9a-fA-F_]+
-OCT_LITERAL   = "0o" [0-7_]+
-BIN_LITERAL   = "0b" [01_]+
-EXPONENT      = [eE] [-+]? [0-9_]+
-NUM_SUFFIX    = [a-zA-Z][a-zA-Z0-9]*
-INT_LITERAL   = {HEX_LITERAL} | {OCT_LITERAL} | {BIN_LITERAL} | {DEC_DIGITS}
-// A decimal is a Float when it has a fractional part (digit required after the dot) or an exponent.
-FLOAT_LITERAL = {DEC_DIGITS} ( "." [0-9][0-9_]* {EXPONENT}? | {EXPONENT} )
+OPTIONAL_FIELD_M = [a-z\u0080-\U10FFFF][a-zA-Z0-9_!$\u0080-\U10FFFF]*
 
 // ---- char literal (tokenize.zig:954) ----
 ESCAPE        = "\\" ( "u(" [0-9a-fA-F]+ ")" | [^\n] )
@@ -112,28 +182,28 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
 
 // String bodies are exclusive states so YYINITIAL operator rules don't leak in.
 %xstate IN_STRING, IN_MULTILINE_STRING
+%xstate AFTER_EXPR, AFTER_TOKEN, INTERP_SPACE, INTERP_EXPR, INTERP_TOKEN
 
 %%
 
-<YYINITIAL> {
+<YYINITIAL, AFTER_EXPR, AFTER_TOKEN, INTERP_SPACE, INTERP_EXPR, INTERP_TOKEN> {
   {WHITE_SPACE}        { return trivia(TokenType.WHITE_SPACE); }
+  {ASCII_CONTROL}      { return trivia(TokenType.BAD_CHARACTER); } // Keep the whitespace context for the next token.
   {LINE_COMMENT}       { return trivia(COMMENT); }
 
   // string / multiline-string openers (longest match picks """ over ", and \\ over \)
-  \"\"\"               { yybegin(IN_MULTILINE_STRING); return tok(MULTILINE_STRING_START); }
-  \\\\                 { yybegin(IN_MULTILINE_STRING); return tok(MULTILINE_STRING_START); }
-  \"                   { yybegin(IN_STRING);           return tok(STRING_START); }
+  \"\"\"               { return openString(IN_MULTILINE_STRING, MULTILINE_STRING_START); }
+  \\\\                 { return openString(IN_MULTILINE_STRING, MULTILINE_STRING_START); }
+  \"                   { return openString(IN_STRING, STRING_START); }
 
   {CHAR_LITERAL}       { return tok(SINGLE_QUOTE); }
 
-  // numbers — FLOAT before INT (no tie; longest match handles 1.5 vs 1)
-  {FLOAT_LITERAL}{NUM_SUFFIX}?  { return tok(FLOAT); }
-  {INT_LITERAL}{NUM_SUFFIX}?    { return tok(INT); }
+  [0-9]                { return number(); }
 
   // brackets / punctuation
   "{"                  { if (!interpStack.isEmpty()) interpStack.push(BRACE); return tok(LBRACE); }
   "}"                  { return closeCurly(); }
-  "("                  { return tok(sawSpace ? LPAREN : NO_SPACE_LPAREN); }
+  "("                  { return tok(sawSpace() ? LPAREN : NO_SPACE_LPAREN); }
   ")"                  { return tok(RPAREN); }
   "["                  { return tok(LBRACK); }
   "]"                  { return tok(RBRACK); }
@@ -141,11 +211,15 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
 
   // dot family — longest first
   "..."                { return tok(TRIPLE_DOT); }
+  "..<"                { return tok(OP_DOUBLE_DOT_LESS_THAN); }
+  "..="                { return tok(OP_DOUBLE_DOT_EQUALS); }
   ".."                 { return tok(DOUBLE_DOT); }
   ".*"                 { return tok(DOT_STAR); }
-  "."{LOWER_IDENT_M}   { return tok(sawSpace ? DOT_LOWER_IDENT : NO_SPACE_DOT_LOWER_IDENT); }
-  "."{UPPER_IDENT_M}   { return tok(sawSpace ? DOT_UPPER_IDENT : NO_SPACE_DOT_UPPER_IDENT); }
-  "."[0-9]+            { return tok(sawSpace ? DOT_INT : NO_SPACE_DOT_INT); }
+  ".?"{LOWER_IDENT_M}  { return tok(sawSpace() ? DOT_QUESTION_LOWER_IDENT : NO_SPACE_DOT_QUESTION_LOWER_IDENT); }
+  ".?"{OPTIONAL_FIELD_M} { return tok(sawSpace() ? MALFORMED_DOT_QUESTION_IDENT : MALFORMED_NO_SPACE_DOT_QUESTION_IDENT); }
+  "."{LOWER_IDENT_M}   { return tok(sawSpace() ? DOT_LOWER_IDENT : NO_SPACE_DOT_LOWER_IDENT); }
+  "."{UPPER_IDENT_M}   { return tok(sawSpace() ? DOT_UPPER_IDENT : NO_SPACE_DOT_UPPER_IDENT); }
+  "."[0-9]+            { return numberSuffix(sawSpace() ? DOT_INT : NO_SPACE_DOT_INT); }
   "."                  { return tok(DOT); }
 
   // multi-char operators must precede their single-char prefixes
@@ -160,7 +234,7 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
   "!"                  { return tok(OP_BANG); }
   "&"                  { return tok(OP_AMPERSAND); }
   "??"                 { return tok(OP_DOUBLE_QUESTION); }
-  "?"                  { return tok(sawSpace ? OP_QUESTION : NO_SPACE_OP_QUESTION); }
+  "?"                  { return tok(sawSpace() ? OP_QUESTION : NO_SPACE_OP_QUESTION); }
   "|>"                 { return tok(OP_PIZZA); }
   "|"                  { return tok(OP_BAR); }
   "+"                  { return tok(OP_PLUS); }
@@ -175,7 +249,7 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
   "<="                 { return tok(OP_LESS_THAN_OR_EQ); }
   "<-"                 { return tok(OP_BACK_ARROW); }
   "<"                  { return tok(OP_LESS_THAN); }
-  "-"                  { return tok(minusType()); }
+  "-"                  { return minus(); }
 
   // keywords BEFORE the identifier rule (ties resolve to the earlier rule;
   // a longer ident like `apple` still beats `app` by longest match). and/or are operators in Roc.
@@ -190,6 +264,7 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
   "exposes"            { return tok(KW_EXPOSES); }
   "exposing"           { return tok(KW_EXPOSING); }
   "for"                { return tok(KW_FOR); }
+  "for!"               { return tok(KW_FOR_BANG); }
   "generates"          { return tok(KW_GENERATES); }
   "has"                { return tok(KW_HAS); }
   "hosted"             { return tok(KW_HOSTED); }
@@ -229,20 +304,19 @@ CHAR_LITERAL  = "'" ( {ESCAPE} | [^'\\\n] ) "'"
 }
 
 <IN_STRING> {
-  \"                   { yybegin(YYINITIAL); return tok(STRING_END); }
-  "${"                 { interpStack.push(STR_SINGLE); yybegin(YYINITIAL); return tok(OPEN_STRING_INTERPOLATION); }
-  {EOL}                { yybegin(YYINITIAL); return trivia(TokenType.WHITE_SPACE); }  // unclosed; line ends it
-  "\\"[^\n]            { return tok(STRING_PART); }     // escape sequence
-  [^\"\\\n$]+          { return tok(STRING_PART); }     // run of plain chars
-  [^]                  { return tok(STRING_PART); }     // lone $ or dangling backslash
+  \"                   { return tok(STRING_END); }
+  "${"                 { return openInterpolation(STR_SINGLE); }
+  {EOL}                { return trivia(TokenType.WHITE_SPACE); }  // unclosed; line ends it
+  "\\"[^\n]            { return STRING_PART; }     // escape sequence
+  [^\"\\\n$]+          { return STRING_PART; }     // run of plain chars
+  [^]                  { return STRING_PART; }     // lone $ or dangling backslash
 }
 
 <IN_MULTILINE_STRING> {
   // Roc multiline strings are line-oriented: """ / \\ open a line that runs to EOL,
   // and consecutive lines are stitched by the parser (tokenize.zig:1641 never closes on ").
-  "${"                 { interpStack.push(STR_MULTI); yybegin(YYINITIAL); return tok(OPEN_STRING_INTERPOLATION); }
-  {EOL}                { yybegin(YYINITIAL); return trivia(TokenType.WHITE_SPACE); }
-  "\\"[^\n]            { return tok(STRING_PART); }
-  [^\n$]+              { return tok(STRING_PART); }
-  [^]                  { return tok(STRING_PART); }
+  "${"                 { return openInterpolation(STR_MULTI); }
+  {EOL}                { return trivia(TokenType.WHITE_SPACE); }
+  ([^\\\r\n$] | "\\"[^\r\n])+ { return STRING_PART; }
+  [^]                  { return STRING_PART; }
 }

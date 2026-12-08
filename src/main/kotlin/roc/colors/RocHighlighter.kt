@@ -25,7 +25,8 @@ class RocHighlighter : SyntaxHighlighterBase() {
             in RocTokenSets.OPERATORS -> RocColor.OPERATORS
             in RocTokenSets.STRINGS -> RocColor.STRING
 
-            RocTypes.INT, RocTypes.FLOAT -> RocColor.NUMBER
+            in RocTokenSets.NUMBERS -> RocColor.NUMBER
+            in RocTokenSets.OPTIONAL_FIELDS -> RocColor.VARIABLE
             RocTypes.SINGLE_QUOTE -> RocColor.CHAR
 
             RocTypes.OPEN_STRING_INTERPOLATION,
