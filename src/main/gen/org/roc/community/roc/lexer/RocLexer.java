@@ -620,8 +620,10 @@ class RocLexer implements FlexLexer {
     char first = peek(0);
     zzMarkedPos++;
     IElementType type = INT;
+    boolean leadingZero = false;
     if (first == '0') {
-      int radix = switch (peek(0)) {
+      char prefix = peek(0);
+      int radix = switch (prefix) {
         case 'x', 'X' -> 16;
         case 'o', 'O' -> 8;
         case 'b', 'B' -> 2;
@@ -629,10 +631,12 @@ class RocLexer implements FlexLexer {
       };
       if (radix != 0) {
         zzMarkedPos++;
-        return numberSuffix(digits(radix) ? INT : MALFORMED_NUMBER);
+        boolean hasDigits = digits(radix);
+        return numberSuffix(hasDigits && Character.isLowerCase(prefix) ? INT : MALFORMED_NUMBER);
       }
       while (peek(0) == '_') zzMarkedPos++;
-      if (!isDigit(peek(0)) && peek(0) != '.') return numberSuffix(INT);
+      leadingZero = isDigit(peek(0));
+      if (!leadingZero && peek(0) != '.') return numberSuffix(INT);
     }
     digits(10);
     if (peek(0) == '.' && (isDigit(peek(1)) || isExponent(peek(1)))) {
@@ -645,7 +649,8 @@ class RocLexer implements FlexLexer {
       if (peek(0) == '+' || peek(0) == '-') zzMarkedPos++;
       type = digits(10) ? FLOAT : MALFORMED_NUMBER;
     }
-    return numberSuffix(type);
+    // Keep the whole number, including any fraction, exponent and suffix, as one rejected token.
+    return numberSuffix(leadingZero ? MALFORMED_NUMBER : type);
   }
 
   private IElementType numberSuffix(IElementType type) {

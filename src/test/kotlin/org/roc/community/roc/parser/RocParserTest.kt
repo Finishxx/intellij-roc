@@ -240,6 +240,9 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testRemovedNumberSuffix() = doTest(true)
 
     @Test
+    fun testMalformedNumberSpelling() = doTest(true)
+
+    @Test
     fun testEscapedMultilineDollar() = doTest(true)
 
     @Test

@@ -37,6 +37,9 @@ class RocLexerTest : LexerTestCase() {
     fun testAsciiControl() = doFileTest("roc")
 
     @Test
+    fun testNumberSpelling() = doFileTest("roc")
+
+    @Test
     fun testMinusAndOptionalFieldRestart() {
         val text = "a-b; x-1; x=-1; x = -1; if True -10 else 1; x.?field .?field; -x; -"
         val lexer = createLexer()
