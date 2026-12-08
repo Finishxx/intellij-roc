@@ -92,3 +92,34 @@ tasks.compileKotlin {
 tasks.compileJava {
     dependsOn(rocLexer, rocParser)
 }
+
+val rocBinaryCheckClass = "org.roc.community.roc.reference.RocBinaryCheck"
+
+tasks.test {
+    filter.excludeTestsMatching(rocBinaryCheckClass)
+}
+
+intellijPlatformTesting.testIde.register("rocBinaryCheck") {
+    testFramework(TestFrameworkType.Platform)
+    task {
+        description = "Compare the Roc parser with the local nightly on local Roc source files."
+        filter.includeTestsMatching(rocBinaryCheckClass)
+
+        val cache = providers.environmentVariable("XDG_CACHE_HOME").filter { it.isNotBlank() }
+            .orElse(providers.systemProperty("user.home").map { "$it/.cache" })
+        val paths = mapOf(
+            "rocBinary" to "roc_nightly/roc",
+            "rocTestRoot" to "roc-lang/test",
+            "rocPackagesRoot" to "${cache.get()}/roc/packages",
+            "rocKnownDifferences" to "src/test/reference/known-differences.tsv",
+        )
+        for ((key, defaultPath) in paths) {
+            systemProperty(key, file(providers.gradleProperty(key).getOrElse(defaultPath)).absolutePath)
+        }
+        systemProperty("rocCheckReport", layout.buildDirectory.file("reports/roc-binary-check.txt").get().asFile)
+        testLogging {
+            events("skipped", "failed")
+            showStandardStreams = true
+        }
+    }
+}
