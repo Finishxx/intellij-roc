@@ -8,7 +8,7 @@ import com.intellij.psi.PsiElement;
 public interface RocTargetFile extends PsiElement {
 
   @Nullable
-  RocString getString();
+  RocTargetString getTargetString();
 
   @Nullable
   PsiElement getLowerIdent();

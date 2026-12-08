@@ -29,8 +29,14 @@ public class RocPackageEntryImpl extends ASTWrapperPsiElement implements RocPack
 
   @Override
   @Nullable
-  public RocString getString() {
-    return findChildByClass(RocString.class);
+  public RocPlainString getPlainString() {
+    return findChildByClass(RocPlainString.class);
+  }
+
+  @Override
+  @Nullable
+  public RocPlatformDependency getPlatformDependency() {
+    return findChildByClass(RocPlatformDependency.class);
   }
 
   @Override

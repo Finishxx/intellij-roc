@@ -1,7 +1,8 @@
 platform "foo"
     requires {
-        [Model : model] for main : model -> Str
+        [Model : model] for main : model -> Str,
+        [] for release : Str
     }
     exposes [Simple]
     packages {}
-    provides { init_for_host: "init" }
+    provides { "init-for-host": init }

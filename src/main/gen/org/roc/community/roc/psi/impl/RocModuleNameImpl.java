@@ -28,6 +28,18 @@ public class RocModuleNameImpl extends ASTWrapperPsiElement implements RocModule
   }
 
   @Override
+  @NotNull
+  public List<RocImportDirectory> getImportDirectoryList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocImportDirectory.class);
+  }
+
+  @Override
+  @Nullable
+  public RocImportRoot getImportRoot() {
+    return findChildByClass(RocImportRoot.class);
+  }
+
+  @Override
   @Nullable
   public PsiElement getLowerIdent() {
     return findChildByType(LOWER_IDENT);

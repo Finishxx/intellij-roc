@@ -11,7 +11,13 @@ public interface RocPlatformHeader extends PsiElement {
   RocExposes getExposes();
 
   @Nullable
-  RocPackages getPackages();
+  RocPlainString getPlainString();
+
+  @Nullable
+  RocPlatformHosted getPlatformHosted();
+
+  @Nullable
+  RocPlatformPackages getPlatformPackages();
 
   @Nullable
   RocPlatformProvides getPlatformProvides();
@@ -21,8 +27,5 @@ public interface RocPlatformHeader extends PsiElement {
 
   @Nullable
   RocPlatformTargets getPlatformTargets();
-
-  @Nullable
-  RocString getString();
 
 }

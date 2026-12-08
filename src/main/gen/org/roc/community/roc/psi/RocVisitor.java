@@ -79,6 +79,14 @@ public class RocVisitor extends PsiElementVisitor {
     visitExpr(o);
   }
 
+  public void visitFileImport(@NotNull RocFileImport o) {
+    visitPsiElement(o);
+  }
+
+  public void visitFileImportType(@NotNull RocFileImportType o) {
+    visitPsiElement(o);
+  }
+
   public void visitFloatLiteral(@NotNull RocFloatLiteral o) {
     visitExpr(o);
   }
@@ -115,7 +123,15 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitImportDirectory(@NotNull RocImportDirectory o) {
+    visitPsiElement(o);
+  }
+
   public void visitImportExposing(@NotNull RocImportExposing o) {
+    visitPsiElement(o);
+  }
+
+  public void visitImportRoot(@NotNull RocImportRoot o) {
     visitPsiElement(o);
   }
 
@@ -191,15 +207,31 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitPlainString(@NotNull RocPlainString o) {
+    visitPsiElement(o);
+  }
+
+  public void visitPlatformDependency(@NotNull RocPlatformDependency o) {
+    visitPsiElement(o);
+  }
+
   public void visitPlatformHeader(@NotNull RocPlatformHeader o) {
     visitPsiElement(o);
   }
 
-  public void visitPlatformProvides(@NotNull RocPlatformProvides o) {
+  public void visitPlatformHosted(@NotNull RocPlatformHosted o) {
     visitPsiElement(o);
   }
 
-  public void visitPlatformProvidesField(@NotNull RocPlatformProvidesField o) {
+  public void visitPlatformPackageEntry(@NotNull RocPlatformPackageEntry o) {
+    visitPsiElement(o);
+  }
+
+  public void visitPlatformPackages(@NotNull RocPlatformPackages o) {
+    visitPsiElement(o);
+  }
+
+  public void visitPlatformProvides(@NotNull RocPlatformProvides o) {
     visitPsiElement(o);
   }
 
@@ -279,6 +311,14 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitSymbolFunction(@NotNull RocSymbolFunction o) {
+    visitPsiElement(o);
+  }
+
+  public void visitSymbolMapEntry(@NotNull RocSymbolMapEntry o) {
+    visitPsiElement(o);
+  }
+
   public void visitTagExpr(@NotNull RocTagExpr o) {
     visitExpr(o);
   }
@@ -303,19 +343,39 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitTargetConfig(@NotNull RocTargetConfig o) {
+    visitPsiElement(o);
+  }
+
+  public void visitTargetConfigEntry(@NotNull RocTargetConfigEntry o) {
+    visitPsiElement(o);
+  }
+
+  public void visitTargetConfigList(@NotNull RocTargetConfigList o) {
+    visitPsiElement(o);
+  }
+
+  public void visitTargetConfigValue(@NotNull RocTargetConfigValue o) {
+    visitPsiElement(o);
+  }
+
+  public void visitTargetEntry(@NotNull RocTargetEntry o) {
+    visitPsiElement(o);
+  }
+
   public void visitTargetFile(@NotNull RocTargetFile o) {
     visitPsiElement(o);
   }
 
-  public void visitTargetLinkEntry(@NotNull RocTargetLinkEntry o) {
+  public void visitTargetFileList(@NotNull RocTargetFileList o) {
     visitPsiElement(o);
   }
 
-  public void visitTargetLinkType(@NotNull RocTargetLinkType o) {
+  public void visitTargetInputsDir(@NotNull RocTargetInputsDir o) {
     visitPsiElement(o);
   }
 
-  public void visitTargetsField(@NotNull RocTargetsField o) {
+  public void visitTargetString(@NotNull RocTargetString o) {
     visitPsiElement(o);
   }
 

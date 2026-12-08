@@ -8,7 +8,7 @@ import com.intellij.psi.PsiElement;
 public interface RocImportStatement extends PsiElement {
 
   @Nullable
-  RocFunctionType getFunctionType();
+  RocFileImport getFileImport();
 
   @Nullable
   RocImportAlias getImportAlias();
@@ -17,30 +17,6 @@ public interface RocImportStatement extends PsiElement {
   RocImportExposing getImportExposing();
 
   @Nullable
-  RocInferredType getInferredType();
-
-  @Nullable
-  RocInferredTypeVar getInferredTypeVar();
-
-  @Nullable
   RocModuleName getModuleName();
-
-  @Nullable
-  RocRecordType getRecordType();
-
-  @Nullable
-  RocString getString();
-
-  @Nullable
-  RocTagUnionType getTagUnionType();
-
-  @Nullable
-  RocTupleType getTupleType();
-
-  @Nullable
-  RocTypeReference getTypeReference();
-
-  @Nullable
-  PsiElement getLowerIdent();
 
 }

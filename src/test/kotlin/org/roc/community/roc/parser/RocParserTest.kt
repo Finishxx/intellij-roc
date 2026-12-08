@@ -11,230 +11,290 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     override fun getTestDataPath(): String = parserTestDataPath().toString()
 
     @Test
-    fun testAppHeaderMinimal() = doTest(true)
+    fun testAppHeaderMinimal() = doTest(true, true)
 
     @Test
-    fun testModuleHeader() = doTest(true)
+    fun testModuleHeader() = doTest(true, true)
 
     @Test
-    fun testHostedHeader() = doTest(true)
+    fun testHostedHeader() = doTest(true, true)
 
     @Test
-    fun testPackageHeader() = doTest(true)
+    fun testPackageHeader() = doTest(true, true)
 
     @Test
-    fun testExposedItemVariants() = doTest(true)
+    fun testPackageHeaderVersionPin() = doTest(true, true)
 
     @Test
-    fun testHeaderTrailingComma() = doTest(true)
+    fun testExposedItemVariants() = doTest(true, true)
+
+    @Test
+    fun testHeaderTrailingComma() = doTest(true, true)
+
+    @Test
+    fun testAppGlueVersion() = doTest(true, true)
+
+    @Test
+    fun testPackageHeaderWithoutDeps() = doTest(true, true)
+
+    @Test
+    fun testImportPaths() = doTest(true, true)
+
+    @Test
+    fun testRemovedPlatformProvides() = doTest(true)
+
+    @Test
+    fun testRemovedPlatformTargets() = doTest(true)
+
+    @Test
+    fun testRemovedPlatformNameInterpolation() = doTest(true)
+
+    @Test
+    fun testRemovedPlatformDependency() = doTest(true)
+
+    @Test
+    fun testRemovedPlatformPackages() = doTest(true)
+
+    @Test
+    fun testRecoverSymbolMapsBad() = doTest(true)
+
+    @Test
+    fun testRecoverHeaderImports() = doTest(true)
+
+    @Test
+    fun testRecoverContextualImportCase() = doTest(true)
+
+    @Test
+    fun testRecoverContextualGlueCase() = doTest(true)
+
+    @Test
+    fun testRecoverContextualTargetCase() = doTest(true)
+
+    @Test
+    fun testRecoverExposureBeforeStatements() = doTest(true)
+
+    @Test
+    fun testRecoverExposureBeforeDependencies() = doTest(true)
+
+    @Test
+    fun testRecoverExposureBeforeSection() = doTest(true)
+
+    @Test
+    fun testRecoverTargetStringUnclosed() = doTest(true)
+
+    @Test
+    fun testRecoverTargetInterpolationUnclosed() = doTest(true)
+
+    @Test
+    fun testRecoverFileImportByteTypeUnclosed() = doTest(true)
 
     // -- types (now exercised via value annotations; see Roc.bnf) --
 
     @Test
-    fun testTypeVar() = doTest(true)
+    fun testTypeVar() = doTest(true, true)
 
     @Test
-    fun testTypeRecord() = doTest(true)
+    fun testTypeRecord() = doTest(true, true)
 
     @Test
-    fun testTypeRecordExt() = doTest(true)
+    fun testTypeRecordExt() = doTest(true, true)
 
     @Test
-    fun testTypeFunction() = doTest(true)
+    fun testTypeFunction() = doTest(true, true)
 
     @Test
-    fun testTypeEffectfulFn() = doTest(true)
+    fun testTypeEffectfulFn() = doTest(true, true)
 
     @Test
-    fun testTypeApply() = doTest(true)
+    fun testTypeApply() = doTest(true, true)
 
     @Test
-    fun testTypeQualified() = doTest(true)
+    fun testTypeQualified() = doTest(true, true)
 
     @Test
-    fun testTypeTagUnion() = doTest(true)
+    fun testTypeTagUnion() = doTest(true, true)
 
     @Test
-    fun testTypeTuple() = doTest(true)
+    fun testTypeTuple() = doTest(true, true)
 
     @Test
-    fun testTypeInferred() = doTest(true)
+    fun testTypeInferred() = doTest(true, true)
 
     // -- type-declaration statements (M3.5; see Roc.bnf) --
 
     @Test
-    fun testTypeAlias() = doTest(true)
+    fun testTypeAlias() = doTest(true, true)
 
     @Test
-    fun testTypeNominal() = doTest(true)
+    fun testTypeNominal() = doTest(true, true)
 
     @Test
-    fun testTypeOpaque() = doTest(true)
+    fun testTypeOpaque() = doTest(true, true)
 
     @Test
-    fun testAnnotationWhere() = doTest(true)
+    fun testAnnotationWhere() = doTest(true, true)
 
     // -- imports (M2) --
 
     @Test
-    fun testImportSimple() = doTest(true)
+    fun testImportSimple() = doTest(true, true)
 
     @Test
-    fun testImportQualified() = doTest(true)
+    fun testImportQualified() = doTest(true, true)
 
     @Test
-    fun testImportAlias() = doTest(true)
+    fun testImportAlias() = doTest(true, true)
 
     @Test
-    fun testImportExposing() = doTest(true)
+    fun testImportExposing() = doTest(true, true)
 
     @Test
-    fun testImportFile() = doTest(true)
+    fun testImportFile() = doTest(true, true)
 
     // -- patterns (M3, hosted by a TEMP destructuring decl; see Roc.bnf) --
 
     @Test
-    fun testPatternIdent() = doTest(true)
+    fun testPatternIdent() = doTest(true, true)
 
     @Test
-    fun testPatternUnderscore() = doTest(true)
+    fun testPatternUnderscore() = doTest(true, true)
 
     @Test
-    fun testPatternTag() = doTest(true)
+    fun testPatternTag() = doTest(true, true)
 
     @Test
-    fun testPatternTuple() = doTest(true)
+    fun testPatternTuple() = doTest(true, true)
 
     @Test
-    fun testPatternRecord() = doTest(true)
+    fun testPatternRecord() = doTest(true, true)
 
     @Test
-    fun testPatternRecordRest() = doTest(true)
+    fun testPatternRecordRest() = doTest(true, true)
 
     @Test
-    fun testPatternList() = doTest(true)
+    fun testPatternList() = doTest(true, true)
 
     @Test
-    fun testPatternAs() = doTest(true)
+    fun testPatternAs() = doTest(true, true)
 
     @Test
-    fun testPatternAlternatives() = doTest(true)
+    fun testPatternAlternatives() = doTest(true, true)
 
     // -- expression atoms (M4a, hosted by the destructuring decl; see Roc.bnf) --
 
     @Test
-    fun testExprInt() = doTest(true)
+    fun testExprInt() = doTest(true, true)
 
     @Test
-    fun testExprFloat() = doTest(true)
+    fun testExprFloat() = doTest(true, true)
 
     @Test
-    fun testExprString() = doTest(true)
+    fun testExprString() = doTest(true, true)
 
     @Test
-    fun testExprChar() = doTest(true)
+    fun testExprChar() = doTest(true, true)
 
     @Test
-    fun testExprIdent() = doTest(true)
+    fun testExprIdent() = doTest(true, true)
 
     @Test
-    fun testExprTag() = doTest(true)
+    fun testExprTag() = doTest(true, true)
 
     // -- collection expressions (M4b, hosted by the destructuring decl; see Roc.bnf) --
 
     @Test
-    fun testExprListEmpty() = doTest(true)
+    fun testExprListEmpty() = doTest(true, true)
 
     @Test
-    fun testExprList() = doTest(true)
+    fun testExprList() = doTest(true, true)
 
     @Test
-    fun testExprTuple() = doTest(true)
+    fun testExprTuple() = doTest(true, true)
 
     @Test
-    fun testExprParenSingle() = doTest(true)
+    fun testExprParenSingle() = doTest(true, true)
 
     @Test
-    fun testExprRecordEmpty() = doTest(true)
+    fun testExprRecordEmpty() = doTest(true, true)
 
     @Test
-    fun testExprRecord() = doTest(true)
+    fun testExprRecord() = doTest(true, true)
 
     @Test
-    fun testExprRecordShorthand() = doTest(true)
+    fun testExprRecordShorthand() = doTest(true, true)
 
     @Test
-    fun testExprRecordUpdate() = doTest(true)
+    fun testExprRecordUpdate() = doTest(true, true)
 
     @Test
-    fun testExprNested() = doTest(true)
+    fun testExprNested() = doTest(true, true)
 
     // -- suffixes & qualification (M4c; hosted by valueDecl; see Roc.bnf) --
 
     @Test
-    fun testExprCall() = doTest(true)
+    fun testExprCall() = doTest(true, true)
 
     @Test
-    fun testExprCallEmpty() = doTest(true)
+    fun testExprCallEmpty() = doTest(true, true)
 
     @Test
-    fun testExprFieldAccess() = doTest(true)
+    fun testExprFieldAccess() = doTest(true, true)
 
     @Test
-    fun testExprTupleAccess() = doTest(true)
+    fun testExprTupleAccess() = doTest(true, true)
 
     @Test
     fun testMalformedTupleIndex() = doTest(true)
 
     @Test
-    fun testExprMethodCall() = doTest(true)
+    fun testExprMethodCall() = doTest(true, true)
 
     @Test
-    fun testExprTagApplied() = doTest(true)
+    fun testExprTagApplied() = doTest(true, true)
 
     @Test
-    fun testExprQualifiedTag() = doTest(true)
+    fun testExprQualifiedTag() = doTest(true, true)
 
     @Test
-    fun testExprQualifiedIdent() = doTest(true)
+    fun testExprQualifiedIdent() = doTest(true, true)
 
     @Test
-    fun testExprQualifiedCall() = doTest(true)
+    fun testExprQualifiedCall() = doTest(true, true)
 
     @Test
-    fun testExprChained() = doTest(true)
+    fun testExprChained() = doTest(true, true)
 
     // -- operators: precedence, unary, postfix ? (M4d; hosted by valueDecl; see Roc.bnf) --
 
     @Test
-    fun testExprAddMul() = doTest(true)
+    fun testExprAddMul() = doTest(true, true)
 
     @Test
-    fun testExprMulDiv() = doTest(true)
+    fun testExprMulDiv() = doTest(true, true)
 
     @Test
-    fun testExprAddSub() = doTest(true)
+    fun testExprAddSub() = doTest(true, true)
 
     @Test
-    fun testExprComparison() = doTest(true)
+    fun testExprComparison() = doTest(true, true)
 
     @Test
-    fun testExprAndOr() = doTest(true)
+    fun testExprAndOr() = doTest(true, true)
 
     @Test
-    fun testExprOrAssoc() = doTest(true)
+    fun testExprOrAssoc() = doTest(true, true)
 
     @Test
-    fun testExprCoalesce() = doTest(true)
+    fun testExprCoalesce() = doTest(true, true)
 
     @Test
-    fun testExprBinQuestion() = doTest(true)
+    fun testExprBinQuestion() = doTest(true, true)
 
     @Test
-    fun testExprUnaryMinus() = doTest(true)
+    fun testExprUnaryMinus() = doTest(true, true)
 
     @Test
-    fun testSignedNumbers() = doTest(true)
+    fun testSignedNumbers() = doTest(true, true)
 
     @Test
     fun testRemovedNumberSuffix() = doTest(true)
@@ -243,268 +303,268 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testMalformedNumberSpelling() = doTest(true)
 
     @Test
-    fun testEscapedMultilineDollar() = doTest(true)
+    fun testEscapedMultilineDollar() = doTest(true, true)
 
     @Test
-    fun testExprUnaryBang() = doTest(true)
+    fun testExprUnaryBang() = doTest(true, true)
 
     @Test
-    fun testExprUnaryField() = doTest(true)
+    fun testExprUnaryField() = doTest(true, true)
 
     @Test
-    fun testExprQuestionSuffix() = doTest(true)
+    fun testExprQuestionSuffix() = doTest(true, true)
 
     @Test
-    fun testExprEllipsis() = doTest(true)
+    fun testExprEllipsis() = doTest(true, true)
 
     @Test
-    fun testExprLadder() = doTest(true)
+    fun testExprLadder() = doTest(true, true)
 
     // -- control flow: if / match / closure / for (M4e; hosted by valueDecl; see Roc.bnf) --
 
     @Test
-    fun testExprIf() = doTest(true)
+    fun testExprIf() = doTest(true, true)
 
     @Test
-    fun testExprIfNoElse() = doTest(true)
+    fun testExprIfNoElse() = doTest(true, true)
 
     @Test
-    fun testExprMatch() = doTest(true)
+    fun testExprMatch() = doTest(true, true)
 
     @Test
-    fun testExprMatchGuard() = doTest(true)
+    fun testExprMatchGuard() = doTest(true, true)
 
     @Test
-    fun testExprMatchAlt() = doTest(true)
+    fun testExprMatchAlt() = doTest(true, true)
 
     @Test
-    fun testExprLambda() = doTest(true)
+    fun testExprLambda() = doTest(true, true)
 
     @Test
-    fun testExprLambdaNoArgs() = doTest(true)
+    fun testExprLambdaNoArgs() = doTest(true, true)
 
     @Test
-    fun testExprFor() = doTest(true)
+    fun testExprFor() = doTest(true, true)
 
     @Test
-    fun testExprIfMatch() = doTest(true)
+    fun testExprIfMatch() = doTest(true, true)
 
     // -- blocks: { stmts } + record-vs-block disambiguation (M4e-blocks; see Roc.bnf) --
 
     @Test
-    fun testExprBlock() = doTest(true)
+    fun testExprBlock() = doTest(true, true)
 
     @Test
-    fun testExprBlockMulti() = doTest(true)
+    fun testExprBlockMulti() = doTest(true, true)
 
     @Test
-    fun testExprBlockAnno() = doTest(true)
+    fun testExprBlockAnno() = doTest(true, true)
 
     // A local type decl inside a block (`Fmt : fmt`), the left side of a static-dispatch call.
     // Needs `typeDecl` in blockStmt, not just statement (see Roc.bnf).
     @Test
-    fun testExprBlockTypeDecl() = doTest(true)
+    fun testExprBlockTypeDecl() = doTest(true, true)
 
     @Test
-    fun testExprBlockBareIdent() = doTest(true)
+    fun testExprBlockBareIdent() = doTest(true, true)
 
     @Test
-    fun testExprRecordAmbiguous() = doTest(true)
+    fun testExprRecordAmbiguous() = doTest(true, true)
 
     @Test
-    fun testExprNestedBlock() = doTest(true)
+    fun testExprNestedBlock() = doTest(true, true)
 
     @Test
-    fun testExprIfBlock() = doTest(true)
+    fun testExprIfBlock() = doTest(true, true)
 
     // -- keyword statements + dbg expr (M4f-stmts; see Roc.bnf) --
 
     @Test
-    fun testStmtExpect() = doTest(true)
+    fun testStmtExpect() = doTest(true, true)
 
     @Test
-    fun testStmtCrash() = doTest(true)
+    fun testStmtCrash() = doTest(true, true)
 
     @Test
-    fun testStmtWhile() = doTest(true)
+    fun testStmtWhile() = doTest(true, true)
 
     @Test
-    fun testStmtBreak() = doTest(true)
+    fun testStmtBreak() = doTest(true, true)
 
     @Test
-    fun testExprDbg() = doTest(true)
+    fun testExprDbg() = doTest(true, true)
 
     @Test
-    fun testStmtReturnInBlock() = doTest(true)
+    fun testStmtReturnInBlock() = doTest(true, true)
 
     @Test
-    fun testBlockKeywordStmts() = doTest(true)
+    fun testBlockKeywordStmts() = doTest(true, true)
 
     // -- wiring: var / bare-expr / interpolation (M4f-wiring; see Roc.bnf) --
 
     @Test
-    fun testStmtVar() = doTest(true)
+    fun testStmtVar() = doTest(true, true)
 
     @Test
-    fun testStmtVarAnno() = doTest(true)
+    fun testStmtVarAnno() = doTest(true, true)
 
     @Test
-    fun testTopLevelDbg() = doTest(true)
+    fun testTopLevelDbg() = doTest(true, true)
 
     @Test
-    fun testTopLevelBareExpr() = doTest(true)
+    fun testTopLevelBareExpr() = doTest(true, true)
 
     @Test
-    fun testStringInterp() = doTest(true)
+    fun testStringInterp() = doTest(true, true)
 
     @Test
-    fun testStringInterpExpr() = doTest(true)
+    fun testStringInterpExpr() = doTest(true, true)
 
     // -- comments: trivia-skipped by RocParserDefinition.getCommentTokens (no grammar rule) --
 
     @Test
-    fun testCommentOnly() = doTest(true)
+    fun testCommentOnly() = doTest(true, true)
 
     @Test
-    fun testCommentBetweenDecls() = doTest(true)
+    fun testCommentBetweenDecls() = doTest(true, true)
 
     @Test
-    fun testCommentInBlock() = doTest(true)
+    fun testCommentInBlock() = doTest(true, true)
 
     // -- remaining syntax: multiline strings + arrow-call (M5; see Roc.bnf) --
 
     @Test
-    fun testExprMultiline() = doTest(true)
+    fun testExprMultiline() = doTest(true, true)
 
     @Test
-    fun testExprMultilineStitch() = doTest(true)
+    fun testExprMultilineStitch() = doTest(true, true)
 
     @Test
-    fun testExprMultilineInterp() = doTest(true)
+    fun testExprMultilineInterp() = doTest(true, true)
 
     @Test
-    fun testExprMultilineTriple() = doTest(true)
+    fun testExprMultilineTriple() = doTest(true, true)
 
     @Test
-    fun testExprArrowCall() = doTest(true)
+    fun testExprArrowCall() = doTest(true, true)
 
     @Test
-    fun testExprArrowChain() = doTest(true)
+    fun testExprArrowChain() = doTest(true, true)
 
     @Test
-    fun testExprArrowTag() = doTest(true)
+    fun testExprArrowTag() = doTest(true, true)
 
     @Test
-    fun testExprArrowParen() = doTest(true)
+    fun testExprArrowParen() = doTest(true, true)
 
     // -- platform header (the one previously-deferred header; see Roc.bnf) --
 
     @Test
-    fun testPlatformHeaderSimple() = doTest(true)
+    fun testPlatformHeaderSimple() = doTest(true, true)
 
     @Test
-    fun testPlatformHeaderForClause() = doTest(true)
+    fun testPlatformHeaderForClause() = doTest(true, true)
 
     @Test
-    fun testPlatformHeaderLegacyRequires() = doTest(true)
+    fun testPlatformHeaderLegacyRequires() = doTest(true, true)
 
     @Test
-    fun testPlatformHeaderTargets() = doTest(true)
+    fun testPlatformHeaderTargets() = doTest(true, true)
 
     // -- demo-file coverage: highlighterDemoText.roc split into chunks (M6; see Roc.bnf) --
 
     @Test
-    fun testDemoImport() = doTest(true)
+    fun testDemoImport() = doTest(true, true)
 
     @Test
-    fun testDemoNumberOperators() = doTest(true)
+    fun testDemoNumberOperators() = doTest(true, true)
 
     @Test
-    fun testDemoBooleanOperators() = doTest(true)
+    fun testDemoBooleanOperators() = doTest(true, true)
 
     @Test
-    fun testDemoSimpleMatch() = doTest(true)
+    fun testDemoSimpleMatch() = doTest(true, true)
 
     @Test
-    fun testDemoListPatterns() = doTest(true)
+    fun testDemoListPatterns() = doTest(true, true)
 
     @Test
-    fun testDemoTagUnionMatch() = doTest(true)
+    fun testDemoTagUnionMatch() = doTest(true, true)
 
     @Test
-    fun testDemoMultilineStr() = doTest(true)
+    fun testDemoMultilineStr() = doTest(true, true)
 
     @Test
-    fun testDemoEffectful() = doTest(true)
+    fun testDemoEffectful() = doTest(true, true)
 
     @Test
-    fun testDemoQuestionSuffix() = doTest(true)
+    fun testDemoQuestionSuffix() = doTest(true, true)
 
     @Test
-    fun testDemoQuestionErrMap() = doTest(true)
+    fun testDemoQuestionErrMap() = doTest(true, true)
 
     @Test
-    fun testDemoCrash() = doTest(true)
+    fun testDemoCrash() = doTest(true, true)
 
     @Test
-    fun testDemoForLoop() = doTest(true)
+    fun testDemoForLoop() = doTest(true, true)
 
     @Test
-    fun testDemoBreak() = doTest(true)
+    fun testDemoBreak() = doTest(true, true)
 
     @Test
-    fun testDemoWhileLoop() = doTest(true)
+    fun testDemoWhileLoop() = doTest(true, true)
 
     @Test
-    fun testDemoDbg() = doTest(true)
+    fun testDemoDbg() = doTest(true, true)
 
     @Test
-    fun testDemoIf() = doTest(true)
+    fun testDemoIf() = doTest(true, true)
 
     @Test
-    fun testDemoTuple() = doTest(true)
+    fun testDemoTuple() = doTest(true, true)
 
     @Test
-    fun testDemoTypeVar() = doTest(true)
+    fun testDemoTypeVar() = doTest(true, true)
 
     @Test
-    fun testDemoDestructuring() = doTest(true)
+    fun testDemoDestructuring() = doTest(true, true)
 
     @Test
-    fun testDemoRecordUpdate() = doTest(true)
+    fun testDemoRecordUpdate() = doTest(true, true)
 
     @Test
-    fun testDemoNumberLiterals() = doTest(true)
+    fun testDemoNumberLiterals() = doTest(true, true)
 
     @Test
-    fun testDemoOpaqueType() = doTest(true)
+    fun testDemoOpaqueType() = doTest(true, true)
 
     @Test
-    fun testDemoNominalType() = doTest(true)
+    fun testDemoNominalType() = doTest(true, true)
 
     @Test
-    fun testDemoEarlyReturn() = doTest(true)
+    fun testDemoEarlyReturn() = doTest(true, true)
 
     @Test
-    fun testDemoStaticDispatch() = doTest(true)
+    fun testDemoStaticDispatch() = doTest(true, true)
 
     @Test
-    fun testDemoMultiPayloadTag() = doTest(true)
+    fun testDemoMultiPayloadTag() = doTest(true, true)
 
     @Test
-    fun testDemoOpenTagUnion() = doTest(true)
+    fun testDemoOpenTagUnion() = doTest(true, true)
 
     @Test
-    fun testDemoTypeAlias() = doTest(true)
+    fun testDemoTypeAlias() = doTest(true, true)
 
     @Test
-    fun testDemoWhere() = doTest(true)
+    fun testDemoWhere() = doTest(true, true)
 
     @Test
-    fun testDemoMain() = doTest(true)
+    fun testDemoMain() = doTest(true, true)
 
     @Test
-    fun testDemoTopLevelExpect() = doTest(true)
+    fun testDemoTopLevelExpect() = doTest(true, true)
 
     // -- error recovery: comma/bracket lists (pin + recoverWhile; see Roc.bnf) --
     // Each golden should keep the container node (LIST_EXPR / CALL_EXPR / exposes list) with

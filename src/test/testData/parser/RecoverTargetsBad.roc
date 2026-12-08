@@ -2,10 +2,17 @@ platform "foo"
     requires { main! : () => {} }
     exposes [Stdout]
     packages { pf: "../pf/main.roc" }
-    provides { main_for_host!: "main" }
+    provides { "run": main! }
     targets: {
-        files: "targets/",
-        exe: {
-            x64mac: ["libhost.a", %, app]
-        }
+        inputs_dir: "objects/",
+        x64mac: {
+            inputs: ["runner.o", %, app],
+            flags: [Debug, %, [named]],
+            %,
+            output: Exe,
+        },
+        %,
+        wasm32: { inputs: [app], output: Wasm },
     }
+
+later = 7

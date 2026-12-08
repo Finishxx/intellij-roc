@@ -5,15 +5,12 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface RocTargetsField extends PsiElement {
-
-  @Nullable
-  RocString getString();
-
-  @Nullable
-  RocTargetLinkType getTargetLinkType();
+public interface RocSymbolMapEntry extends PsiElement {
 
   @NotNull
-  PsiElement getLowerIdent();
+  RocPlainString getPlainString();
+
+  @Nullable
+  RocSymbolFunction getSymbolFunction();
 
 }

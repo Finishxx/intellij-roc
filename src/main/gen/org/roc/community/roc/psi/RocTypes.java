@@ -26,6 +26,8 @@ public interface RocTypes {
   IElementType EXPOSES = new RocElementType("EXPOSES");
   IElementType EXPR = new RocElementType("EXPR");
   IElementType FIELD_ACCESS_EXPR = new RocElementType("FIELD_ACCESS_EXPR");
+  IElementType FILE_IMPORT = new RocElementType("FILE_IMPORT");
+  IElementType FILE_IMPORT_TYPE = new RocElementType("FILE_IMPORT_TYPE");
   IElementType FLOAT_LITERAL = new RocElementType("FLOAT_LITERAL");
   IElementType FOR_EXPR = new RocElementType("FOR_EXPR");
   IElementType FUNCTION_TYPE = new RocElementType("FUNCTION_TYPE");
@@ -35,7 +37,9 @@ public interface RocTypes {
   IElementType IDENT_PATTERN = new RocElementType("IDENT_PATTERN");
   IElementType IF_EXPR = new RocElementType("IF_EXPR");
   IElementType IMPORT_ALIAS = new RocElementType("IMPORT_ALIAS");
+  IElementType IMPORT_DIRECTORY = new RocElementType("IMPORT_DIRECTORY");
   IElementType IMPORT_EXPOSING = new RocElementType("IMPORT_EXPOSING");
+  IElementType IMPORT_ROOT = new RocElementType("IMPORT_ROOT");
   IElementType IMPORT_STATEMENT = new RocElementType("IMPORT_STATEMENT");
   IElementType INFERRED_TYPE = new RocElementType("INFERRED_TYPE");
   IElementType INFERRED_TYPE_VAR = new RocElementType("INFERRED_TYPE_VAR");
@@ -54,9 +58,13 @@ public interface RocTypes {
   IElementType PACKAGES = new RocElementType("PACKAGES");
   IElementType PACKAGE_ENTRY = new RocElementType("PACKAGE_ENTRY");
   IElementType PACKAGE_HEADER = new RocElementType("PACKAGE_HEADER");
+  IElementType PLAIN_STRING = new RocElementType("PLAIN_STRING");
+  IElementType PLATFORM_DEPENDENCY = new RocElementType("PLATFORM_DEPENDENCY");
   IElementType PLATFORM_HEADER = new RocElementType("PLATFORM_HEADER");
+  IElementType PLATFORM_HOSTED = new RocElementType("PLATFORM_HOSTED");
+  IElementType PLATFORM_PACKAGES = new RocElementType("PLATFORM_PACKAGES");
+  IElementType PLATFORM_PACKAGE_ENTRY = new RocElementType("PLATFORM_PACKAGE_ENTRY");
   IElementType PLATFORM_PROVIDES = new RocElementType("PLATFORM_PROVIDES");
-  IElementType PLATFORM_PROVIDES_FIELD = new RocElementType("PLATFORM_PROVIDES_FIELD");
   IElementType PLATFORM_REQUIRES = new RocElementType("PLATFORM_REQUIRES");
   IElementType PLATFORM_TARGETS = new RocElementType("PLATFORM_TARGETS");
   IElementType PROVIDES = new RocElementType("PROVIDES");
@@ -76,16 +84,23 @@ public interface RocTypes {
   IElementType RETURN_STMT = new RocElementType("RETURN_STMT");
   IElementType STRING = new RocElementType("STRING");
   IElementType STRING_INTERPOLATION = new RocElementType("STRING_INTERPOLATION");
+  IElementType SYMBOL_FUNCTION = new RocElementType("SYMBOL_FUNCTION");
+  IElementType SYMBOL_MAP_ENTRY = new RocElementType("SYMBOL_MAP_ENTRY");
   IElementType TAG_EXPR = new RocElementType("TAG_EXPR");
   IElementType TAG_PATTERN = new RocElementType("TAG_PATTERN");
   IElementType TAG_PATTERN_ARGS = new RocElementType("TAG_PATTERN_ARGS");
   IElementType TAG_UNION_EXT = new RocElementType("TAG_UNION_EXT");
   IElementType TAG_UNION_MEMBER = new RocElementType("TAG_UNION_MEMBER");
   IElementType TAG_UNION_TYPE = new RocElementType("TAG_UNION_TYPE");
-  IElementType TARGETS_FIELD = new RocElementType("TARGETS_FIELD");
+  IElementType TARGET_CONFIG = new RocElementType("TARGET_CONFIG");
+  IElementType TARGET_CONFIG_ENTRY = new RocElementType("TARGET_CONFIG_ENTRY");
+  IElementType TARGET_CONFIG_LIST = new RocElementType("TARGET_CONFIG_LIST");
+  IElementType TARGET_CONFIG_VALUE = new RocElementType("TARGET_CONFIG_VALUE");
+  IElementType TARGET_ENTRY = new RocElementType("TARGET_ENTRY");
   IElementType TARGET_FILE = new RocElementType("TARGET_FILE");
-  IElementType TARGET_LINK_ENTRY = new RocElementType("TARGET_LINK_ENTRY");
-  IElementType TARGET_LINK_TYPE = new RocElementType("TARGET_LINK_TYPE");
+  IElementType TARGET_FILE_LIST = new RocElementType("TARGET_FILE_LIST");
+  IElementType TARGET_INPUTS_DIR = new RocElementType("TARGET_INPUTS_DIR");
+  IElementType TARGET_STRING = new RocElementType("TARGET_STRING");
   IElementType TUPLE_ACCESS_EXPR = new RocElementType("TUPLE_ACCESS_EXPR");
   IElementType TUPLE_EXPR = new RocElementType("TUPLE_EXPR");
   IElementType TUPLE_PATTERN = new RocElementType("TUPLE_PATTERN");
@@ -268,6 +283,12 @@ public interface RocTypes {
       else if (type == FIELD_ACCESS_EXPR) {
         return new RocFieldAccessExprImpl(node);
       }
+      else if (type == FILE_IMPORT) {
+        return new RocFileImportImpl(node);
+      }
+      else if (type == FILE_IMPORT_TYPE) {
+        return new RocFileImportTypeImpl(node);
+      }
       else if (type == FLOAT_LITERAL) {
         return new RocFloatLiteralImpl(node);
       }
@@ -295,8 +316,14 @@ public interface RocTypes {
       else if (type == IMPORT_ALIAS) {
         return new RocImportAliasImpl(node);
       }
+      else if (type == IMPORT_DIRECTORY) {
+        return new RocImportDirectoryImpl(node);
+      }
       else if (type == IMPORT_EXPOSING) {
         return new RocImportExposingImpl(node);
+      }
+      else if (type == IMPORT_ROOT) {
+        return new RocImportRootImpl(node);
       }
       else if (type == IMPORT_STATEMENT) {
         return new RocImportStatementImpl(node);
@@ -352,14 +379,26 @@ public interface RocTypes {
       else if (type == PACKAGE_HEADER) {
         return new RocPackageHeaderImpl(node);
       }
+      else if (type == PLAIN_STRING) {
+        return new RocPlainStringImpl(node);
+      }
+      else if (type == PLATFORM_DEPENDENCY) {
+        return new RocPlatformDependencyImpl(node);
+      }
       else if (type == PLATFORM_HEADER) {
         return new RocPlatformHeaderImpl(node);
       }
+      else if (type == PLATFORM_HOSTED) {
+        return new RocPlatformHostedImpl(node);
+      }
+      else if (type == PLATFORM_PACKAGES) {
+        return new RocPlatformPackagesImpl(node);
+      }
+      else if (type == PLATFORM_PACKAGE_ENTRY) {
+        return new RocPlatformPackageEntryImpl(node);
+      }
       else if (type == PLATFORM_PROVIDES) {
         return new RocPlatformProvidesImpl(node);
-      }
-      else if (type == PLATFORM_PROVIDES_FIELD) {
-        return new RocPlatformProvidesFieldImpl(node);
       }
       else if (type == PLATFORM_REQUIRES) {
         return new RocPlatformRequiresImpl(node);
@@ -418,6 +457,12 @@ public interface RocTypes {
       else if (type == STRING_INTERPOLATION) {
         return new RocStringInterpolationImpl(node);
       }
+      else if (type == SYMBOL_FUNCTION) {
+        return new RocSymbolFunctionImpl(node);
+      }
+      else if (type == SYMBOL_MAP_ENTRY) {
+        return new RocSymbolMapEntryImpl(node);
+      }
       else if (type == TAG_EXPR) {
         return new RocTagExprImpl(node);
       }
@@ -436,17 +481,32 @@ public interface RocTypes {
       else if (type == TAG_UNION_TYPE) {
         return new RocTagUnionTypeImpl(node);
       }
-      else if (type == TARGETS_FIELD) {
-        return new RocTargetsFieldImpl(node);
+      else if (type == TARGET_CONFIG) {
+        return new RocTargetConfigImpl(node);
+      }
+      else if (type == TARGET_CONFIG_ENTRY) {
+        return new RocTargetConfigEntryImpl(node);
+      }
+      else if (type == TARGET_CONFIG_LIST) {
+        return new RocTargetConfigListImpl(node);
+      }
+      else if (type == TARGET_CONFIG_VALUE) {
+        return new RocTargetConfigValueImpl(node);
+      }
+      else if (type == TARGET_ENTRY) {
+        return new RocTargetEntryImpl(node);
       }
       else if (type == TARGET_FILE) {
         return new RocTargetFileImpl(node);
       }
-      else if (type == TARGET_LINK_ENTRY) {
-        return new RocTargetLinkEntryImpl(node);
+      else if (type == TARGET_FILE_LIST) {
+        return new RocTargetFileListImpl(node);
       }
-      else if (type == TARGET_LINK_TYPE) {
-        return new RocTargetLinkTypeImpl(node);
+      else if (type == TARGET_INPUTS_DIR) {
+        return new RocTargetInputsDirImpl(node);
+      }
+      else if (type == TARGET_STRING) {
+        return new RocTargetStringImpl(node);
       }
       else if (type == TUPLE_ACCESS_EXPR) {
         return new RocTupleAccessExprImpl(node);

@@ -3,7 +3,7 @@ FILE
     RocPlatformHeaderImpl(PLATFORM_HEADER)
       PsiElement(platform)('platform')
       PsiWhiteSpace(' ')
-      RocStringImpl(STRING)
+      RocPlainStringImpl(PLAIN_STRING)
         PsiElement(STRING_START)('"')
         PsiElement(STRING_PART)('name')
         PsiElement(STRING_END)('"')

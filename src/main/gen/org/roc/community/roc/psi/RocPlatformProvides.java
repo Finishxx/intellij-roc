@@ -8,6 +8,6 @@ import com.intellij.psi.PsiElement;
 public interface RocPlatformProvides extends PsiElement {
 
   @NotNull
-  List<RocPlatformProvidesField> getPlatformProvidesFieldList();
+  List<RocSymbolMapEntry> getSymbolMapEntryList();
 
 }

@@ -35,8 +35,20 @@ public class RocPlatformHeaderImpl extends ASTWrapperPsiElement implements RocPl
 
   @Override
   @Nullable
-  public RocPackages getPackages() {
-    return findChildByClass(RocPackages.class);
+  public RocPlainString getPlainString() {
+    return findChildByClass(RocPlainString.class);
+  }
+
+  @Override
+  @Nullable
+  public RocPlatformHosted getPlatformHosted() {
+    return findChildByClass(RocPlatformHosted.class);
+  }
+
+  @Override
+  @Nullable
+  public RocPlatformPackages getPlatformPackages() {
+    return findChildByClass(RocPlatformPackages.class);
   }
 
   @Override
@@ -55,12 +67,6 @@ public class RocPlatformHeaderImpl extends ASTWrapperPsiElement implements RocPl
   @Nullable
   public RocPlatformTargets getPlatformTargets() {
     return findChildByClass(RocPlatformTargets.class);
-  }
-
-  @Override
-  @Nullable
-  public RocString getString() {
-    return findChildByClass(RocString.class);
   }
 
 }
