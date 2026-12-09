@@ -24,13 +24,13 @@ FILE
         RocIntLiteralImpl(INT_LITERAL)
           PsiElement(INT)('20')
         PsiElement())(')')
-      PsiErrorElement:',', NO_SPACE_LPAREN or ']' expected, got '.0_0'
+      PsiErrorElement:'%', '*', ',', '..<', '..=', '/', '//', NO_SPACE_LPAREN or ']' expected, got '.0_0'
         PsiElement(MALFORMED_NUMBER)('.0_0')
       PsiElement(,)(',')
       PsiWhiteSpace(' ')
       RocIdentExprImpl(IDENT_EXPR)
         PsiElement(LOWER_IDENT)('pair')
-      PsiErrorElement:',', NO_SPACE_LPAREN or ']' expected, got '.1_0'
+      PsiErrorElement:'%', '*', ',', '..<', '..=', '/', '//', NO_SPACE_LPAREN or ']' expected, got '.1_0'
         PsiElement(MALFORMED_NUMBER)('.1_0')
       PsiElement(])(']')
   PsiWhiteSpace('\n')

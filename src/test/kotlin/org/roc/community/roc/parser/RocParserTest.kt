@@ -291,6 +291,9 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testExprBinQuestion() = doTest(true, true)
 
     @Test
+    fun testExprOperatorGrouping() = doTest(true, true)
+
+    @Test
     fun testExprUnaryMinus() = doTest(true, true)
 
     @Test
@@ -412,7 +415,64 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testTopLevelDbg() = doTest(true, true)
 
     @Test
-    fun testTopLevelBareExpr() = doTest(true, true)
+    fun testTopLevelBareExpr() = doTest(true)
+
+    @Test
+    fun testTopLevelSignedTail() = doTest(true)
+
+    @Test
+    fun testTopLevelListPattern() = doTest(true)
+
+    @Test
+    fun testTopLevelAsPattern() = doTest(true)
+
+    @Test
+    fun testTopLevelOtherInvalidStarts() = doTest(true)
+
+    @Test
+    fun testTopLevelBreakAdjacentParen() = doTest(true)
+
+    @Test
+    fun testStmtKeywordRoots() = doTest(true, true)
+
+    @Test
+    fun testStmtBlockVar() = doTest(true, true)
+
+    @Test
+    fun testStmtVarMissingValue() = doTest(true)
+
+    @Test
+    fun testExprKeywordOperands() = doTest(true, true)
+
+    @Test
+    fun testRecoverKeywordOperands() = doTest(true)
+
+    @Test
+    fun testExprRangeAndMixedMul() = doTest(true, true)
+
+    @Test
+    fun testExprOptionalAccess() = doTest(true, true)
+
+    @Test
+    fun testExprOptionalDirectCall() = doTest(true)
+
+    @Test
+    fun testExprQualifiedBoundary() = doTest(true, true)
+
+    @Test
+    fun testExprQualifiedUpperAfterLower() = doTest(true)
+
+    @Test
+    fun testExprLiteralTypeSuffixes() = doTest(true, true)
+
+    @Test
+    fun testExprSpacedLiteralTypeSuffix() = doTest(true)
+
+    @Test
+    fun testRecoverPackageBeforeDbg() = doTest(true)
+
+    @Test
+    fun testRecoverFileImportBeforeDestructure() = doTest(true)
 
     @Test
     fun testStringInterp() = doTest(true, true)

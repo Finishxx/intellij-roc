@@ -15,11 +15,14 @@ public interface RocTypes {
   IElementType AS_PATTERN = new RocElementType("AS_PATTERN");
   IElementType BINARY_EXPR = new RocElementType("BINARY_EXPR");
   IElementType BLOCK_EXPR = new RocElementType("BLOCK_EXPR");
+  IElementType BREAK_EXPR = new RocElementType("BREAK_EXPR");
   IElementType BREAK_STMT = new RocElementType("BREAK_STMT");
   IElementType CALL_EXPR = new RocElementType("CALL_EXPR");
   IElementType CHAR_LITERAL = new RocElementType("CHAR_LITERAL");
+  IElementType CRASH_EXPR = new RocElementType("CRASH_EXPR");
   IElementType CRASH_STMT = new RocElementType("CRASH_STMT");
   IElementType DBG_EXPR = new RocElementType("DBG_EXPR");
+  IElementType DBG_STMT = new RocElementType("DBG_STMT");
   IElementType ELLIPSIS_EXPR = new RocElementType("ELLIPSIS_EXPR");
   IElementType EXPECT_STMT = new RocElementType("EXPECT_STMT");
   IElementType EXPOSED_ITEM = new RocElementType("EXPOSED_ITEM");
@@ -30,6 +33,7 @@ public interface RocTypes {
   IElementType FILE_IMPORT_TYPE = new RocElementType("FILE_IMPORT_TYPE");
   IElementType FLOAT_LITERAL = new RocElementType("FLOAT_LITERAL");
   IElementType FOR_EXPR = new RocElementType("FOR_EXPR");
+  IElementType FOR_STMT = new RocElementType("FOR_STMT");
   IElementType FUNCTION_TYPE = new RocElementType("FUNCTION_TYPE");
   IElementType HEADER = new RocElementType("HEADER");
   IElementType HOSTED_HEADER = new RocElementType("HOSTED_HEADER");
@@ -49,12 +53,14 @@ public interface RocTypes {
   IElementType LIST_PATTERN = new RocElementType("LIST_PATTERN");
   IElementType LIST_REST_PATTERN = new RocElementType("LIST_REST_PATTERN");
   IElementType LITERAL_PATTERN = new RocElementType("LITERAL_PATTERN");
+  IElementType LITERAL_TYPE_SUFFIX = new RocElementType("LITERAL_TYPE_SUFFIX");
   IElementType MATCH_BRANCH = new RocElementType("MATCH_BRANCH");
   IElementType MATCH_EXPR = new RocElementType("MATCH_EXPR");
   IElementType METHOD_CALL_EXPR = new RocElementType("METHOD_CALL_EXPR");
   IElementType MODULE_HEADER = new RocElementType("MODULE_HEADER");
   IElementType MODULE_NAME = new RocElementType("MODULE_NAME");
   IElementType MULTILINE_STRING_EXPR = new RocElementType("MULTILINE_STRING_EXPR");
+  IElementType OPTIONAL_FIELD_ACCESS_EXPR = new RocElementType("OPTIONAL_FIELD_ACCESS_EXPR");
   IElementType PACKAGES = new RocElementType("PACKAGES");
   IElementType PACKAGE_ENTRY = new RocElementType("PACKAGE_ENTRY");
   IElementType PACKAGE_HEADER = new RocElementType("PACKAGE_HEADER");
@@ -81,6 +87,7 @@ public interface RocTypes {
   IElementType REQUIRES_ENTRY = new RocElementType("REQUIRES_ENTRY");
   IElementType REQUIRES_FOR_ALIAS = new RocElementType("REQUIRES_FOR_ALIAS");
   IElementType REQUIRES_FOR_CLAUSE = new RocElementType("REQUIRES_FOR_CLAUSE");
+  IElementType RETURN_EXPR = new RocElementType("RETURN_EXPR");
   IElementType RETURN_STMT = new RocElementType("RETURN_STMT");
   IElementType STRING = new RocElementType("STRING");
   IElementType STRING_INTERPOLATION = new RocElementType("STRING_INTERPOLATION");
@@ -105,8 +112,6 @@ public interface RocTypes {
   IElementType TUPLE_EXPR = new RocElementType("TUPLE_EXPR");
   IElementType TUPLE_PATTERN = new RocElementType("TUPLE_PATTERN");
   IElementType TUPLE_TYPE = new RocElementType("TUPLE_TYPE");
-  IElementType TYPED_FLOAT_LITERAL = new RocElementType("TYPED_FLOAT_LITERAL");
-  IElementType TYPED_INT_LITERAL = new RocElementType("TYPED_INT_LITERAL");
   IElementType TYPE_ARGUMENTS = new RocElementType("TYPE_ARGUMENTS");
   IElementType TYPE_DECL = new RocElementType("TYPE_DECL");
   IElementType TYPE_HEADER = new RocElementType("TYPE_HEADER");
@@ -253,6 +258,9 @@ public interface RocTypes {
       else if (type == BLOCK_EXPR) {
         return new RocBlockExprImpl(node);
       }
+      else if (type == BREAK_EXPR) {
+        return new RocBreakExprImpl(node);
+      }
       else if (type == BREAK_STMT) {
         return new RocBreakStmtImpl(node);
       }
@@ -262,11 +270,17 @@ public interface RocTypes {
       else if (type == CHAR_LITERAL) {
         return new RocCharLiteralImpl(node);
       }
+      else if (type == CRASH_EXPR) {
+        return new RocCrashExprImpl(node);
+      }
       else if (type == CRASH_STMT) {
         return new RocCrashStmtImpl(node);
       }
       else if (type == DBG_EXPR) {
         return new RocDbgExprImpl(node);
+      }
+      else if (type == DBG_STMT) {
+        return new RocDbgStmtImpl(node);
       }
       else if (type == ELLIPSIS_EXPR) {
         return new RocEllipsisExprImpl(node);
@@ -294,6 +308,9 @@ public interface RocTypes {
       }
       else if (type == FOR_EXPR) {
         return new RocForExprImpl(node);
+      }
+      else if (type == FOR_STMT) {
+        return new RocForStmtImpl(node);
       }
       else if (type == FUNCTION_TYPE) {
         return new RocFunctionTypeImpl(node);
@@ -352,6 +369,9 @@ public interface RocTypes {
       else if (type == LITERAL_PATTERN) {
         return new RocLiteralPatternImpl(node);
       }
+      else if (type == LITERAL_TYPE_SUFFIX) {
+        return new RocLiteralTypeSuffixImpl(node);
+      }
       else if (type == MATCH_BRANCH) {
         return new RocMatchBranchImpl(node);
       }
@@ -369,6 +389,9 @@ public interface RocTypes {
       }
       else if (type == MULTILINE_STRING_EXPR) {
         return new RocMultilineStringExprImpl(node);
+      }
+      else if (type == OPTIONAL_FIELD_ACCESS_EXPR) {
+        return new RocOptionalFieldAccessExprImpl(node);
       }
       else if (type == PACKAGES) {
         return new RocPackagesImpl(node);
@@ -448,6 +471,9 @@ public interface RocTypes {
       else if (type == REQUIRES_FOR_CLAUSE) {
         return new RocRequiresForClauseImpl(node);
       }
+      else if (type == RETURN_EXPR) {
+        return new RocReturnExprImpl(node);
+      }
       else if (type == RETURN_STMT) {
         return new RocReturnStmtImpl(node);
       }
@@ -519,12 +545,6 @@ public interface RocTypes {
       }
       else if (type == TUPLE_TYPE) {
         return new RocTupleTypeImpl(node);
-      }
-      else if (type == TYPED_FLOAT_LITERAL) {
-        return new RocTypedFloatLiteralImpl(node);
-      }
-      else if (type == TYPED_INT_LITERAL) {
-        return new RocTypedIntLiteralImpl(node);
       }
       else if (type == TYPE_ARGUMENTS) {
         return new RocTypeArgumentsImpl(node);

@@ -28,6 +28,12 @@ public class RocFloatLiteralImpl extends RocExprImpl implements RocFloatLiteral 
   }
 
   @Override
+  @Nullable
+  public RocLiteralTypeSuffix getLiteralTypeSuffix() {
+    return findChildByClass(RocLiteralTypeSuffix.class);
+  }
+
+  @Override
   @NotNull
   public PsiElement getFloat() {
     return findNotNullChildByType(FLOAT);

@@ -1,6 +1,6 @@
 // Ideas:
 //  - Make a Identifier superclass for LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT etc.
-// Reference is zig compiler at d7e3fd64
+// Reference: Roc's Zig parser at 97c7041b.
 {
   parserClass = "org.roc.community.roc.parser.RocParser"
   elementTypeHolderClass = "org.roc.community.roc.psi.RocTypes"
@@ -141,9 +141,8 @@
 }
 
 root ::= header? rootStmt*
-private rootStmt ::= !<<eof>> statement { pin=1 recoverWhile=rootStmtRecover }
-
-private statement ::= importStatement | keywordStmt | valueAnnotation | typeDecl | varDecl | valueDecl | expr
+private rootStmt ::= !<<eof>> rootStatement { pin=1 recoverWhile=rootStmtRecover }
+private rootStatement ::= importStatement | keywordStmt | valueAnnotation | typeDecl | rootVarDecl | rootValueDecl
 
 // Tokens from the lexer, never reached from root, Grammar-kit would not emit their types otherwise
 private lexerOnlyTokens ::= COMMENT | OPAQUE_NAME | OP_BACKSLASH
@@ -166,7 +165,7 @@ private lexerOnlyTokens ::= COMMENT | OPAQUE_NAME | OP_BACKSLASH
 // INT and FLOAT include signed literals. Invalid numeric spellings are not recovery stops.
 private exprFirst ::= INT | FLOAT | SINGLE_QUOTE | STRING_START | MULTILINE_STRING_START
                     | LOWER_IDENT | UPPER_IDENT | NAMED_UNDERSCORE | TRIPLE_DOT
-                    | KW_IF | KW_MATCH | KW_FOR | KW_DBG | OP_BAR
+                    | KW_IF | KW_MATCH | forKeyword | KW_DBG | KW_RETURN | KW_CRASH | KW_BREAK | OP_BAR
                     | OP_UNARY_MINUS | OP_BANG
                     | LBRACK | LBRACE | NO_SPACE_LPAREN | LPAREN
 private exposedItemFirst ::= LOWER_IDENT | UPPER_IDENT
@@ -195,13 +194,10 @@ private recordTypeFieldRecover ::= !(RBRACE | DOUBLE_DOT | LOWER_IDENT)
 private tagUnionMemberRecover  ::= !(RBRACK | DOUBLE_DOT | UPPER_IDENT)
 // Stop at the next entry, the closer, or a token that leads out of the list.
 private headerListEnd          ::= KW_REQUIRES | KW_EXPOSES | KW_PACKAGES | KW_PROVIDES | KW_HOSTED | KW_TARGETS
-                                 | KW_IMPORT | LOWER_IDENT OP_ASSIGN
+                                 | statementKeyword | simpleDeclStart
 // Annotation starts are not boundaries in brace lists, which have colon-separated entries.
-private headerDeclarationStart ::= (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
-                                 | UPPER_IDENT (OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON | NO_SPACE_LPAREN | LPAREN)
-                                 | KW_VAR
+private headerDeclarationStart ::= statementKeyword | annotationStart | typeHeaderStart
 private exposedListEnd         ::= RBRACK | LBRACE | headerListEnd | headerDeclarationStart
-                                 | KW_EXPECT | KW_CRASH | KW_RETURN | KW_WHILE | KW_BREAK
 private headerBraceEnd         ::= RBRACE | headerListEnd
 private braceLowerIdentRecover ::= !(headerBraceEnd | LOWER_IDENT)
 private requiresRecover        ::= !(headerBraceEnd | LBRACK | LOWER_IDENT)
@@ -212,16 +208,19 @@ private targetListEnd          ::= RBRACK | RBRACE | headerListEnd
 private targetFileRecover      ::= !(targetListEnd | STRING_START | LOWER_IDENT | KW_APP)
 private targetConfigValueRecover ::= !(targetListEnd | INT | STRING_START | UPPER_IDENT | LOWER_IDENT | LBRACK)
 
-// statement loops (root / blockExpr / associatedBlock) — the separator-LESS tier
-// Roc has no statement separator (newlines are lexer trivia), so the sync set is "statement-start tokens + the closer".
-// statementFirst = exprFirst + UNDERSCORE (destructure decl) + the statement keywords
-private statementFirst ::= KW_IMPORT | KW_EXPECT | KW_CRASH | KW_RETURN | KW_WHILE | KW_BREAK
-                         | KW_VAR | UNDERSCORE | exprFirst
-// root has NO closer (EOF is the hard stop), so a stray `}` must be SKIPPED, not stopped on
-// (rust's `RootItem_recover ::= !Item_first`). Do NOT add RBRACE here, or recovery stalls on `}`.
-private rootStmtRecover        ::= !statementFirst
-// blocks DO have a `}` closer: stop on it so the element's `!RBRACE` guard can close the block.
-private blockStmtRecover       ::= !(RBRACE | statementFirst)
+// Newlines are trivia. Each statement loop syncs to its own starters and any closer.
+private statementKeyword ::= KW_IMPORT | KW_VAR | KW_DBG | KW_EXPECT | forKeyword
+                           | KW_WHILE | KW_RETURN | KW_BREAK | KW_CRASH
+private simpleDeclStart ::= (LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE) OP_ASSIGN
+private annotationStart ::= (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
+private typeHeaderStart ::= UPPER_IDENT (typeDeclOperator | NO_SPACE_LPAREN | LPAREN)
+private rootDeclarationFirst ::= simpleDeclStart | annotationStart | typeHeaderStart
+                               | UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT | LBRACE | LPAREN
+private rootStmtFirst ::= statementKeyword | rootDeclarationFirst
+private blockStmtFirst ::= KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirst
+// Only blocks stop on `}`. A stray `}` at root is junk to skip.
+private rootStmtRecover        ::= !rootStmtFirst
+private blockStmtRecover       ::= !(RBRACE | blockStmtFirst)
 // associatedItem = valueAnnotation | typeDecl | valueDecl (no expr arm) → a tighter sync set.
 private associatedItemRecover  ::= !(RBRACE | KW_VAR | patternFirst)
 
@@ -234,8 +233,7 @@ private associatedItemRecover  ::= !(RBRACE | KW_VAR | patternFirst)
 header ::= appHeader | moduleHeader | packageHeader | hostedHeader | platformHeader
 
 // pin=1 (after the disjoint lead keyword, failure-only): a half-typed header keeps a partial
-// header node with the error nested, instead of failing → `header?` skipping it → the root loop
-// dropping the keyword (not in statementFirst) and mis-parsing the rest as statements.
+// header node with the error nested, so the root loop starts after the partial header.
 appHeader     ::= KW_APP provides packages    { pin=1 }
 moduleHeader  ::= KW_MODULE exposes           { pin=1 }
 packageHeader ::= KW_PACKAGE exposes packages? { pin=1 }
@@ -268,7 +266,9 @@ private disallowedInterpolation ::= &OPEN_STRING_INTERPOLATION noStringInterpola
 private noStringInterpolation ::= STRING_PART { name="a plain string (interpolation is not allowed)" }
 private plainStringRecover ::= !(STRING_PART | STRING_END | KW_AS | OP_COLON | RBRACE | headerListEnd)
 
-string ::= STRING_START stringElement* STRING_END
+string ::= stringText literalTypeSuffix?
+private stringText ::= STRING_START stringElement* STRING_END
+patternString ::= stringText { elementType=string }
 private stringElement ::= STRING_PART | stringInterpolation
 // `${ expr }` — inner expr stops at CLOSE_STRING_INTERPOLATION (a distinct token, not RBRACE).
 // In a pattern-position string, interpolation is a later-phase reject, not a grammar concern.
@@ -278,7 +278,7 @@ stringInterpolation ::= OPEN_STRING_INTERPOLATION expr CLOSE_STRING_INTERPOLATIO
 // per line — from `"""` or the Zig-style `\\` prefix — with no close token; the EOL between lines is
 // whitespace trivia, so consecutive line-starts stitch into one node here. Named *Expr to join the
 // expression engine; expr-only (multiline-in-pattern is a later-phase reject, like interpolation).
-multilineStringExpr ::= MULTILINE_STRING_START multilineStringPart*
+multilineStringExpr ::= MULTILINE_STRING_START multilineStringPart* multilineLiteralTypeSuffix?
 private multilineStringPart ::= STRING_PART | stringInterpolation | MULTILINE_STRING_START
 
 // == imports ================================================
@@ -302,7 +302,7 @@ fileImport ::= plainString KW_AS LOWER_IDENT OP_COLON fileImportType { pin=1 }
 fileImportType ::= 'Str' | fileImportBytesType
 private fileImportBytesType ::= 'List' (NO_SPACE_LPAREN | LPAREN) fileImportByteArg RPAREN { pin=1 }
 private fileImportByteArg ::= !fileImportByteEnd 'U8' &RPAREN { pin=1 recoverWhile=fileImportByteRecover }
-private fileImportByteEnd ::= RPAREN | RBRACE | KW_IMPORT | LOWER_IDENT OP_ASSIGN | headerDeclarationStart
+private fileImportByteEnd ::= RPAREN | RBRACE | rootStmtFirst
 private fileImportByteRecover ::= !fileImportByteEnd
 
 // == type-declaration statements ============================
@@ -316,7 +316,8 @@ valueAnnotation ::= KW_VAR? (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON typeAnno w
 // `Name(a) : T` (alias) | `Name(a) := T` (nominal) | `Name(a) :: T` (opaque).
 // pin=2 = after the colon-family group (elem 1 typeHeader, 2 the `(: | := | ::)`). `Upper :`/`:=`/`::`
 // is uniquely a typeDecl; typeHeaderArgs self-recovers, so this only rescues a missing typeAnno.
-typeDecl       ::= typeHeader (OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON) typeAnno whereClause? associatedBlock? { pin=2 }
+typeDecl       ::= typeHeader typeDeclOperator typeAnno whereClause? associatedBlock? { pin=2 }
+private typeDeclOperator ::= OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
 
 // Associated items `.{ … }` on a nominal/opaque decl (Parser.zig 2047). `.{` is DOT + LBRACE (no
 // combined token; the `.` is plain DOT because `{` isn't an ident char). Items are private so each
@@ -358,28 +359,32 @@ whereAlias  ::= LOWER_IDENT (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT)
 // expr-FIRST set — EOF/closer); a real expr token after `=` is grabbed greedily today regardless.
 valueDecl ::= patternNoAlts OP_ASSIGN expr { pin=2 }
 
-// `var x = e` — dedicated mutable-binding statement (.var, Parser.zig 1891). `var` is NOT a pattern
-// in Roc (single ident only, 1868) — hence its own rule, not a patternPrimary. `var x : T` is a
-// flagged annotation (see valueAnnotation). In-body-only / single-ident limits are later-phase checks.
-// pin=1 = after KW_VAR, EARLIER than valueDecl's pin: valueAnnotation (tried first) already claims
-// every `var … :`, so any `var`-leading input reaching here is a var decl. Pinned early because
-// KW_VAR has NO expr fallback (not in exprFirst) — without it a lone `var x` fails all arms and the
-// loop's empty-progress guard drops it, unlike a bare `x` which the expr arm rescues as identExpr.
-varDecl ::= KW_VAR LOWER_IDENT OP_ASSIGN expr { pin=1 }
+// Root declarations restrict the outer pattern. Patterns inside the group keep their own rules.
+rootValueDecl ::= rootDeclPattern OP_ASSIGN expr { pin=2 elementType=valueDecl }
+private rootDeclPattern ::= identPattern | underscorePattern | recordPattern | rootTuplePattern | appliedTagPattern
+// A root group starts with a spaced or line-start `(`. An adjacent `(` continues the previous statement.
+rootTuplePattern ::= LPAREN tuplePatternElem* RPAREN { pin=1 elementType=tuplePattern }
+appliedTagPattern ::= UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT* tagPatternArgs { elementType=tagPattern }
+
+// The annotation alternative claims `var x : T`. A block initializer commits at `=`.
+// A missing initializer leaves a following declaration or annotation start to the next statement.
+varDecl ::= KW_VAR LOWER_IDENT varInitializer? { pin=1 }
+private varInitializer ::= OP_ASSIGN varValue { pin=1 }
+private varValue ::= !(simpleDeclStart | annotationStart) expr { name="initializer expression" }
+rootVarDecl ::= KW_VAR LOWER_IDENT varInitializer { pin=1 elementType=varDecl }
 
 // == keyword statements =====================================
-// parseStmtByType (Parser.zig 1791-1906), shared by `statement` and `blockStmt`. Context limits
-// (var in-body, import top-level) are a later-phase check, not grammar. `dbg`/`for` are expressions
-// (see dbgExpr/forExpr).
-private keywordStmt ::= expectStmt | crashStmt | returnStmt | whileStmt | breakStmt
+private keywordStmt ::= expectStmt | crashStmt | returnStmt | whileStmt | breakStmt | dbgStmt | forStmt
 // pin=1 after the lead keyword: it uniquely selects the arm, so a half-typed `expect`/`crash`/
 // `return`/`while` (missing operand) keeps a partial node with the error nested inside, instead of
 // rolling the whole rule back. breakStmt has no operand → nothing to commit, no pin.
 expectStmt ::= KW_EXPECT expr { pin=1 }
 crashStmt  ::= KW_CRASH  expr { pin=1 }
-returnStmt ::= KW_RETURN expr { pin=1 }       // statement-only; in expr position the reference malforms it (3137)
+returnStmt ::= KW_RETURN expr { pin=1 }
 whileStmt  ::= KW_WHILE  expr expr { pin=1 }  // cond, body
 breakStmt  ::= KW_BREAK
+dbgStmt    ::= KW_DBG expr { pin=1 }
+forStmt    ::= forKeyword forOperands { pin=1 }
 
 // == patterns ===============================================
 private pattern       ::= alternativesPattern | asPattern | patternPrimary
@@ -396,7 +401,7 @@ private patternPrimary ::= underscorePattern
                          | identPattern
                          | tagPattern
                          | literalPattern
-                         | string
+                         | patternString
                          | listPattern
                          | recordPattern
                          | tuplePattern
@@ -488,27 +493,26 @@ inferredTypeVar ::= NAMED_UNDERSCORE  // _name
 // node of its own; the matched alternative produces its node. Alternatives run LOOSEST→TIGHTEST
 // (top→bottom) = precedence (binary ladder loosest → unary → postfix suffixes → primary atoms).
 // Binary precedence/associativity mirror getTokenBP (Parser.zig 4321); see the ladder below.
-expr ::= orExpr
+expr ::= rangeExpr
+       | orExpr
        | andExpr
        | comparisonExpr
        | binQuestionExpr      // binary `?`
        | coalesceExpr         // `??`
        | addExpr              // `+` `-`
-       | modExpr              // `%`
-       | intDivExpr           // `//`
-       | divExpr              // `/`
-       | mulExpr              // `*`
+       | mulExpr              // `*` `/` `//` `%`
        | unaryExpr            // prefix `-` `!`
        | callExpr
        | methodCallExpr
+       | optionalFieldAccessExpr
        | fieldAccessExpr
        | tupleAccessExpr
        | arrowCallExpr        // postfix `->` arrow-call (M5)
        | questionSuffixExpr   // postfix `?` (NO_SPACE_OP_QUESTION)
-       | typedIntLiteral | typedFloatLiteral | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr
+       | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr
        | qualifiedNameExpr | tagExpr | identExpr
        | ellipsisExpr         // `...`
-       | ifExpr | matchExpr | forExpr | lambdaExpr | dbgExpr   // control flow (M4e/M4f)
+       | ifExpr | matchExpr | forExpr | lambdaExpr | dbgExpr | returnExpr | crashExpr | breakExpr
        | listExpr | tupleExpr | recordExpr | blockExpr   // recordExpr FIRST (see blockExpr)
 
 // -- binary-operator ladder (M4d) ---------------------------
@@ -518,11 +522,14 @@ expr ::= orExpr
 // `and`/`or` are right-assoc (reference left-bp > right-bp); the rest left (engine default). The
 // `extends=binaryExpr` override still matches `.*Expr`, so every rule keeps extending the `expr` root.
 fake binaryExpr ::= expr binaryOp expr { methods=[ left="expr[0]" right="expr[1]" ] }
-private binaryOp ::= OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT | OP_PLUS
+private binaryOp ::= mulOp | OP_PLUS
                    | OP_BINARY_MINUS | OP_DOUBLE_QUESTION | OP_QUESTION | OP_EQUALS
                    | OP_NOT_EQUALS | OP_LESS_THAN | OP_GREATER_THAN | OP_LESS_THAN_OR_EQ
-                   | OP_GREATER_THAN_OR_EQ | KW_AND | KW_OR
+                   | OP_GREATER_THAN_OR_EQ | KW_AND | KW_OR | rangeOp
+private rangeOp ::= OP_DOUBLE_DOT_LESS_THAN | OP_DOUBLE_DOT_EQUALS
+private mulOp ::= OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT
 
+rangeExpr       ::= expr rangeOp expr { extends=binaryExpr elementType=binaryExpr }
 orExpr          ::= expr KW_OR  expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 andExpr         ::= expr KW_AND expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 // Comparisons collapse into ONE non-associative tier: the reference's 6 distinct levels only
@@ -533,10 +540,7 @@ comparisonExpr  ::= expr (OP_EQUALS | OP_NOT_EQUALS | OP_LESS_THAN | OP_GREATER_
 binQuestionExpr ::= expr OP_QUESTION         expr { extends=binaryExpr elementType=binaryExpr }
 coalesceExpr    ::= expr OP_DOUBLE_QUESTION  expr { extends=binaryExpr elementType=binaryExpr }
 addExpr         ::= expr (OP_PLUS | OP_BINARY_MINUS) expr { extends=binaryExpr elementType=binaryExpr }
-modExpr         ::= expr OP_PERCENT      expr { extends=binaryExpr elementType=binaryExpr }
-intDivExpr      ::= expr OP_DOUBLE_SLASH expr { extends=binaryExpr elementType=binaryExpr }
-divExpr         ::= expr OP_SLASH        expr { extends=binaryExpr elementType=binaryExpr }
-mulExpr         ::= expr OP_STAR         expr { extends=binaryExpr elementType=binaryExpr }
+mulExpr         ::= expr mulOp               expr { extends=binaryExpr elementType=binaryExpr }
 
 // Prefix unary — distinct tokens (OP_UNARY_MINUS / OP_BANG, not the binary OP_BINARY_MINUS),
 // one UNARY_EXPR node. Binds tighter than all binary, looser than the suffixes (`-a.b` = `-(a.b)`).
@@ -549,6 +553,11 @@ callExpr        ::= expr callArgs
 // faithful to the reference's dedicated `method_call` (Parser.zig 3223). Must precede
 // fieldAccessExpr: they share the `expr .lowerIdent` prefix, this one also requires the `(`.
 methodCallExpr  ::= expr (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT) callArgs
+optionalFieldAccessExpr ::= expr (NO_SPACE_DOT_QUESTION_LOWER_IDENT | DOT_QUESTION_LOWER_IDENT) rejectedOptionalCall?
+// The only direct call of an optional field path starts immediately after an optional segment.
+// A required segment followed by `(` takes the method call rule instead.
+private rejectedOptionalCall ::= &NO_SPACE_LPAREN optionalCallAllowed callArgs { pin=1 }
+private optionalCallAllowed ::= !NO_SPACE_LPAREN { name="optional field access cannot be called directly" }
 fieldAccessExpr ::= expr (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT)
 tupleAccessExpr ::= expr (NO_SPACE_DOT_INT | DOT_INT)
 // Postfix `?` (try-propagation) — the NO-space token; suffix tier, left-recursive like the
@@ -564,29 +573,23 @@ private arrowCallTarget ::= (qualifiedNameExpr | tagExpr | identExpr | tupleExpr
 private callArgs ::= NO_SPACE_LPAREN callArg* RPAREN { pin=1 }
 private callArg ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
 
-// Distinct literal nodes (not one literalExpr) mirror the reference's int/frac/single-quote and its
-// typed_int/typed_frac (Parser.zig 2790) — a direct match for later type-inference. Typed forms are
-// primary-level (bound to a bare numeric token, not a postfix: `(1+2).U8` isn't one); listed before
-// the plain literals so the `.Type` suffix wins when present, else falls through.
-typedIntLiteral   ::= INT   NO_SPACE_DOT_UPPER_IDENT
-typedFloatLiteral ::= FLOAT NO_SPACE_DOT_UPPER_IDENT
-intLiteral   ::= INT
-floatLiteral ::= FLOAT
-charLiteral  ::= SINGLE_QUOTE
+// A suffix attaches to the literal primary, not to an arbitrary expression.
+intLiteral   ::= INT literalTypeSuffix?
+floatLiteral ::= FLOAT literalTypeSuffix?
+charLiteral  ::= SINGLE_QUOTE literalTypeSuffix?
+literalTypeSuffix ::= NO_SPACE_DOT_UPPER_IDENT+
+multilineLiteralTypeSuffix ::= (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT) NO_SPACE_DOT_UPPER_IDENT* { elementType=literalTypeSuffix }
 
 // Bare lower-start name. NOT qualified: the reference only chains upper-start names
 // (parseQualificationChain is called only from the `.UpperIdent` arm), so `json.foo` is this
 // bare ident plus a `.foo` field-access suffix, NOT a qualified name.
 identExpr ::= LOWER_IDENT | NAMED_UNDERSCORE
 
-// Upper-start names: a bare `Ok` is a tag; a dotted chain (`Json.Ok`, `Core.Json.Utf8`) is ONE
-// qualified name. The chain isn't split into tag-vs-value at parse time because Grammar-Kit's `*`/`+`
-// are greedy without backtracking (the loop would eat the trailing token), so it's consumed whole,
-// per parseQualificationChain (Parser.zig 2674); the final-segment tag-vs-value distinction is a
-// later-phase check. Precedes tagExpr in `expr` so a chain is taken whole, not tag + suffix.
-qualifiedNameExpr ::= UPPER_IDENT qualChainSeg+
+// A qualified name ends at the first lowercase segment. Later lowercase dots are access.
+qualifiedNameExpr ::= UPPER_IDENT (exprUpperSegment+ exprLowerSegment? | exprLowerSegment)
 tagExpr           ::= UPPER_IDENT
-private qualChainSeg ::= NO_SPACE_DOT_UPPER_IDENT | NO_SPACE_DOT_LOWER_IDENT
+private exprUpperSegment ::= NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT
+private exprLowerSegment ::= NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT
 
 // `...` placeholder/ellipsis — a standalone primary expression (Parser.zig 3107 `.TripleDot`),
 // NOT a prefix operator.
@@ -634,17 +637,14 @@ matchBranch ::= pattern (KW_IF expr)? OP_FAT_ARROW expr { pin=1 }
 lambdaExpr ::= OP_BAR lambdaParamElem* OP_BAR expr { pin=1 }
 private lambdaParamElem ::= !OP_BAR patternNoAlts (COMMA | &OP_BAR) { pin=1 recoverWhile=lambdaParamRecover }
 
-// `for pattern in iterable body` — `for` is an expression in Roc (Parser.zig 3092); pattern is
-// alternatives-forbidden. (The platform header's KW_FOR is a header-only position, never reached
-// via expr, so there is no conflict.)
-// pin=1 after KW_FOR (unique expr lead): `for` / `for x in xs` (missing body) keeps a partial FOR_EXPR.
-forExpr ::= KW_FOR patternNoAlts KW_IN expr expr { pin=1 }
-
-// `dbg <expr>` — expression primary (Parser.zig 3084), like forExpr. Also a statement in the ref
-// (1842), but the expression form covers both our contexts (RHS, and block stmt via blockStmt's
-// `expr` arm). Standalone top-level `dbg y` waits on the top-level bare-expr arm (next slice).
-// pin=1 after KW_DBG (unique expr lead): a bare `dbg` (missing operand) keeps a partial DBG_EXPR.
+// Both loop positions share operands. The platform header uses its own `for` clause.
+private forKeyword ::= KW_FOR | KW_FOR_BANG
+private forOperands ::= patternNoAlts KW_IN expr expr { pin=1 }
+forExpr ::= forKeyword forOperands { pin=1 }
 dbgExpr ::= KW_DBG expr { pin=1 }
+returnExpr ::= KW_RETURN expr { pin=1 }
+crashExpr ::= KW_CRASH expr { pin=1 }
+breakExpr ::= KW_BREAK
 
 listExpr  ::= LBRACK listExprElem* RBRACK { pin=1 }
 private listExprElem ::= !RBRACK expr (COMMA | &RBRACK) { pin=1 recoverWhile=exprBracketRecover }
@@ -674,7 +674,7 @@ blockExpr ::= LBRACE blockStmtElem+ RBRACE { pin=1 }
 // recordExpr (tried first in `expr`) stays unpinned so the record-vs-block split is unaffected.
 private blockStmtElem ::= !RBRACE blockStmt { pin=1 recoverWhile=blockStmtRecover }
 
-// Block form of `statement` (see its comment); the concrete node attaches directly under BLOCK_EXPR.
+// Keyword statements take priority over keyword expressions at a statement start.
 private blockStmt ::= keywordStmt | valueAnnotation | typeDecl | varDecl | valueDecl | expr
 
 // == platform header ========================================

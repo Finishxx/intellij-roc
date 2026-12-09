@@ -13,5 +13,5 @@ FILE
       PsiWhiteSpace(' ')
       RocIntLiteralImpl(INT_LITERAL)
         PsiElement(INT)('2')
-      PsiErrorElement:',', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or ']' expected
+      PsiErrorElement:'%', '*', ',', '..<', '..=', '/', '//', NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or ']' expected
         <empty list>

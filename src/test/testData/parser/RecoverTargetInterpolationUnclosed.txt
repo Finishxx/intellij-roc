@@ -49,9 +49,15 @@ FILE
             PsiElement(LOWER_IDENT)('folder')
             PsiWhiteSpace('\n    ')
             PsiElement(CLOSE_STRING_INTERPOLATION)('}')
-            PsiErrorElement:LOWER_IDENT or STRING_END expected, got 'later'
+            PsiErrorElement:STRING_END or dbg expected, got 'dbg'
               <empty list>
   PsiWhiteSpace('\n')
+  PsiWhiteSpace('\n')
+  RocDbgStmtImpl(DBG_STMT)
+    PsiElement(dbg)('dbg')
+    PsiWhiteSpace(' ')
+    RocIntLiteralImpl(INT_LITERAL)
+      PsiElement(INT)('1')
   PsiWhiteSpace('\n')
   RocValueDeclImpl(VALUE_DECL)
     RocIdentPatternImpl(IDENT_PATTERN)

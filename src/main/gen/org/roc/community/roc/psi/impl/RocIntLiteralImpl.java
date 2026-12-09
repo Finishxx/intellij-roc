@@ -28,6 +28,12 @@ public class RocIntLiteralImpl extends RocExprImpl implements RocIntLiteral {
   }
 
   @Override
+  @Nullable
+  public RocLiteralTypeSuffix getLiteralTypeSuffix() {
+    return findChildByClass(RocLiteralTypeSuffix.class);
+  }
+
+  @Override
   @NotNull
   public PsiElement getInt() {
     return findNotNullChildByType(INT);

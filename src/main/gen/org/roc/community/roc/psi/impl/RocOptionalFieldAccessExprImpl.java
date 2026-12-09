@@ -10,15 +10,15 @@ import com.intellij.psi.util.PsiTreeUtil;
 import static org.roc.community.roc.psi.RocTypes.*;
 import org.roc.community.roc.psi.*;
 
-public class RocTypedFloatLiteralImpl extends RocExprImpl implements RocTypedFloatLiteral {
+public class RocOptionalFieldAccessExprImpl extends RocExprImpl implements RocOptionalFieldAccessExpr {
 
-  public RocTypedFloatLiteralImpl(@NotNull ASTNode node) {
+  public RocOptionalFieldAccessExprImpl(@NotNull ASTNode node) {
     super(node);
   }
 
   @Override
   public void accept(@NotNull RocVisitor visitor) {
-    visitor.visitTypedFloatLiteral(this);
+    visitor.visitOptionalFieldAccessExpr(this);
   }
 
   @Override
@@ -29,14 +29,14 @@ public class RocTypedFloatLiteralImpl extends RocExprImpl implements RocTypedFlo
 
   @Override
   @NotNull
-  public PsiElement getFloat() {
-    return findNotNullChildByType(FLOAT);
+  public List<RocExpr> getExprList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocExpr.class);
   }
 
   @Override
-  @NotNull
-  public PsiElement getNoSpaceDotUpperIdent() {
-    return findNotNullChildByType(NO_SPACE_DOT_UPPER_IDENT);
+  @Nullable
+  public PsiElement getNoSpaceLparen() {
+    return findChildByType(NO_SPACE_LPAREN);
   }
 
 }

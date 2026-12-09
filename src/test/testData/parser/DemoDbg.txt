@@ -29,7 +29,7 @@ FILE
           RocFloatLiteralImpl(FLOAT_LITERAL)
             PsiElement(FLOAT)('42.0')
         PsiWhiteSpace('\n\n\t')
-        RocDbgExprImpl(DBG_EXPR)
+        RocDbgStmtImpl(DBG_STMT)
           PsiElement(dbg)('dbg')
           PsiWhiteSpace(' ')
           RocIdentExprImpl(IDENT_EXPR)

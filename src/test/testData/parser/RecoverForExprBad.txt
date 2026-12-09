@@ -15,5 +15,5 @@ FILE
       PsiWhiteSpace(' ')
       RocIdentExprImpl(IDENT_EXPR)
         PsiElement(LOWER_IDENT)('ys')
-      PsiErrorElement:<expr> or NO_SPACE_LPAREN expected
+      PsiErrorElement:'%', '*', '..<', '..=', '/', '//', <expr> or NO_SPACE_LPAREN expected
         <empty list>

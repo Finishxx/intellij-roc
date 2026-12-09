@@ -5,12 +5,6 @@ import java.util.List;
 import org.jetbrains.annotations.*;
 import com.intellij.psi.PsiElement;
 
-public interface RocTypedFloatLiteral extends RocExpr {
-
-  @NotNull
-  PsiElement getFloat();
-
-  @NotNull
-  PsiElement getNoSpaceDotUpperIdent();
+public interface RocBreakExpr extends RocExpr {
 
 }

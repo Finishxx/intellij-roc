@@ -36,14 +36,14 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   public static final TokenSet[] EXTENDS_SETS_ = new TokenSet[] {
-    create_token_set_(ARROW_CALL_EXPR, BINARY_EXPR, BLOCK_EXPR, CALL_EXPR,
-      CHAR_LITERAL, DBG_EXPR, ELLIPSIS_EXPR, EXPR,
-      FIELD_ACCESS_EXPR, FLOAT_LITERAL, FOR_EXPR, IDENT_EXPR,
-      IF_EXPR, INT_LITERAL, LAMBDA_EXPR, LIST_EXPR,
-      MATCH_EXPR, METHOD_CALL_EXPR, MULTILINE_STRING_EXPR, QUALIFIED_NAME_EXPR,
-      QUESTION_SUFFIX_EXPR, RECORD_EXPR, STRING, TAG_EXPR,
-      TUPLE_ACCESS_EXPR, TUPLE_EXPR, TYPED_FLOAT_LITERAL, TYPED_INT_LITERAL,
-      UNARY_EXPR),
+    create_token_set_(ARROW_CALL_EXPR, BINARY_EXPR, BLOCK_EXPR, BREAK_EXPR,
+      CALL_EXPR, CHAR_LITERAL, CRASH_EXPR, DBG_EXPR,
+      ELLIPSIS_EXPR, EXPR, FIELD_ACCESS_EXPR, FLOAT_LITERAL,
+      FOR_EXPR, IDENT_EXPR, IF_EXPR, INT_LITERAL,
+      LAMBDA_EXPR, LIST_EXPR, MATCH_EXPR, METHOD_CALL_EXPR,
+      MULTILINE_STRING_EXPR, OPTIONAL_FIELD_ACCESS_EXPR, QUALIFIED_NAME_EXPR, QUESTION_SUFFIX_EXPR,
+      RECORD_EXPR, RETURN_EXPR, STRING, TAG_EXPR,
+      TUPLE_ACCESS_EXPR, TUPLE_EXPR, UNARY_EXPR),
   };
 
   /* ********************************************************** */
@@ -85,6 +85,28 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
+  static boolean annotationStart(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "annotationStart")) return false;
+    if (!nextTokenIs(builder_, "", LOWER_IDENT, NAMED_UNDERSCORE)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = annotationStart_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, OP_COLON);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // LOWER_IDENT | NAMED_UNDERSCORE
+  private static boolean annotationStart_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "annotationStart_0")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, LOWER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, NAMED_UNDERSCORE);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // KW_APP provides packages
   public static boolean appHeader(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "appHeader")) return false;
@@ -97,6 +119,31 @@ public class RocParser implements PsiParser, LightPsiParser {
     result_ = pinned_ && packages(builder_, level_ + 1) && result_;
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT* tagPatternArgs
+  public static boolean appliedTagPattern(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "appliedTagPattern")) return false;
+    if (!nextTokenIs(builder_, UPPER_IDENT)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, UPPER_IDENT);
+    result_ = result_ && appliedTagPattern_1(builder_, level_ + 1);
+    result_ = result_ && tagPatternArgs(builder_, level_ + 1);
+    exit_section_(builder_, marker_, TAG_PATTERN, result_);
+    return result_;
+  }
+
+  // NO_SPACE_DOT_UPPER_IDENT*
+  private static boolean appliedTagPattern_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "appliedTagPattern_1")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT)) break;
+      if (!empty_element_parsed_guard_(builder_, "appliedTagPattern_1", pos_)) break;
+    }
+    return true;
   }
 
   /* ********************************************************** */
@@ -227,17 +274,14 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT | OP_PLUS
+  // mulOp | OP_PLUS
   //                    | OP_BINARY_MINUS | OP_DOUBLE_QUESTION | OP_QUESTION | OP_EQUALS
   //                    | OP_NOT_EQUALS | OP_LESS_THAN | OP_GREATER_THAN | OP_LESS_THAN_OR_EQ
-  //                    | OP_GREATER_THAN_OR_EQ | KW_AND | KW_OR
+  //                    | OP_GREATER_THAN_OR_EQ | KW_AND | KW_OR | rangeOp
   static boolean binaryOp(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "binaryOp")) return false;
     boolean result_;
-    result_ = consumeToken(builder_, OP_STAR);
-    if (!result_) result_ = consumeToken(builder_, OP_SLASH);
-    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_SLASH);
-    if (!result_) result_ = consumeToken(builder_, OP_PERCENT);
+    result_ = mulOp(builder_, level_ + 1);
     if (!result_) result_ = consumeToken(builder_, OP_PLUS);
     if (!result_) result_ = consumeToken(builder_, OP_BINARY_MINUS);
     if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_QUESTION);
@@ -250,6 +294,7 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = consumeToken(builder_, OP_GREATER_THAN_OR_EQ);
     if (!result_) result_ = consumeToken(builder_, KW_AND);
     if (!result_) result_ = consumeToken(builder_, KW_OR);
+    if (!result_) result_ = rangeOp(builder_, level_ + 1);
     return result_;
   }
 
@@ -291,7 +336,20 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !(RBRACE | statementFirst)
+  // KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirst
+  static boolean blockStmtFirst(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "blockStmtFirst")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, KW_VAR);
+    if (!result_) result_ = consumeToken(builder_, KW_EXPECT);
+    if (!result_) result_ = consumeToken(builder_, KW_WHILE);
+    if (!result_) result_ = consumeToken(builder_, UNDERSCORE);
+    if (!result_) result_ = exprFirst(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // !(RBRACE | blockStmtFirst)
   static boolean blockStmtRecover(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "blockStmtRecover")) return false;
     boolean result_;
@@ -301,12 +359,12 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // RBRACE | statementFirst
+  // RBRACE | blockStmtFirst
   private static boolean blockStmtRecover_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "blockStmtRecover_0")) return false;
     boolean result_;
     result_ = consumeToken(builder_, RBRACE);
-    if (!result_) result_ = statementFirst(builder_, level_ + 1);
+    if (!result_) result_ = blockStmtFirst(builder_, level_ + 1);
     return result_;
   }
 
@@ -421,6 +479,20 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, CRASH_STMT, null);
     result_ = consumeToken(builder_, KW_CRASH);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && expr(builder_, level_ + 1, -1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // KW_DBG expr
+  public static boolean dbgStmt(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "dbgStmt")) return false;
+    if (!nextTokenIs(builder_, KW_DBG)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, DBG_STMT, null);
+    result_ = consumeToken(builder_, KW_DBG);
     pinned_ = result_; // pin = 1
     result_ = result_ && expr(builder_, level_ + 1, -1);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
@@ -648,7 +720,6 @@ public class RocParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // RBRACK | LBRACE | headerListEnd | headerDeclarationStart
-  //                                  | KW_EXPECT | KW_CRASH | KW_RETURN | KW_WHILE | KW_BREAK
   static boolean exposedListEnd(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "exposedListEnd")) return false;
     boolean result_;
@@ -656,11 +727,6 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = consumeToken(builder_, LBRACE);
     if (!result_) result_ = headerListEnd(builder_, level_ + 1);
     if (!result_) result_ = headerDeclarationStart(builder_, level_ + 1);
-    if (!result_) result_ = consumeToken(builder_, KW_EXPECT);
-    if (!result_) result_ = consumeToken(builder_, KW_CRASH);
-    if (!result_) result_ = consumeToken(builder_, KW_RETURN);
-    if (!result_) result_ = consumeToken(builder_, KW_WHILE);
-    if (!result_) result_ = consumeToken(builder_, KW_BREAK);
     return result_;
   }
 
@@ -725,7 +791,7 @@ public class RocParser implements PsiParser, LightPsiParser {
   /* ********************************************************** */
   // INT | FLOAT | SINGLE_QUOTE | STRING_START | MULTILINE_STRING_START
   //                     | LOWER_IDENT | UPPER_IDENT | NAMED_UNDERSCORE | TRIPLE_DOT
-  //                     | KW_IF | KW_MATCH | KW_FOR | KW_DBG | OP_BAR
+  //                     | KW_IF | KW_MATCH | forKeyword | KW_DBG | KW_RETURN | KW_CRASH | KW_BREAK | OP_BAR
   //                     | OP_UNARY_MINUS | OP_BANG
   //                     | LBRACK | LBRACE | NO_SPACE_LPAREN | LPAREN
   static boolean exprFirst(PsiBuilder builder_, int level_) {
@@ -742,8 +808,11 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = consumeToken(builder_, TRIPLE_DOT);
     if (!result_) result_ = consumeToken(builder_, KW_IF);
     if (!result_) result_ = consumeToken(builder_, KW_MATCH);
-    if (!result_) result_ = consumeToken(builder_, KW_FOR);
+    if (!result_) result_ = forKeyword(builder_, level_ + 1);
     if (!result_) result_ = consumeToken(builder_, KW_DBG);
+    if (!result_) result_ = consumeToken(builder_, KW_RETURN);
+    if (!result_) result_ = consumeToken(builder_, KW_CRASH);
+    if (!result_) result_ = consumeToken(builder_, KW_BREAK);
     if (!result_) result_ = consumeToken(builder_, OP_BAR);
     if (!result_) result_ = consumeToken(builder_, OP_UNARY_MINUS);
     if (!result_) result_ = consumeToken(builder_, OP_BANG);
@@ -751,6 +820,17 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = consumeToken(builder_, LBRACE);
     if (!result_) result_ = consumeToken(builder_, NO_SPACE_LPAREN);
     if (!result_) result_ = consumeToken(builder_, LPAREN);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT
+  static boolean exprLowerSegment(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "exprLowerSegment")) return false;
+    if (!nextTokenIs(builder_, "", DOT_LOWER_IDENT, NO_SPACE_DOT_LOWER_IDENT)) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, NO_SPACE_DOT_LOWER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, DOT_LOWER_IDENT);
     return result_;
   }
 
@@ -771,6 +851,17 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_;
     result_ = consumeToken(builder_, RPAREN);
     if (!result_) result_ = exprFirst(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT
+  static boolean exprUpperSegment(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "exprUpperSegment")) return false;
+    if (!nextTokenIs(builder_, "", DOT_UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT)) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, DOT_UPPER_IDENT);
     return result_;
   }
 
@@ -824,17 +915,13 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // RPAREN | RBRACE | KW_IMPORT | LOWER_IDENT OP_ASSIGN | headerDeclarationStart
+  // RPAREN | RBRACE | rootStmtFirst
   static boolean fileImportByteEnd(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "fileImportByteEnd")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, RPAREN);
     if (!result_) result_ = consumeToken(builder_, RBRACE);
-    if (!result_) result_ = consumeToken(builder_, KW_IMPORT);
-    if (!result_) result_ = parseTokens(builder_, 0, LOWER_IDENT, OP_ASSIGN);
-    if (!result_) result_ = headerDeclarationStart(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
+    if (!result_) result_ = rootStmtFirst(builder_, level_ + 1);
     return result_;
   }
 
@@ -886,6 +973,46 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // KW_FOR | KW_FOR_BANG
+  static boolean forKeyword(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "forKeyword")) return false;
+    if (!nextTokenIs(builder_, "", KW_FOR, KW_FOR_BANG)) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, KW_FOR);
+    if (!result_) result_ = consumeToken(builder_, KW_FOR_BANG);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // patternNoAlts KW_IN expr expr
+  static boolean forOperands(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "forOperands")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    result_ = patternNoAlts(builder_, level_ + 1);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && report_error_(builder_, consumeToken(builder_, KW_IN));
+    result_ = pinned_ && report_error_(builder_, expr(builder_, level_ + 1, -1)) && result_;
+    result_ = pinned_ && expr(builder_, level_ + 1, -1) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // forKeyword forOperands
+  public static boolean forStmt(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "forStmt")) return false;
+    if (!nextTokenIs(builder_, "<for stmt>", KW_FOR, KW_FOR_BANG)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, FOR_STMT, "<for stmt>");
+    result_ = forKeyword(builder_, level_ + 1);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && forOperands(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
   // typeFnArgs (OP_ARROW | OP_FAT_ARROW) typeAnno
   public static boolean functionType(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "functionType")) return false;
@@ -933,79 +1060,30 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
-  //                                  | UPPER_IDENT (OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON | NO_SPACE_LPAREN | LPAREN)
-  //                                  | KW_VAR
+  // statementKeyword | annotationStart | typeHeaderStart
   static boolean headerDeclarationStart(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "headerDeclarationStart")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = headerDeclarationStart_0(builder_, level_ + 1);
-    if (!result_) result_ = headerDeclarationStart_1(builder_, level_ + 1);
-    if (!result_) result_ = consumeToken(builder_, KW_VAR);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
-  private static boolean headerDeclarationStart_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "headerDeclarationStart_0")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = headerDeclarationStart_0_0(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, OP_COLON);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // LOWER_IDENT | NAMED_UNDERSCORE
-  private static boolean headerDeclarationStart_0_0(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "headerDeclarationStart_0_0")) return false;
-    boolean result_;
-    result_ = consumeToken(builder_, LOWER_IDENT);
-    if (!result_) result_ = consumeToken(builder_, NAMED_UNDERSCORE);
-    return result_;
-  }
-
-  // UPPER_IDENT (OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON | NO_SPACE_LPAREN | LPAREN)
-  private static boolean headerDeclarationStart_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "headerDeclarationStart_1")) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeToken(builder_, UPPER_IDENT);
-    result_ = result_ && headerDeclarationStart_1_1(builder_, level_ + 1);
-    exit_section_(builder_, marker_, null, result_);
-    return result_;
-  }
-
-  // OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON | NO_SPACE_LPAREN | LPAREN
-  private static boolean headerDeclarationStart_1_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "headerDeclarationStart_1_1")) return false;
-    boolean result_;
-    result_ = consumeToken(builder_, OP_COLON);
-    if (!result_) result_ = consumeToken(builder_, OP_COLON_EQUAL);
-    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_COLON);
-    if (!result_) result_ = consumeToken(builder_, NO_SPACE_LPAREN);
-    if (!result_) result_ = consumeToken(builder_, LPAREN);
+    result_ = statementKeyword(builder_, level_ + 1);
+    if (!result_) result_ = annotationStart(builder_, level_ + 1);
+    if (!result_) result_ = typeHeaderStart(builder_, level_ + 1);
     return result_;
   }
 
   /* ********************************************************** */
   // KW_REQUIRES | KW_EXPOSES | KW_PACKAGES | KW_PROVIDES | KW_HOSTED | KW_TARGETS
-  //                                  | KW_IMPORT | LOWER_IDENT OP_ASSIGN
+  //                                  | statementKeyword | simpleDeclStart
   static boolean headerListEnd(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "headerListEnd")) return false;
     boolean result_;
-    Marker marker_ = enter_section_(builder_);
     result_ = consumeToken(builder_, KW_REQUIRES);
     if (!result_) result_ = consumeToken(builder_, KW_EXPOSES);
     if (!result_) result_ = consumeToken(builder_, KW_PACKAGES);
     if (!result_) result_ = consumeToken(builder_, KW_PROVIDES);
     if (!result_) result_ = consumeToken(builder_, KW_HOSTED);
     if (!result_) result_ = consumeToken(builder_, KW_TARGETS);
-    if (!result_) result_ = consumeToken(builder_, KW_IMPORT);
-    if (!result_) result_ = parseTokens(builder_, 0, LOWER_IDENT, OP_ASSIGN);
-    exit_section_(builder_, marker_, null, result_);
+    if (!result_) result_ = statementKeyword(builder_, level_ + 1);
+    if (!result_) result_ = simpleDeclStart(builder_, level_ + 1);
     return result_;
   }
 
@@ -1211,7 +1289,7 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // expectStmt | crashStmt | returnStmt | whileStmt | breakStmt
+  // expectStmt | crashStmt | returnStmt | whileStmt | breakStmt | dbgStmt | forStmt
   static boolean keywordStmt(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "keywordStmt")) return false;
     boolean result_;
@@ -1220,6 +1298,8 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = returnStmt(builder_, level_ + 1);
     if (!result_) result_ = whileStmt(builder_, level_ + 1);
     if (!result_) result_ = breakStmt(builder_, level_ + 1);
+    if (!result_) result_ = dbgStmt(builder_, level_ + 1);
+    if (!result_) result_ = forStmt(builder_, level_ + 1);
     return result_;
   }
 
@@ -1468,6 +1548,23 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // NO_SPACE_DOT_UPPER_IDENT+
+  public static boolean literalTypeSuffix(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "literalTypeSuffix")) return false;
+    if (!nextTokenIs(builder_, NO_SPACE_DOT_UPPER_IDENT)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT);
+    while (result_) {
+      int pos_ = current_position_(builder_);
+      if (!consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT)) break;
+      if (!empty_element_parsed_guard_(builder_, "literalTypeSuffix", pos_)) break;
+    }
+    exit_section_(builder_, marker_, LITERAL_TYPE_SUFFIX, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // importPath | UPPER_IDENT
   static boolean localModule(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "localModule")) return false;
@@ -1637,6 +1734,51 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT
+  static boolean mulOp(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "mulOp")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, OP_STAR);
+    if (!result_) result_ = consumeToken(builder_, OP_SLASH);
+    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_SLASH);
+    if (!result_) result_ = consumeToken(builder_, OP_PERCENT);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT) NO_SPACE_DOT_UPPER_IDENT*
+  public static boolean multilineLiteralTypeSuffix(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "multilineLiteralTypeSuffix")) return false;
+    if (!nextTokenIs(builder_, "<multiline literal type suffix>", DOT_UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, LITERAL_TYPE_SUFFIX, "<multiline literal type suffix>");
+    result_ = multilineLiteralTypeSuffix_0(builder_, level_ + 1);
+    result_ = result_ && multilineLiteralTypeSuffix_1(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  // NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT
+  private static boolean multilineLiteralTypeSuffix_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "multilineLiteralTypeSuffix_0")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, DOT_UPPER_IDENT);
+    return result_;
+  }
+
+  // NO_SPACE_DOT_UPPER_IDENT*
+  private static boolean multilineLiteralTypeSuffix_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "multilineLiteralTypeSuffix_1")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT)) break;
+      if (!empty_element_parsed_guard_(builder_, "multilineLiteralTypeSuffix_1", pos_)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
   // STRING_PART | stringInterpolation | MULTILINE_STRING_START
   static boolean multilineStringPart(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "multilineStringPart")) return false;
@@ -1655,6 +1797,17 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, null, "<a plain string (interpolation is not allowed)>");
     result_ = consumeToken(builder_, STRING_PART);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // !NO_SPACE_LPAREN
+  static boolean optionalCallAllowed(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "optionalCallAllowed")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NOT_, null, "<optional field access cannot be called directly>");
+    result_ = !consumeToken(builder_, NO_SPACE_LPAREN);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -1884,7 +2037,7 @@ public class RocParser implements PsiParser, LightPsiParser {
   //                          | identPattern
   //                          | tagPattern
   //                          | literalPattern
-  //                          | string
+  //                          | patternString
   //                          | listPattern
   //                          | recordPattern
   //                          | tuplePattern
@@ -1895,10 +2048,22 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = identPattern(builder_, level_ + 1);
     if (!result_) result_ = tagPattern(builder_, level_ + 1);
     if (!result_) result_ = literalPattern(builder_, level_ + 1);
-    if (!result_) result_ = string(builder_, level_ + 1);
+    if (!result_) result_ = patternString(builder_, level_ + 1);
     if (!result_) result_ = listPattern(builder_, level_ + 1);
     if (!result_) result_ = recordPattern(builder_, level_ + 1);
     if (!result_) result_ = tuplePattern(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // stringText
+  public static boolean patternString(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "patternString")) return false;
+    if (!nextTokenIs(builder_, STRING_START)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = stringText(builder_, level_ + 1);
+    exit_section_(builder_, marker_, STRING, result_);
     return result_;
   }
 
@@ -2229,8 +2394,8 @@ public class RocParser implements PsiParser, LightPsiParser {
 
   /* ********************************************************** */
   // NO_SPACE_DOT_UPPER_IDENT | NO_SPACE_DOT_LOWER_IDENT
-  static boolean qualChainSeg(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "qualChainSeg")) return false;
+  static boolean qualifierSegment(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "qualifierSegment")) return false;
     if (!nextTokenIs(builder_, "", NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT)) return false;
     boolean result_;
     result_ = consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT);
@@ -2239,13 +2404,13 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // NO_SPACE_DOT_UPPER_IDENT | NO_SPACE_DOT_LOWER_IDENT
-  static boolean qualifierSegment(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "qualifierSegment")) return false;
-    if (!nextTokenIs(builder_, "", NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT)) return false;
+  // OP_DOUBLE_DOT_LESS_THAN | OP_DOUBLE_DOT_EQUALS
+  static boolean rangeOp(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rangeOp")) return false;
+    if (!nextTokenIs(builder_, "", OP_DOUBLE_DOT_EQUALS, OP_DOUBLE_DOT_LESS_THAN)) return false;
     boolean result_;
-    result_ = consumeToken(builder_, NO_SPACE_DOT_UPPER_IDENT);
-    if (!result_) result_ = consumeToken(builder_, NO_SPACE_DOT_LOWER_IDENT);
+    result_ = consumeToken(builder_, OP_DOUBLE_DOT_LESS_THAN);
+    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_DOT_EQUALS);
     return result_;
   }
 
@@ -2741,6 +2906,31 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // &NO_SPACE_LPAREN optionalCallAllowed callArgs
+  static boolean rejectedOptionalCall(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rejectedOptionalCall")) return false;
+    if (!nextTokenIs(builder_, NO_SPACE_LPAREN)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    result_ = rejectedOptionalCall_0(builder_, level_ + 1);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && report_error_(builder_, optionalCallAllowed(builder_, level_ + 1));
+    result_ = pinned_ && callArgs(builder_, level_ + 1) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // &NO_SPACE_LPAREN
+  private static boolean rejectedOptionalCall_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rejectedOptionalCall_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _AND_);
+    result_ = consumeToken(builder_, NO_SPACE_LPAREN);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  /* ********************************************************** */
   // &(DOT OP_SLASH) importRoot
   static boolean relativeImportRoot(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "relativeImportRoot")) return false;
@@ -3047,14 +3237,58 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !<<eof>> statement
+  // identPattern | underscorePattern | recordPattern | rootTuplePattern | appliedTagPattern
+  static boolean rootDeclPattern(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootDeclPattern")) return false;
+    boolean result_;
+    result_ = identPattern(builder_, level_ + 1);
+    if (!result_) result_ = underscorePattern(builder_, level_ + 1);
+    if (!result_) result_ = recordPattern(builder_, level_ + 1);
+    if (!result_) result_ = rootTuplePattern(builder_, level_ + 1);
+    if (!result_) result_ = appliedTagPattern(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // simpleDeclStart | annotationStart | typeHeaderStart
+  //                                | UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT | LBRACE | LPAREN
+  static boolean rootDeclarationFirst(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootDeclarationFirst")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = simpleDeclStart(builder_, level_ + 1);
+    if (!result_) result_ = annotationStart(builder_, level_ + 1);
+    if (!result_) result_ = typeHeaderStart(builder_, level_ + 1);
+    if (!result_) result_ = parseTokens(builder_, 0, UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, LBRACE);
+    if (!result_) result_ = consumeToken(builder_, LPAREN);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // importStatement | keywordStmt | valueAnnotation | typeDecl | rootVarDecl | rootValueDecl
+  static boolean rootStatement(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootStatement")) return false;
+    boolean result_;
+    result_ = importStatement(builder_, level_ + 1);
+    if (!result_) result_ = keywordStmt(builder_, level_ + 1);
+    if (!result_) result_ = valueAnnotation(builder_, level_ + 1);
+    if (!result_) result_ = typeDecl(builder_, level_ + 1);
+    if (!result_) result_ = rootVarDecl(builder_, level_ + 1);
+    if (!result_) result_ = rootValueDecl(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // !<<eof>> rootStatement
   static boolean rootStmt(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "rootStmt")) return false;
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_);
     result_ = rootStmt_0(builder_, level_ + 1);
     pinned_ = result_; // pin = 1
-    result_ = result_ && statement(builder_, level_ + 1);
+    result_ = result_ && rootStatement(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, pinned_, RocParser::rootStmtRecover);
     return result_ || pinned_;
   }
@@ -3070,14 +3304,78 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // !statementFirst
+  // statementKeyword | rootDeclarationFirst
+  static boolean rootStmtFirst(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootStmtFirst")) return false;
+    boolean result_;
+    result_ = statementKeyword(builder_, level_ + 1);
+    if (!result_) result_ = rootDeclarationFirst(builder_, level_ + 1);
+    return result_;
+  }
+
+  /* ********************************************************** */
+  // !rootStmtFirst
   static boolean rootStmtRecover(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "rootStmtRecover")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_, level_, _NOT_);
-    result_ = !statementFirst(builder_, level_ + 1);
+    result_ = !rootStmtFirst(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
+  }
+
+  /* ********************************************************** */
+  // LPAREN tuplePatternElem* RPAREN
+  public static boolean rootTuplePattern(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootTuplePattern")) return false;
+    if (!nextTokenIs(builder_, LPAREN)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, TUPLE_PATTERN, null);
+    result_ = consumeToken(builder_, LPAREN);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && report_error_(builder_, rootTuplePattern_1(builder_, level_ + 1));
+    result_ = pinned_ && consumeToken(builder_, RPAREN) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // tuplePatternElem*
+  private static boolean rootTuplePattern_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootTuplePattern_1")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!tuplePatternElem(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "rootTuplePattern_1", pos_)) break;
+    }
+    return true;
+  }
+
+  /* ********************************************************** */
+  // rootDeclPattern OP_ASSIGN expr
+  public static boolean rootValueDecl(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootValueDecl")) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, VALUE_DECL, "<root value decl>");
+    result_ = rootDeclPattern(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, OP_ASSIGN);
+    pinned_ = result_; // pin = 2
+    result_ = result_ && expr(builder_, level_ + 1, -1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // KW_VAR LOWER_IDENT varInitializer
+  public static boolean rootVarDecl(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "rootVarDecl")) return false;
+    if (!nextTokenIs(builder_, KW_VAR)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, VAR_DECL, null);
+    result_ = consumeTokens(builder_, 1, KW_VAR, LOWER_IDENT);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && varInitializer(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
   }
 
   /* ********************************************************** */
@@ -3094,35 +3392,42 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // importStatement | keywordStmt | valueAnnotation | typeDecl | varDecl | valueDecl | expr
-  static boolean statement(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "statement")) return false;
+  // (LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE) OP_ASSIGN
+  static boolean simpleDeclStart(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "simpleDeclStart")) return false;
     boolean result_;
-    result_ = importStatement(builder_, level_ + 1);
-    if (!result_) result_ = keywordStmt(builder_, level_ + 1);
-    if (!result_) result_ = valueAnnotation(builder_, level_ + 1);
-    if (!result_) result_ = typeDecl(builder_, level_ + 1);
-    if (!result_) result_ = varDecl(builder_, level_ + 1);
-    if (!result_) result_ = valueDecl(builder_, level_ + 1);
-    if (!result_) result_ = expr(builder_, level_ + 1, -1);
+    Marker marker_ = enter_section_(builder_);
+    result_ = simpleDeclStart_0(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, OP_ASSIGN);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE
+  private static boolean simpleDeclStart_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "simpleDeclStart_0")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, LOWER_IDENT);
+    if (!result_) result_ = consumeToken(builder_, NAMED_UNDERSCORE);
+    if (!result_) result_ = consumeToken(builder_, UNDERSCORE);
     return result_;
   }
 
   /* ********************************************************** */
-  // KW_IMPORT | KW_EXPECT | KW_CRASH | KW_RETURN | KW_WHILE | KW_BREAK
-  //                          | KW_VAR | UNDERSCORE | exprFirst
-  static boolean statementFirst(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "statementFirst")) return false;
+  // KW_IMPORT | KW_VAR | KW_DBG | KW_EXPECT | forKeyword
+  //                            | KW_WHILE | KW_RETURN | KW_BREAK | KW_CRASH
+  static boolean statementKeyword(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "statementKeyword")) return false;
     boolean result_;
     result_ = consumeToken(builder_, KW_IMPORT);
-    if (!result_) result_ = consumeToken(builder_, KW_EXPECT);
-    if (!result_) result_ = consumeToken(builder_, KW_CRASH);
-    if (!result_) result_ = consumeToken(builder_, KW_RETURN);
-    if (!result_) result_ = consumeToken(builder_, KW_WHILE);
-    if (!result_) result_ = consumeToken(builder_, KW_BREAK);
     if (!result_) result_ = consumeToken(builder_, KW_VAR);
-    if (!result_) result_ = consumeToken(builder_, UNDERSCORE);
-    if (!result_) result_ = exprFirst(builder_, level_ + 1);
+    if (!result_) result_ = consumeToken(builder_, KW_DBG);
+    if (!result_) result_ = consumeToken(builder_, KW_EXPECT);
+    if (!result_) result_ = forKeyword(builder_, level_ + 1);
+    if (!result_) result_ = consumeToken(builder_, KW_WHILE);
+    if (!result_) result_ = consumeToken(builder_, KW_RETURN);
+    if (!result_) result_ = consumeToken(builder_, KW_BREAK);
+    if (!result_) result_ = consumeToken(builder_, KW_CRASH);
     return result_;
   }
 
@@ -3149,6 +3454,31 @@ public class RocParser implements PsiParser, LightPsiParser {
     result_ = result_ && consumeToken(builder_, CLOSE_STRING_INTERPOLATION);
     exit_section_(builder_, marker_, STRING_INTERPOLATION, result_);
     return result_;
+  }
+
+  /* ********************************************************** */
+  // STRING_START stringElement* STRING_END
+  static boolean stringText(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "stringText")) return false;
+    if (!nextTokenIs(builder_, STRING_START)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, STRING_START);
+    result_ = result_ && stringText_1(builder_, level_ + 1);
+    result_ = result_ && consumeToken(builder_, STRING_END);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // stringElement*
+  private static boolean stringText_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "stringText_1")) return false;
+    while (true) {
+      int pos_ = current_position_(builder_);
+      if (!stringElement(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "stringText_1", pos_)) break;
+    }
+    return true;
   }
 
   /* ********************************************************** */
@@ -4446,30 +4776,20 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // typeHeader (OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON) typeAnno whereClause? associatedBlock?
+  // typeHeader typeDeclOperator typeAnno whereClause? associatedBlock?
   public static boolean typeDecl(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "typeDecl")) return false;
     if (!nextTokenIs(builder_, UPPER_IDENT)) return false;
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, TYPE_DECL, null);
     result_ = typeHeader(builder_, level_ + 1);
-    result_ = result_ && typeDecl_1(builder_, level_ + 1);
+    result_ = result_ && typeDeclOperator(builder_, level_ + 1);
     pinned_ = result_; // pin = 2
     result_ = result_ && report_error_(builder_, typeAnno(builder_, level_ + 1));
     result_ = pinned_ && report_error_(builder_, typeDecl_3(builder_, level_ + 1)) && result_;
     result_ = pinned_ && typeDecl_4(builder_, level_ + 1) && result_;
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
-  }
-
-  // OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
-  private static boolean typeDecl_1(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "typeDecl_1")) return false;
-    boolean result_;
-    result_ = consumeToken(builder_, OP_COLON);
-    if (!result_) result_ = consumeToken(builder_, OP_COLON_EQUAL);
-    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_COLON);
-    return result_;
   }
 
   // whereClause?
@@ -4484,6 +4804,17 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!recursion_guard_(builder_, level_, "typeDecl_4")) return false;
     associatedBlock(builder_, level_ + 1);
     return true;
+  }
+
+  /* ********************************************************** */
+  // OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
+  static boolean typeDeclOperator(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "typeDeclOperator")) return false;
+    boolean result_;
+    result_ = consumeToken(builder_, OP_COLON);
+    if (!result_) result_ = consumeToken(builder_, OP_COLON_EQUAL);
+    if (!result_) result_ = consumeToken(builder_, OP_DOUBLE_COLON);
+    return result_;
   }
 
   /* ********************************************************** */
@@ -4618,6 +4949,29 @@ public class RocParser implements PsiParser, LightPsiParser {
       if (!empty_element_parsed_guard_(builder_, "typeHeaderArgs_1", pos_)) break;
     }
     return true;
+  }
+
+  /* ********************************************************** */
+  // UPPER_IDENT (typeDeclOperator | NO_SPACE_LPAREN | LPAREN)
+  static boolean typeHeaderStart(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "typeHeaderStart")) return false;
+    if (!nextTokenIs(builder_, UPPER_IDENT)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeToken(builder_, UPPER_IDENT);
+    result_ = result_ && typeHeaderStart_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // typeDeclOperator | NO_SPACE_LPAREN | LPAREN
+  private static boolean typeHeaderStart_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "typeHeaderStart_1")) return false;
+    boolean result_;
+    result_ = typeDeclOperator(builder_, level_ + 1);
+    if (!result_) result_ = consumeToken(builder_, NO_SPACE_LPAREN);
+    if (!result_) result_ = consumeToken(builder_, LPAREN);
+    return result_;
   }
 
   /* ********************************************************** */
@@ -4840,17 +5194,69 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // KW_VAR LOWER_IDENT OP_ASSIGN expr
+  // KW_VAR LOWER_IDENT varInitializer?
   public static boolean varDecl(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "varDecl")) return false;
     if (!nextTokenIs(builder_, KW_VAR)) return false;
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, VAR_DECL, null);
-    result_ = consumeTokens(builder_, 1, KW_VAR, LOWER_IDENT, OP_ASSIGN);
+    result_ = consumeTokens(builder_, 1, KW_VAR, LOWER_IDENT);
     pinned_ = result_; // pin = 1
-    result_ = result_ && expr(builder_, level_ + 1, -1);
+    result_ = result_ && varDecl_2(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
+  }
+
+  // varInitializer?
+  private static boolean varDecl_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "varDecl_2")) return false;
+    varInitializer(builder_, level_ + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
+  // OP_ASSIGN varValue
+  static boolean varInitializer(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "varInitializer")) return false;
+    if (!nextTokenIs(builder_, OP_ASSIGN)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_);
+    result_ = consumeToken(builder_, OP_ASSIGN);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && varValue(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  /* ********************************************************** */
+  // !(simpleDeclStart | annotationStart) expr
+  static boolean varValue(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "varValue")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, null, "<initializer expression>");
+    result_ = varValue_0(builder_, level_ + 1);
+    result_ = result_ && expr(builder_, level_ + 1, -1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  // !(simpleDeclStart | annotationStart)
+  private static boolean varValue_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "varValue_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_, level_, _NOT_);
+    result_ = !varValue_0_0(builder_, level_ + 1);
+    exit_section_(builder_, level_, marker_, result_, false, null);
+    return result_;
+  }
+
+  // simpleDeclStart | annotationStart
+  private static boolean varValue_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "varValue_0_0")) return false;
+    boolean result_;
+    result_ = simpleDeclStart(builder_, level_ + 1);
+    if (!result_) result_ = annotationStart(builder_, level_ + 1);
+    return result_;
   }
 
   /* ********************************************************** */
@@ -5024,39 +5430,39 @@ public class RocParser implements PsiParser, LightPsiParser {
   /* ********************************************************** */
   // Expression root: expr
   // Operator priority table:
-  // 0: BINARY(orExpr)
-  // 1: BINARY(andExpr)
-  // 2: BINARY(comparisonExpr)
-  // 3: BINARY(binQuestionExpr)
-  // 4: BINARY(coalesceExpr)
-  // 5: BINARY(addExpr)
-  // 6: BINARY(modExpr)
-  // 7: BINARY(intDivExpr)
-  // 8: BINARY(divExpr)
-  // 9: BINARY(mulExpr)
-  // 10: PREFIX(unaryExpr)
-  // 11: POSTFIX(callExpr)
-  // 12: POSTFIX(methodCallExpr)
-  // 13: POSTFIX(fieldAccessExpr)
-  // 14: POSTFIX(tupleAccessExpr)
-  // 15: POSTFIX(arrowCallExpr)
-  // 16: POSTFIX(questionSuffixExpr)
-  // 17: ATOM(typedIntLiteral)
-  // 18: ATOM(typedFloatLiteral)
-  // 19: ATOM(intLiteral)
-  // 20: ATOM(floatLiteral)
-  // 21: ATOM(charLiteral)
-  // 22: ATOM(string)
-  // 23: ATOM(multilineStringExpr)
-  // 24: ATOM(qualifiedNameExpr)
-  // 25: ATOM(tagExpr)
-  // 26: ATOM(identExpr)
-  // 27: ATOM(ellipsisExpr)
-  // 28: ATOM(ifExpr)
-  // 29: PREFIX(matchExpr)
-  // 30: ATOM(forExpr)
-  // 31: ATOM(lambdaExpr)
-  // 32: ATOM(dbgExpr)
+  // 0: BINARY(rangeExpr)
+  // 1: BINARY(orExpr)
+  // 2: BINARY(andExpr)
+  // 3: BINARY(comparisonExpr)
+  // 4: BINARY(binQuestionExpr)
+  // 5: BINARY(coalesceExpr)
+  // 6: BINARY(addExpr)
+  // 7: BINARY(mulExpr)
+  // 8: PREFIX(unaryExpr)
+  // 9: POSTFIX(callExpr)
+  // 10: POSTFIX(methodCallExpr)
+  // 11: POSTFIX(optionalFieldAccessExpr)
+  // 12: POSTFIX(fieldAccessExpr)
+  // 13: POSTFIX(tupleAccessExpr)
+  // 14: POSTFIX(arrowCallExpr)
+  // 15: POSTFIX(questionSuffixExpr)
+  // 16: ATOM(intLiteral)
+  // 17: ATOM(floatLiteral)
+  // 18: ATOM(charLiteral)
+  // 19: ATOM(string)
+  // 20: ATOM(multilineStringExpr)
+  // 21: ATOM(qualifiedNameExpr)
+  // 22: ATOM(tagExpr)
+  // 23: ATOM(identExpr)
+  // 24: ATOM(ellipsisExpr)
+  // 25: ATOM(ifExpr)
+  // 26: PREFIX(matchExpr)
+  // 27: ATOM(forExpr)
+  // 28: ATOM(lambdaExpr)
+  // 29: ATOM(dbgExpr)
+  // 30: ATOM(returnExpr)
+  // 31: ATOM(crashExpr)
+  // 32: ATOM(breakExpr)
   // 33: ATOM(listExpr)
   // 34: ATOM(tupleExpr)
   // 35: ATOM(recordExpr)
@@ -5067,8 +5473,6 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_, pinned_;
     Marker marker_ = enter_section_(builder_, level_, _NONE_, "<expr>");
     result_ = unaryExpr(builder_, level_ + 1);
-    if (!result_) result_ = typedIntLiteral(builder_, level_ + 1);
-    if (!result_) result_ = typedFloatLiteral(builder_, level_ + 1);
     if (!result_) result_ = intLiteral(builder_, level_ + 1);
     if (!result_) result_ = floatLiteral(builder_, level_ + 1);
     if (!result_) result_ = charLiteral(builder_, level_ + 1);
@@ -5083,6 +5487,9 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = forExpr(builder_, level_ + 1);
     if (!result_) result_ = lambdaExpr(builder_, level_ + 1);
     if (!result_) result_ = dbgExpr(builder_, level_ + 1);
+    if (!result_) result_ = returnExpr(builder_, level_ + 1);
+    if (!result_) result_ = crashExpr(builder_, level_ + 1);
+    if (!result_) result_ = breakExpr(builder_, level_ + 1);
     if (!result_) result_ = listExpr(builder_, level_ + 1);
     if (!result_) result_ = tupleExpr(builder_, level_ + 1);
     if (!result_) result_ = recordExpr(builder_, level_ + 1);
@@ -5098,67 +5505,63 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_ = true;
     while (true) {
       Marker marker_ = enter_section_(builder_, level_, _LEFT_, null);
-      if (priority_ < 0 && consumeTokenSmart(builder_, KW_OR)) {
-        result_ = expr(builder_, level_, -1);
-        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-      }
-      else if (priority_ < 1 && consumeTokenSmart(builder_, KW_AND)) {
+      if (priority_ < 0 && rangeOp(builder_, level_ + 1)) {
         result_ = expr(builder_, level_, 0);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 2 && comparisonExpr_0(builder_, level_ + 1)) {
-        result_ = expr(builder_, level_, 2);
+      else if (priority_ < 1 && consumeTokenSmart(builder_, KW_OR)) {
+        result_ = expr(builder_, level_, 0);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 3 && consumeTokenSmart(builder_, OP_QUESTION)) {
+      else if (priority_ < 2 && consumeTokenSmart(builder_, KW_AND)) {
+        result_ = expr(builder_, level_, 1);
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
+      }
+      else if (priority_ < 3 && comparisonExpr_0(builder_, level_ + 1)) {
         result_ = expr(builder_, level_, 3);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 4 && consumeTokenSmart(builder_, OP_DOUBLE_QUESTION)) {
+      else if (priority_ < 4 && consumeTokenSmart(builder_, OP_QUESTION)) {
         result_ = expr(builder_, level_, 4);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 5 && addExpr_0(builder_, level_ + 1)) {
+      else if (priority_ < 5 && consumeTokenSmart(builder_, OP_DOUBLE_QUESTION)) {
         result_ = expr(builder_, level_, 5);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 6 && consumeTokenSmart(builder_, OP_PERCENT)) {
+      else if (priority_ < 6 && addExpr_0(builder_, level_ + 1)) {
         result_ = expr(builder_, level_, 6);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 7 && consumeTokenSmart(builder_, OP_DOUBLE_SLASH)) {
+      else if (priority_ < 7 && mulOp(builder_, level_ + 1)) {
         result_ = expr(builder_, level_, 7);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
-      else if (priority_ < 8 && consumeTokenSmart(builder_, OP_SLASH)) {
-        result_ = expr(builder_, level_, 8);
-        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-      }
-      else if (priority_ < 9 && consumeTokenSmart(builder_, OP_STAR)) {
-        result_ = expr(builder_, level_, 9);
-        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-      }
-      else if (priority_ < 11 && callArgs(builder_, level_ + 1)) {
+      else if (priority_ < 9 && callArgs(builder_, level_ + 1)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, CALL_EXPR, result_, true, null);
       }
-      else if (priority_ < 12 && methodCallExpr_0(builder_, level_ + 1)) {
+      else if (priority_ < 10 && methodCallExpr_0(builder_, level_ + 1)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, METHOD_CALL_EXPR, result_, true, null);
       }
-      else if (priority_ < 13 && fieldAccessExpr_0(builder_, level_ + 1)) {
+      else if (priority_ < 11 && optionalFieldAccessExpr_0(builder_, level_ + 1)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, OPTIONAL_FIELD_ACCESS_EXPR, result_, true, null);
+      }
+      else if (priority_ < 12 && fieldAccessExpr_0(builder_, level_ + 1)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, FIELD_ACCESS_EXPR, result_, true, null);
       }
-      else if (priority_ < 14 && tupleAccessExpr_0(builder_, level_ + 1)) {
+      else if (priority_ < 13 && tupleAccessExpr_0(builder_, level_ + 1)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, TUPLE_ACCESS_EXPR, result_, true, null);
       }
-      else if (priority_ < 15 && arrowCallExpr_0(builder_, level_ + 1)) {
+      else if (priority_ < 14 && arrowCallExpr_0(builder_, level_ + 1)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, ARROW_CALL_EXPR, result_, true, null);
       }
-      else if (priority_ < 16 && consumeTokenSmart(builder_, NO_SPACE_OP_QUESTION)) {
+      else if (priority_ < 15 && consumeTokenSmart(builder_, NO_SPACE_OP_QUESTION)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, QUESTION_SUFFIX_EXPR, result_, true, null);
       }
@@ -5200,7 +5603,7 @@ public class RocParser implements PsiParser, LightPsiParser {
     Marker marker_ = enter_section_(builder_, level_, _NONE_, null);
     result_ = unaryExpr_0(builder_, level_ + 1);
     pinned_ = result_;
-    result_ = pinned_ && expr(builder_, level_, 10);
+    result_ = pinned_ && expr(builder_, level_, 8);
     exit_section_(builder_, level_, marker_, UNARY_EXPR, result_, pinned_, null);
     return result_ || pinned_;
   }
@@ -5234,6 +5637,33 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
+  // (NO_SPACE_DOT_QUESTION_LOWER_IDENT | DOT_QUESTION_LOWER_IDENT) rejectedOptionalCall?
+  private static boolean optionalFieldAccessExpr_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "optionalFieldAccessExpr_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = optionalFieldAccessExpr_0_0(builder_, level_ + 1);
+    result_ = result_ && optionalFieldAccessExpr_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // NO_SPACE_DOT_QUESTION_LOWER_IDENT | DOT_QUESTION_LOWER_IDENT
+  private static boolean optionalFieldAccessExpr_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "optionalFieldAccessExpr_0_0")) return false;
+    boolean result_;
+    result_ = consumeTokenSmart(builder_, NO_SPACE_DOT_QUESTION_LOWER_IDENT);
+    if (!result_) result_ = consumeTokenSmart(builder_, DOT_QUESTION_LOWER_IDENT);
+    return result_;
+  }
+
+  // rejectedOptionalCall?
+  private static boolean optionalFieldAccessExpr_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "optionalFieldAccessExpr_0_1")) return false;
+    rejectedOptionalCall(builder_, level_ + 1);
+    return true;
+  }
+
   // NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT
   private static boolean fieldAccessExpr_0(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "fieldAccessExpr_0")) return false;
@@ -5263,86 +5693,83 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // INT   NO_SPACE_DOT_UPPER_IDENT
-  public static boolean typedIntLiteral(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "typedIntLiteral")) return false;
-    if (!nextTokenIsSmart(builder_, INT)) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeTokensSmart(builder_, 0, INT, NO_SPACE_DOT_UPPER_IDENT);
-    exit_section_(builder_, marker_, TYPED_INT_LITERAL, result_);
-    return result_;
-  }
-
-  // FLOAT NO_SPACE_DOT_UPPER_IDENT
-  public static boolean typedFloatLiteral(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "typedFloatLiteral")) return false;
-    if (!nextTokenIsSmart(builder_, FLOAT)) return false;
-    boolean result_;
-    Marker marker_ = enter_section_(builder_);
-    result_ = consumeTokensSmart(builder_, 0, FLOAT, NO_SPACE_DOT_UPPER_IDENT);
-    exit_section_(builder_, marker_, TYPED_FLOAT_LITERAL, result_);
-    return result_;
-  }
-
-  // INT
+  // INT literalTypeSuffix?
   public static boolean intLiteral(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "intLiteral")) return false;
     if (!nextTokenIsSmart(builder_, INT)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeTokenSmart(builder_, INT);
+    result_ = result_ && intLiteral_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, INT_LITERAL, result_);
     return result_;
   }
 
-  // FLOAT
+  // literalTypeSuffix?
+  private static boolean intLiteral_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "intLiteral_1")) return false;
+    literalTypeSuffix(builder_, level_ + 1);
+    return true;
+  }
+
+  // FLOAT literalTypeSuffix?
   public static boolean floatLiteral(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "floatLiteral")) return false;
     if (!nextTokenIsSmart(builder_, FLOAT)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeTokenSmart(builder_, FLOAT);
+    result_ = result_ && floatLiteral_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, FLOAT_LITERAL, result_);
     return result_;
   }
 
-  // SINGLE_QUOTE
+  // literalTypeSuffix?
+  private static boolean floatLiteral_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "floatLiteral_1")) return false;
+    literalTypeSuffix(builder_, level_ + 1);
+    return true;
+  }
+
+  // SINGLE_QUOTE literalTypeSuffix?
   public static boolean charLiteral(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "charLiteral")) return false;
     if (!nextTokenIsSmart(builder_, SINGLE_QUOTE)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
     result_ = consumeTokenSmart(builder_, SINGLE_QUOTE);
+    result_ = result_ && charLiteral_1(builder_, level_ + 1);
     exit_section_(builder_, marker_, CHAR_LITERAL, result_);
     return result_;
   }
 
-  // STRING_START stringElement* STRING_END
+  // literalTypeSuffix?
+  private static boolean charLiteral_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "charLiteral_1")) return false;
+    literalTypeSuffix(builder_, level_ + 1);
+    return true;
+  }
+
+  // stringText literalTypeSuffix?
   public static boolean string(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "string")) return false;
     if (!nextTokenIsSmart(builder_, STRING_START)) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = consumeTokenSmart(builder_, STRING_START);
+    result_ = stringText(builder_, level_ + 1);
     result_ = result_ && string_1(builder_, level_ + 1);
-    result_ = result_ && consumeToken(builder_, STRING_END);
     exit_section_(builder_, marker_, STRING, result_);
     return result_;
   }
 
-  // stringElement*
+  // literalTypeSuffix?
   private static boolean string_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "string_1")) return false;
-    while (true) {
-      int pos_ = current_position_(builder_);
-      if (!stringElement(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "string_1", pos_)) break;
-    }
+    literalTypeSuffix(builder_, level_ + 1);
     return true;
   }
 
-  // MULTILINE_STRING_START multilineStringPart*
+  // MULTILINE_STRING_START multilineStringPart* multilineLiteralTypeSuffix?
   public static boolean multilineStringExpr(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "multilineStringExpr")) return false;
     if (!nextTokenIsSmart(builder_, MULTILINE_STRING_START)) return false;
@@ -5350,6 +5777,7 @@ public class RocParser implements PsiParser, LightPsiParser {
     Marker marker_ = enter_section_(builder_);
     result_ = consumeTokenSmart(builder_, MULTILINE_STRING_START);
     result_ = result_ && multilineStringExpr_1(builder_, level_ + 1);
+    result_ = result_ && multilineStringExpr_2(builder_, level_ + 1);
     exit_section_(builder_, marker_, MULTILINE_STRING_EXPR, result_);
     return result_;
   }
@@ -5365,7 +5793,14 @@ public class RocParser implements PsiParser, LightPsiParser {
     return true;
   }
 
-  // UPPER_IDENT qualChainSeg+
+  // multilineLiteralTypeSuffix?
+  private static boolean multilineStringExpr_2(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "multilineStringExpr_2")) return false;
+    multilineLiteralTypeSuffix(builder_, level_ + 1);
+    return true;
+  }
+
+  // UPPER_IDENT (exprUpperSegment+ exprLowerSegment? | exprLowerSegment)
   public static boolean qualifiedNameExpr(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "qualifiedNameExpr")) return false;
     if (!nextTokenIsSmart(builder_, UPPER_IDENT)) return false;
@@ -5377,19 +5812,48 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // qualChainSeg+
+  // exprUpperSegment+ exprLowerSegment? | exprLowerSegment
   private static boolean qualifiedNameExpr_1(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "qualifiedNameExpr_1")) return false;
     boolean result_;
     Marker marker_ = enter_section_(builder_);
-    result_ = qualChainSeg(builder_, level_ + 1);
+    result_ = qualifiedNameExpr_1_0(builder_, level_ + 1);
+    if (!result_) result_ = exprLowerSegment(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // exprUpperSegment+ exprLowerSegment?
+  private static boolean qualifiedNameExpr_1_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "qualifiedNameExpr_1_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = qualifiedNameExpr_1_0_0(builder_, level_ + 1);
+    result_ = result_ && qualifiedNameExpr_1_0_1(builder_, level_ + 1);
+    exit_section_(builder_, marker_, null, result_);
+    return result_;
+  }
+
+  // exprUpperSegment+
+  private static boolean qualifiedNameExpr_1_0_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "qualifiedNameExpr_1_0_0")) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = exprUpperSegment(builder_, level_ + 1);
     while (result_) {
       int pos_ = current_position_(builder_);
-      if (!qualChainSeg(builder_, level_ + 1)) break;
-      if (!empty_element_parsed_guard_(builder_, "qualifiedNameExpr_1", pos_)) break;
+      if (!exprUpperSegment(builder_, level_ + 1)) break;
+      if (!empty_element_parsed_guard_(builder_, "qualifiedNameExpr_1_0_0", pos_)) break;
     }
     exit_section_(builder_, marker_, null, result_);
     return result_;
+  }
+
+  // exprLowerSegment?
+  private static boolean qualifiedNameExpr_1_0_1(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "qualifiedNameExpr_1_0_1")) return false;
+    exprLowerSegment(builder_, level_ + 1);
+    return true;
   }
 
   // UPPER_IDENT
@@ -5466,7 +5930,7 @@ public class RocParser implements PsiParser, LightPsiParser {
     Marker marker_ = enter_section_(builder_, level_, _NONE_, null);
     result_ = consumeTokenSmart(builder_, KW_MATCH);
     pinned_ = result_;
-    result_ = pinned_ && expr(builder_, level_, 29);
+    result_ = pinned_ && expr(builder_, level_, 26);
     result_ = pinned_ && report_error_(builder_, matchExpr_1(builder_, level_ + 1)) && result_;
     exit_section_(builder_, level_, marker_, MATCH_EXPR, result_, pinned_, null);
     return result_ || pinned_;
@@ -5499,18 +5963,15 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_;
   }
 
-  // KW_FOR patternNoAlts KW_IN expr expr
+  // forKeyword forOperands
   public static boolean forExpr(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "forExpr")) return false;
-    if (!nextTokenIsSmart(builder_, KW_FOR)) return false;
+    if (!nextTokenIsSmart(builder_, KW_FOR, KW_FOR_BANG)) return false;
     boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, FOR_EXPR, null);
-    result_ = consumeTokenSmart(builder_, KW_FOR);
+    Marker marker_ = enter_section_(builder_, level_, _COLLAPSE_, FOR_EXPR, "<for expr>");
+    result_ = forKeyword(builder_, level_ + 1);
     pinned_ = result_; // pin = 1
-    result_ = result_ && report_error_(builder_, patternNoAlts(builder_, level_ + 1));
-    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_IN)) && result_;
-    result_ = pinned_ && report_error_(builder_, expr(builder_, level_ + 1, -1)) && result_;
-    result_ = pinned_ && expr(builder_, level_ + 1, -1) && result_;
+    result_ = result_ && forOperands(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
   }
@@ -5552,6 +6013,43 @@ public class RocParser implements PsiParser, LightPsiParser {
     result_ = result_ && expr(builder_, level_ + 1, -1);
     exit_section_(builder_, level_, marker_, result_, pinned_, null);
     return result_ || pinned_;
+  }
+
+  // KW_RETURN expr
+  public static boolean returnExpr(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "returnExpr")) return false;
+    if (!nextTokenIsSmart(builder_, KW_RETURN)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, RETURN_EXPR, null);
+    result_ = consumeTokenSmart(builder_, KW_RETURN);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && expr(builder_, level_ + 1, -1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // KW_CRASH expr
+  public static boolean crashExpr(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "crashExpr")) return false;
+    if (!nextTokenIsSmart(builder_, KW_CRASH)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, CRASH_EXPR, null);
+    result_ = consumeTokenSmart(builder_, KW_CRASH);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && expr(builder_, level_ + 1, -1);
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // KW_BREAK
+  public static boolean breakExpr(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "breakExpr")) return false;
+    if (!nextTokenIsSmart(builder_, KW_BREAK)) return false;
+    boolean result_;
+    Marker marker_ = enter_section_(builder_);
+    result_ = consumeTokenSmart(builder_, KW_BREAK);
+    exit_section_(builder_, marker_, BREAK_EXPR, result_);
+    return result_;
   }
 
   // LBRACK listExprElem* RBRACK

@@ -18,9 +18,15 @@ FILE
         PsiElement(UPPER_IDENT)('List')
         PsiElement(NO_SPACE_LPAREN)('(')
         PsiElement(UPPER_IDENT)('U8')
-        PsiErrorElement:')' expected, got 'later'
+        PsiErrorElement:')' expected, got 'expect'
           <empty list>
   PsiWhiteSpace('\n\n')
+  RocExpectStmtImpl(EXPECT_STMT)
+    PsiElement(expect)('expect')
+    PsiWhiteSpace(' ')
+    RocIdentExprImpl(IDENT_EXPR)
+      PsiElement(LOWER_IDENT)('ready')
+  PsiWhiteSpace('\n')
   RocValueAnnotationImpl(VALUE_ANNOTATION)
     PsiElement(LOWER_IDENT)('later')
     PsiWhiteSpace(' ')
