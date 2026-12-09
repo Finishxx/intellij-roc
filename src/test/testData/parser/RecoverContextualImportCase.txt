@@ -16,8 +16,7 @@ FILE
       PsiErrorElement:<file import type> expected, got 'str'
         <empty list>
   PsiWhiteSpace(' ')
-  RocIdentExprImpl(IDENT_EXPR)
-    PsiElement(LOWER_IDENT)('str')
+  PsiElement(LOWER_IDENT)('str')
   PsiWhiteSpace('\n')
   RocImportStatementImpl(IMPORT_STATEMENT)
     PsiElement(import)('import')
@@ -36,13 +35,10 @@ FILE
       PsiErrorElement:<file import type> expected, got 'list'
         <empty list>
   PsiWhiteSpace(' ')
-  RocCallExprImpl(CALL_EXPR)
-    RocIdentExprImpl(IDENT_EXPR)
-      PsiElement(LOWER_IDENT)('list')
-    PsiElement(NO_SPACE_LPAREN)('(')
-    RocTagExprImpl(TAG_EXPR)
-      PsiElement(UPPER_IDENT)('U8')
-    PsiElement())(')')
+  PsiElement(LOWER_IDENT)('list')
+  PsiElement(NO_SPACE_LPAREN)('(')
+  PsiElement(UPPER_IDENT)('U8')
+  PsiElement())(')')
   PsiWhiteSpace('\n')
   RocImportStatementImpl(IMPORT_STATEMENT)
     PsiElement(import)('import')

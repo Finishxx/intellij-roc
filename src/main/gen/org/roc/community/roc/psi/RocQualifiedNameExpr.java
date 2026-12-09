@@ -7,6 +7,12 @@ import com.intellij.psi.PsiElement;
 
 public interface RocQualifiedNameExpr extends RocExpr {
 
+  @Nullable
+  PsiElement getDotLowerIdent();
+
+  @Nullable
+  PsiElement getNoSpaceDotLowerIdent();
+
   @NotNull
   PsiElement getUpperIdent();
 

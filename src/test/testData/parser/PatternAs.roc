@@ -1,1 +1,3 @@
-count as n = 0
+result = match value {
+    count as n => n
+}

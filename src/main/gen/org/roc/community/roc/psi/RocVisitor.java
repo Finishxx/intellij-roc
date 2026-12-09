@@ -35,6 +35,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitExpr(o);
   }
 
+  public void visitBreakExpr(@NotNull RocBreakExpr o) {
+    visitExpr(o);
+  }
+
   public void visitBreakStmt(@NotNull RocBreakStmt o) {
     visitPsiElement(o);
   }
@@ -47,12 +51,20 @@ public class RocVisitor extends PsiElementVisitor {
     visitExpr(o);
   }
 
+  public void visitCrashExpr(@NotNull RocCrashExpr o) {
+    visitExpr(o);
+  }
+
   public void visitCrashStmt(@NotNull RocCrashStmt o) {
     visitPsiElement(o);
   }
 
   public void visitDbgExpr(@NotNull RocDbgExpr o) {
     visitExpr(o);
+  }
+
+  public void visitDbgStmt(@NotNull RocDbgStmt o) {
+    visitPsiElement(o);
   }
 
   public void visitEllipsisExpr(@NotNull RocEllipsisExpr o) {
@@ -93,6 +105,10 @@ public class RocVisitor extends PsiElementVisitor {
 
   public void visitForExpr(@NotNull RocForExpr o) {
     visitExpr(o);
+  }
+
+  public void visitForStmt(@NotNull RocForStmt o) {
+    visitPsiElement(o);
   }
 
   public void visitFunctionType(@NotNull RocFunctionType o) {
@@ -171,6 +187,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitLiteralTypeSuffix(@NotNull RocLiteralTypeSuffix o) {
+    visitPsiElement(o);
+  }
+
   public void visitMatchBranch(@NotNull RocMatchBranch o) {
     visitPsiElement(o);
   }
@@ -192,6 +212,10 @@ public class RocVisitor extends PsiElementVisitor {
   }
 
   public void visitMultilineStringExpr(@NotNull RocMultilineStringExpr o) {
+    visitExpr(o);
+  }
+
+  public void visitOptionalFieldAccessExpr(@NotNull RocOptionalFieldAccessExpr o) {
     visitExpr(o);
   }
 
@@ -297,6 +321,10 @@ public class RocVisitor extends PsiElementVisitor {
 
   public void visitRequiresForClause(@NotNull RocRequiresForClause o) {
     visitPsiElement(o);
+  }
+
+  public void visitReturnExpr(@NotNull RocReturnExpr o) {
+    visitExpr(o);
   }
 
   public void visitReturnStmt(@NotNull RocReturnStmt o) {
@@ -417,14 +445,6 @@ public class RocVisitor extends PsiElementVisitor {
 
   public void visitTypeReference(@NotNull RocTypeReference o) {
     visitPsiElement(o);
-  }
-
-  public void visitTypedFloatLiteral(@NotNull RocTypedFloatLiteral o) {
-    visitExpr(o);
-  }
-
-  public void visitTypedIntLiteral(@NotNull RocTypedIntLiteral o) {
-    visitExpr(o);
   }
 
   public void visitUnaryExpr(@NotNull RocUnaryExpr o) {

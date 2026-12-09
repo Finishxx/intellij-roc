@@ -14,10 +14,16 @@ public interface RocBlockExpr extends RocExpr {
   List<RocCrashStmt> getCrashStmtList();
 
   @NotNull
+  List<RocDbgStmt> getDbgStmtList();
+
+  @NotNull
   List<RocExpectStmt> getExpectStmtList();
 
   @NotNull
   List<RocExpr> getExprList();
+
+  @NotNull
+  List<RocForStmt> getForStmtList();
 
   @NotNull
   List<RocReturnStmt> getReturnStmtList();

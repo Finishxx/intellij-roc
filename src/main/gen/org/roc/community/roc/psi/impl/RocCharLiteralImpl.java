@@ -28,6 +28,12 @@ public class RocCharLiteralImpl extends RocExprImpl implements RocCharLiteral {
   }
 
   @Override
+  @Nullable
+  public RocLiteralTypeSuffix getLiteralTypeSuffix() {
+    return findChildByClass(RocLiteralTypeSuffix.class);
+  }
+
+  @Override
   @NotNull
   public PsiElement getSingleQuote() {
     return findNotNullChildByType(SINGLE_QUOTE);

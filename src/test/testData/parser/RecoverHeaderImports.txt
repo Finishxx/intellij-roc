@@ -106,8 +106,7 @@ FILE
       PsiErrorElement:<file import type> expected, got 'U64'
         <empty list>
   PsiWhiteSpace(' ')
-  RocTagExprImpl(TAG_EXPR)
-    PsiElement(UPPER_IDENT)('U64')
+  PsiElement(UPPER_IDENT)('U64')
   PsiWhiteSpace('\n')
   RocImportStatementImpl(IMPORT_STATEMENT)
     PsiElement(import)('import')

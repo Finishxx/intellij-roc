@@ -28,6 +28,12 @@ public class RocMultilineStringExprImpl extends RocExprImpl implements RocMultil
   }
 
   @Override
+  @Nullable
+  public RocLiteralTypeSuffix getLiteralTypeSuffix() {
+    return findChildByClass(RocLiteralTypeSuffix.class);
+  }
+
+  @Override
   @NotNull
   public List<RocStringInterpolation> getStringInterpolationList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocStringInterpolation.class);

@@ -14,7 +14,7 @@ FILE
         RocIdentExprImpl(IDENT_EXPR)
           PsiElement(LOWER_IDENT)('c')
       PsiWhiteSpace(' ')
-      RocDbgExprImpl(DBG_EXPR)
+      RocDbgStmtImpl(DBG_STMT)
         PsiElement(dbg)('dbg')
         PsiWhiteSpace(' ')
         RocIdentExprImpl(IDENT_EXPR)

@@ -7,6 +7,9 @@ import com.intellij.psi.PsiElement;
 
 public interface RocCharLiteral extends RocExpr {
 
+  @Nullable
+  RocLiteralTypeSuffix getLiteralTypeSuffix();
+
   @NotNull
   PsiElement getSingleQuote();
 

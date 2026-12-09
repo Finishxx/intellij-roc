@@ -28,6 +28,18 @@ public class RocQualifiedNameExprImpl extends RocExprImpl implements RocQualifie
   }
 
   @Override
+  @Nullable
+  public PsiElement getDotLowerIdent() {
+    return findChildByType(DOT_LOWER_IDENT);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getNoSpaceDotLowerIdent() {
+    return findChildByType(NO_SPACE_DOT_LOWER_IDENT);
+  }
+
+  @Override
   @NotNull
   public PsiElement getUpperIdent() {
     return findNotNullChildByType(UPPER_IDENT);

@@ -7,4 +7,5 @@ platform "x"
         inputs_dir: "objects/${folder
     }
 
+dbg 1
 later = "ready"

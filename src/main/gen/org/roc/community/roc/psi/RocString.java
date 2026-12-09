@@ -7,6 +7,9 @@ import com.intellij.psi.PsiElement;
 
 public interface RocString extends RocExpr {
 
+  @Nullable
+  RocLiteralTypeSuffix getLiteralTypeSuffix();
+
   @NotNull
   List<RocStringInterpolation> getStringInterpolationList();
 

@@ -1,5 +1,5 @@
 FILE
-  RocDbgExprImpl(DBG_EXPR)
+  RocDbgStmtImpl(DBG_STMT)
     PsiElement(dbg)('dbg')
     PsiWhiteSpace(' ')
     RocIdentExprImpl(IDENT_EXPR)

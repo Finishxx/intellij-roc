@@ -17,7 +17,7 @@ FILE
         RocIntLiteralImpl(INT_LITERAL)
           PsiElement(INT)('1')
       PsiWhiteSpace('\n\t')
-      PsiErrorElement:NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected, got ']'
+      PsiErrorElement:'%', '*', '..<', '..=', '/', '//', NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected, got ']'
         PsiElement(])(']')
       PsiWhiteSpace('\n\t')
       RocValueDeclImpl(VALUE_DECL)

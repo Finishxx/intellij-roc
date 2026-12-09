@@ -7,6 +7,9 @@ import com.intellij.psi.PsiElement;
 
 public interface RocFloatLiteral extends RocExpr {
 
+  @Nullable
+  RocLiteralTypeSuffix getLiteralTypeSuffix();
+
   @NotNull
   PsiElement getFloat();
 
