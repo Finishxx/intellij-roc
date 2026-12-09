@@ -375,6 +375,36 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testExprRecordAmbiguous() = doTest(true, true)
 
     @Test
+    fun testBraceContexts() = doTest(true, true)
+
+    @Test
+    fun testBraceDeclarationDispatch() = doTest(true, true)
+
+    @Test
+    fun testBraceDeclarationBoundaries() = doTest(true)
+
+    @Test
+    fun testBraceMalformedExtensions() = doTest(true)
+
+    @Test
+    fun testBraceMalformedQuotedDecl() = doTest(true)
+
+    @Test
+    fun testBraceEqualsScan() = doTest(true)
+
+    @Test
+    fun testBraceColonScan() = doTest(true, true)
+
+    @Test
+    fun testBraceWrongSeparators() = doTest(true)
+
+    @Test
+    fun testBraceColonInterpolation() = doTest(true)
+
+    @Test
+    fun testBraceWrongCloser() = doTest(true)
+
+    @Test
     fun testExprNestedBlock() = doTest(true, true)
 
     @Test

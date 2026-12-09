@@ -1,6 +1,6 @@
 FILE
   PsiElement(LOWER_IDENT)('f')
-  PsiErrorElement:':' or '=' expected, got '('
+  PsiErrorElement:':' expected, got '('
     PsiElement(NO_SPACE_LPAREN)('(')
   PsiElement(LOWER_IDENT)('x')
   PsiElement())(')')
