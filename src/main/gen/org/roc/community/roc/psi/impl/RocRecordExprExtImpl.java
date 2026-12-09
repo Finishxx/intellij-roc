@@ -28,9 +28,9 @@ public class RocRecordExprExtImpl extends ASTWrapperPsiElement implements RocRec
   }
 
   @Override
-  @NotNull
+  @Nullable
   public RocExpr getExpr() {
-    return findNotNullChildByClass(RocExpr.class);
+    return findChildByClass(RocExpr.class);
   }
 
 }

@@ -3,6 +3,7 @@
 // Reference: Roc's Zig parser at 97c7041b.
 {
   parserClass = "org.roc.community.roc.parser.RocParser"
+  parserUtilClass = "org.roc.community.roc.parser.RocParserUtil"
   elementTypeHolderClass = "org.roc.community.roc.psi.RocTypes"
   elementTypeClass = "org.roc.community.roc.psi.RocElementType"
   tokenTypeClass = "org.roc.community.roc.psi.RocTokenType"
@@ -141,8 +142,8 @@
 }
 
 root ::= header? rootStmt*
-private rootStmt ::= !<<eof>> rootStatement { pin=1 recoverWhile=rootStmtRecover }
-private rootStatement ::= importStatement | keywordStmt | valueAnnotation | typeDecl | rootVarDecl | rootValueDecl
+private rootStmt ::= !<<eof>> (rootStatement | <<wrongRootHead>>) { pin=1 recoverWhile=rootStmtRecover }
+private rootStatement ::= importStatement | keywordStmt | valueAnnotation | rootTypeDecl | rootVarDecl | rootValueDecl
 
 // Tokens from the lexer, never reached from root, Grammar-kit would not emit their types otherwise
 private lexerOnlyTokens ::= COMMENT | OPAQUE_NAME | OP_BACKSLASH
@@ -268,7 +269,12 @@ private plainStringRecover ::= !(STRING_PART | STRING_END | KW_AS | OP_COLON | R
 
 string ::= stringText literalTypeSuffix?
 private stringText ::= STRING_START stringElement* STRING_END
-patternString ::= stringText { elementType=string }
+patternString ::= STRING_START patternStringElement* STRING_END { elementType=string }
+private patternStringElement ::= STRING_PART | patternInterpolation
+patternInterpolation ::= <<recoverInterpolation patternInterpolationBody>> CLOSE_STRING_INTERPOLATION {
+  pin=1 elementType=stringInterpolation
+}
+private patternInterpolationBody ::= OPEN_STRING_INTERPOLATION expr { pin=1 }
 private stringElement ::= STRING_PART | stringInterpolation
 // `${ expr }` — inner expr stops at CLOSE_STRING_INTERPOLATION (a distinct token, not RBRACE).
 // In a pattern-position string, interpolation is a later-phase reject, not a grammar concern.
@@ -318,6 +324,8 @@ valueAnnotation ::= KW_VAR? (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON typeAnno w
 // is uniquely a typeDecl; typeHeaderArgs self-recovers, so this only rescues a missing typeAnno.
 typeDecl       ::= typeHeader typeDeclOperator typeAnno whereClause? associatedBlock? { pin=2 }
 private typeDeclOperator ::= OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
+private rootTypeDecl ::= <<rootTypeAhead>> typeDecl { pin=1 }
+private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 
 // Associated items `.{ … }` on a nominal/opaque decl (Parser.zig 2047). `.{` is DOT + LBRACE (no
 // combined token; the `.` is plain DOT because `{` isn't an ident char). Items are private so each
@@ -354,13 +362,12 @@ whereAlias  ::= LOWER_IDENT (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT)
 // == declarations ===========================================
 // Value / destructure declaration: `x = e`, `{a, b} = e`, `(x, y) = e` — the reference's `.decl`
 // (parseStmtByType 1907 / 1975 / 2111).
-// pin=2 = after OP_ASSIGN. `pattern =` is uniquely a decl, so `x =` / `{a,b} =` keeps a partial
-// VALUE_DECL when the RHS is absent. Only fires when expr produces NOTHING (next token in no
-// expr-FIRST set — EOF/closer); a real expr token after `=` is grabbed greedily today regardless.
-valueDecl ::= patternNoAlts OP_ASSIGN expr { pin=2 }
+// The guard checks the assignment separator without parsing the pattern.
+valueDecl ::= <<blockValueAhead>> patternNoAlts valueBody { pin=1 }
 
 // Root declarations restrict the outer pattern. Patterns inside the group keep their own rules.
-rootValueDecl ::= rootDeclPattern OP_ASSIGN expr { pin=2 elementType=valueDecl }
+rootValueDecl ::= <<rootValueAhead>> rootDeclPattern valueBody { pin=1 elementType=valueDecl }
+private valueBody ::= OP_ASSIGN expr { pin=1 }
 private rootDeclPattern ::= identPattern | underscorePattern | recordPattern | rootTuplePattern | appliedTagPattern
 // A root group starts with a spaced or line-start `(`. An adjacent `(` continues the previous statement.
 rootTuplePattern ::= LPAREN tuplePatternElem* RPAREN { pin=1 elementType=tuplePattern }
@@ -387,13 +394,14 @@ dbgStmt    ::= KW_DBG expr { pin=1 }
 forStmt    ::= forKeyword forOperands { pin=1 }
 
 // == patterns ===============================================
-private pattern       ::= alternativesPattern | asPattern | patternPrimary
-private patternNoAlts ::= asPattern | patternPrimary
+private pattern       ::= patternPrimary (alternativesSuffix | asSuffix)?
+private patternNoAlts ::= patternPrimary asSuffix?
 
-// `a | b | c`
-alternativesPattern ::= patternPrimary (OP_BAR patternPrimary)+
-// postfix `p as name` — only a node when `as` is present.
-asPattern ::= patternPrimary KW_AS LOWER_IDENT
+// A suffix wraps the primary only when it matches.
+left alternativesSuffix ::= (OP_BAR patternPrimary)+ { elementType=alternativesPattern }
+left asSuffix ::= KW_AS LOWER_IDENT { elementType=asPattern }
+fake alternativesPattern ::= patternPrimary (OP_BAR patternPrimary)+
+fake asPattern ::= patternPrimary KW_AS LOWER_IDENT
 
 // All first-sets are disjoint, so ordering is irrelevant and there is no
 // intra-primary backtracking.
@@ -412,7 +420,7 @@ literalPattern    ::= INT | FLOAT | SINGLE_QUOTE       // string literal reuses 
 
 // `Ok`, `Json.Ok`, `Pair(x, y)`. Qualifier chain = lexer dotted-upper tokens
 tagPattern     ::= UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT* tagPatternArgs?
-tagPatternArgs ::= NO_SPACE_LPAREN tagPatternArg* RPAREN { pin=1 }
+tagPatternArgs ::= <<tagArguments>> NO_SPACE_LPAREN tagPatternArg* RPAREN { pin=2 }
 private tagPatternArg ::= !RPAREN pattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
 
 // `[a, b]`, `[1, 2, .. as rest]`, `[..]`. List rest is `.. as name` (new syntax).
@@ -513,7 +521,7 @@ expr ::= rangeExpr
        | qualifiedNameExpr | tagExpr | identExpr
        | ellipsisExpr         // `...`
        | ifExpr | matchExpr | forExpr | lambdaExpr | dbgExpr | returnExpr | crashExpr | breakExpr
-       | listExpr | tupleExpr | recordExpr | blockExpr   // recordExpr FIRST (see blockExpr)
+       | listExpr | tupleExpr | recordExpr | blockExpr
 
 // -- binary-operator ladder (M4d) ---------------------------
 // All binary operators share ONE BINARY_EXPR node (the reference's single bin_op); the operator token
@@ -654,28 +662,20 @@ private listExprElem ::= !RBRACK expr (COMMA | &RBRACK) { pin=1 recoverWhile=exp
 tupleExpr ::= (NO_SPACE_LPAREN | LPAREN) tupleExprElem* RPAREN { pin=1 }
 private tupleExprElem ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
 
-// `{`-primary RECORD form. Listed before blockExpr in `expr`; record-first ordering IS the
-// record-vs-block split (see blockExpr). Unlike record TYPE/PATTERN, the update extension is a
-// PREFIX (ext first), per the `.OpenCurly` arm of parseExprWithBp.
-recordExpr ::= LBRACE recordExprBody? RBRACE
-private recordExprBody ::= recordExprExt COMMA (recordExprField (COMMA recordExprField)* COMMA?)?
-                         | recordExprField (COMMA recordExprField)* COMMA?
-recordExprExt   ::= DOUBLE_DOT expr
-recordExprField ::= LOWER_IDENT (OP_COLON expr)?
+// Both bodies commit at the opener after the brace decision.
+recordExpr ::= <<recordBody>> LBRACE recordExtensionElem? recordExprElem* RBRACE { pin=2 }
+private recordExtensionElem ::= recordExprExt recordComma
+// A missing comma before another field keeps both fields in the record.
+private recordExprElem ::= recordExprField (COMMA | !LOWER_IDENT | <<missingRecordComma>>)
+private recordComma ::= COMMA | <<missingRecordComma>>
+recordExprExt   ::= DOUBLE_DOT expr { pin=1 }
+recordExprField ::= LOWER_IDENT recordFieldValue?
+private recordFieldValue ::= (OP_COLON | <<wrongFieldSeparator>>) <<braceEntry expr>> { pin=1 }
 
-// Record-vs-block split is by ORDER: recordExpr (first in `expr`) commits only on a genuine record
-// body and rolls back on a statement token (`=`, `x.y`, `1+2`, a 2nd bare ident), so blocks fall
-// here. Matches Parser.zig's `.OpenCurly` arm (2909-3010) except `{ ident }` — reference: block
-// returning `ident`; us: shorthand record (type-level only, reversible via a later `=`-lookahead
-// predicate). `+` (non-empty) leaves `{}` to recordExpr, the reference's empty record.
-blockExpr ::= LBRACE blockStmtElem+ RBRACE { pin=1 }
-// Pin the `{` (failure-only): once `expr` has rolled `recordExpr` back and committed to a block,
-// an unclosed `{ … ` keeps a BLOCK_EXPR node with a `}`-expected error instead of failing wholesale.
-// recordExpr (tried first in `expr`) stays unpinned so the record-vs-block split is unaffected.
+blockExpr ::= <<blockBody>> LBRACE blockStmtElem+ RBRACE { pin=2 }
 private blockStmtElem ::= !RBRACE blockStmt { pin=1 recoverWhile=blockStmtRecover }
 
-// Keyword statements take priority over keyword expressions at a statement start.
-private blockStmt ::= keywordStmt | valueAnnotation | typeDecl | varDecl | valueDecl | expr
+private blockStmt ::= keywordStmt | valueAnnotation | blockTypeDecl | varDecl | valueDecl | <<braceEntry expr>>
 
 // == platform header ========================================
 platformHeader ::= KW_PLATFORM plainString

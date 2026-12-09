@@ -20,9 +20,6 @@ public interface RocBlockExpr extends RocExpr {
   List<RocExpectStmt> getExpectStmtList();
 
   @NotNull
-  List<RocExpr> getExprList();
-
-  @NotNull
   List<RocForStmt> getForStmtList();
 
   @NotNull

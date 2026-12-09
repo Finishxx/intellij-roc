@@ -1,7 +1,7 @@
 FILE
   PsiElement(LOWER_IDENT)('count')
   PsiWhiteSpace(' ')
-  PsiErrorElement:':' or '=' expected, got 'as'
+  PsiErrorElement:':' expected, got 'as'
     PsiElement(as)('as')
   PsiWhiteSpace(' ')
   RocValueDeclImpl(VALUE_DECL)

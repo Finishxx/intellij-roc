@@ -53,12 +53,6 @@ public class RocBlockExprImpl extends RocExprImpl implements RocBlockExpr {
 
   @Override
   @NotNull
-  public List<RocExpr> getExprList() {
-    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocExpr.class);
-  }
-
-  @Override
-  @NotNull
   public List<RocForStmt> getForStmtList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocForStmt.class);
   }

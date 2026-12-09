@@ -1,5 +1,5 @@
 FILE
-  PsiErrorElement:<for stmt>, <header>, <root value decl>, <value annotation>, UPPER_IDENT, break, crash, dbg, expect, import, return, var or while expected, got '['
+  PsiErrorElement:<for stmt>, <header>, <value annotation>, break, crash, dbg, expect, import, return, var or while expected, got '['
     PsiElement([)('[')
   PsiElement(DUMMY_BLOCK)
     PsiElement(INT)('1')
