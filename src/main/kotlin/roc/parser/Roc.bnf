@@ -517,7 +517,7 @@ expr ::= rangeExpr
        | fieldAccessExpr
        | tupleAccessExpr
        | recordConstructionExpr | tupleConstructionExpr | recordBuilderExpr | invalidDotTupleExpr
-       | arrowCallExpr        // postfix `->` arrow-call (M5)
+       | arrowCallExpr | pipeSuffixExpr
        | questionSuffixExpr   // postfix `?` (NO_SPACE_OP_QUESTION)
        | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr
        | qualifiedNameExpr | tagExpr | identExpr
@@ -585,13 +585,22 @@ private constructionArgRecover ::= !(constructionArgEnd | exprFirst)
 // Postfix `?` (try-propagation) — the NO-space token; suffix tier, left-recursive like the
 // access suffixes above. Distinct from the spaced binary `?`/`??` (OP_QUESTION/OP_DOUBLE_QUESTION).
 questionSuffixExpr ::= expr NO_SPACE_OP_QUESTION
-// UFCS static-dispatch arrow `recv->method(args)` / `recv->Tag` / `recv->(|x| body)(extra)`. A
-// postfix in the reference's dot-loop (Parser.zig 3146), tightest tier, left-assoc. The target is a
-// name or paren-expr plus zero+ call-arg applications (parseExprApplicationSuffix 3188), NOT a full
-// binary expr — so `a->b + c` is `(a->b) + c`. Reusing engine primaries from this private rule works
-// the same way patternPrimary reuses `string`. RHS-must-be-callable is a later-phase check.
-arrowCallExpr ::= expr OP_ARROW arrowCallTarget
-private arrowCallTarget ::= (qualifiedNameExpr | tagExpr | identExpr | tupleExpr) callArgs*
+// Arrows take adjacent calls but leave any later access to the result.
+arrowCallExpr ::= expr <<arrowAllowed>> (OP_ARROW | OP_FAT_ARROW) (arrowCallTarget | <<missingArrowTarget>>)
+private arrowCallTarget ::= !<<dotDeclAhead>> (arrowFieldTarget | targetName | targetGroup) callArgs*
+arrowFieldTarget ::= <<arrowFieldAhead>> identExpr NO_SPACE_DOT_LOWER_IDENT { elementType=fieldAccessExpr }
+private targetName ::= targetQualifiedName | tagExpr | (&LOWER_IDENT identExpr)
+targetQualifiedName ::= <<qualifiedTargetAhead>> (UPPER_IDENT | LOWER_IDENT)
+                        (NO_SPACE_DOT_UPPER_IDENT+ NO_SPACE_DOT_LOWER_IDENT? | NO_SPACE_DOT_LOWER_IDENT)
+                        { elementType=qualifiedNameExpr }
+private targetGroup ::= (NO_SPACE_LPAREN | LPAREN) expr RPAREN { pin=1 }
+
+// The pipe target owns its adjacent suffixes. It is not a binary operand.
+fake pipeExpr ::= expr OP_PIZZA expr { methods=[ left="expr[0]" right="expr[1]" ] }
+pipeSuffixExpr ::= expr OP_PIZZA <<pipeTarget pipePrimary callArgs recordBacking constructionArgs>>
+                   { extends=pipeExpr elementType=pipeExpr }
+private pipePrimary ::= !<<dotDeclAhead>> (targetName | targetGroup | listExpr | plainRecordExpr | blockExpr
+                       | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr)
 private callArgs ::= NO_SPACE_LPAREN callArg* RPAREN { pin=1 }
 private callArg ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
 
@@ -631,9 +640,8 @@ ifExpr ::= KW_IF expr expr (KW_ELSE expr)? { pin=1 }
 
 // `match subject { pattern (if guard)? => body, … }`. The braces belong to matchExpr (consumed
 // positionally, Parser.zig 3060) — NOT a standalone `{` primary, so no record/block ambiguity.
-// Branches optionally comma-separated, trailing comma allowed; the `=>` is OP_FAT_ARROW (the
-// reference also tolerates `->` with a diagnostic — left to a later phase). matchBranch is a
-// regular node (doesn't match `.*Expr`, stays out of the engine); its pattern allows alternatives.
+// Branches allow optional commas and pattern alternatives. The separator is `=>`.
+// The guard stops before either arrow. The branch recovers from `->` at the separator.
 //
 // Recovery is the separator-LESS variant of the list template (branches may be newline- not
 // comma-separated, so the per-element separator is `COMMA?` not `(COMMA | &CLOSE)`):
@@ -645,7 +653,9 @@ ifExpr ::= KW_IF expr expr (KW_ELSE expr)? { pin=1 }
 // `+` keeps ≥1 branch (empty `match x {}` was invalid before and stays so).
 matchExpr   ::= KW_MATCH expr LBRACE matchBranchElem+ RBRACE { pin=3 }
 private matchBranchElem ::= !RBRACE matchBranch COMMA? { pin=1 recoverWhile=matchBranchRecover }
-matchBranch ::= pattern (KW_IF expr)? OP_FAT_ARROW expr { pin=1 }
+matchBranch ::= pattern matchGuard? matchSeparator expr { pin=1 }
+private matchGuard ::= KW_IF <<guardExpression expr>> { pin=1 }
+private matchSeparator ::= OP_FAT_ARROW | <<wrongMatchSeparator>>
 
 // Closure `|args| body` — patternNoAlts list (alternatives forbidden) between two bars; `||` (no
 // args) allowed (Parser.zig 3012). OP_BAR is a unique lead token (`|>` is the distinct OP_PIZZA,

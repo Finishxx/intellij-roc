@@ -1,0 +1,13 @@
+badCallTuple = a |> f(b).(1)
+afterCallTuple = 1
+badQualifiedTuple = a |> Mod.f.(1)
+afterQualifiedTuple = 2
+badOptionalCall = a |> r.?f(b)
+afterOptionalCall = 3
+x = a |> (r.?f.g)(b)
+afterOptionalChainCall = 4
+x = a |> Tag . (x)
+afterSpacedTuple = 5
+x = a |> [1, 2].len
+afterListField = 6
+later = 1

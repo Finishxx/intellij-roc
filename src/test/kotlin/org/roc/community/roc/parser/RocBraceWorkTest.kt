@@ -28,6 +28,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
 
     private fun measured(
         source: String, bodies: Int, scans: Int, clean: Boolean = true, minLookaheadSteps: Int = 0,
+        minPipeSuffixSteps: Int = 0, checkWork: (RocParserUtil.Work) -> Unit = {},
     ): ASTNode {
         val lexer = RocLexerAdapter().apply { start(source) }
         var tokens = 0
@@ -44,16 +45,18 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         val tree = RocParserEntry { work = RocParserUtil.work(it)!! }.parse(RocParserDefinition.FILE, builder)
         val counts = "tokens=$tokens, lookahead=${work.lookaheadSteps}, comment skips=$commentSkips"
         assertEquals(source, tokens + 1, work.indexReads)
+        assertEquals("Brace body entries in $source", bodies, work.bodies)
         assertTrue(source, work.scanSteps <= tokens)
         assertTrue(counts, work.lookaheadSteps in minLookaheadSteps..(2 * tokens))
         // Statement parsing can revisit comments. Brace depth must not add visits.
         assertTrue(counts, commentSkips <= 4 * comments)
         assertTrue(source, work.predicates in bodies..(4 * tokens))
-        assertEquals(source, bodies, work.bodies)
         assertEquals(source, scans, work.scans.sum())
         assertTrue(source, work.tagArguments in 0..tokens)
+        assertTrue(source, work.pipeSuffixSteps in minPipeSuffixSteps..(2 * tokens))
         assertTrue(source, work.scans.all { it <= 1 })
         assertEquals(source, clean, tree.count(TokenType.ERROR_ELEMENT) == 0)
+        checkWork(work)
         return tree
     }
 
@@ -72,6 +75,85 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
             assertEquals(depth, measured("x = $equals", depth, depth, clean = false).count(RECORD_EXPR))
             measured("x = { f: [ $colon", depth + 2, depth + 1, clean = false)
         }
+    }
+
+    fun testArrowAndPipeWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val pipes = "a" + " |> f(b).g().0".repeat(depth)
+            val pipeTree = measured("x = { $pipes }", 1, 0, minPipeSuffixSteps = 3 * depth)
+            assertEquals(depth, pipeTree.count(PIPE_EXPR))
+            assertEquals(depth, pipeTree.count(METHOD_CALL_EXPR))
+            assertEquals(depth, pipeTree.count(TUPLE_ACCESS_EXPR))
+
+            val arrows = "a => f(".repeat(depth) + "{ k: 1 }" + ")".repeat(depth)
+            assertEquals(depth, measured("x = $arrows", 1, 1).count(ARROW_CALL_EXPR))
+
+            val guards = "match a { _ if ".repeat(depth) + "{ k: 1 }" + " => b }".repeat(depth)
+            val tree = measured("x = $guards => f()", 1, 1)
+            assertEquals(depth, tree.count(MATCH_BRANCH))
+            assertEquals(1, tree.count(ARROW_CALL_EXPR))
+        }
+    }
+
+    private fun checkNestedPipeWork(context: IElementType? = null, wrap: (String) -> String) {
+        for (depth in listOf(2, 6, 12, 24)) {
+            // Every target contains a counted body, including every target parsed inside it.
+            val nested = (1..depth).fold("0") { inner, _ -> wrap("a |> ({ k: $inner })") }
+            val tree = measured("x = $nested", depth, depth)
+            assertEquals(depth, tree.count(PIPE_EXPR))
+            assertEquals(depth, tree.count(RECORD_EXPR))
+            if (context != null) assertEquals(depth, tree.count(context))
+        }
+    }
+
+    fun testNestedGroupedPipeTargetWork() = checkNestedPipeWork { it }
+
+    fun testNestedPipeInArrowTargetWork() = checkNestedPipeWork(ARROW_CALL_EXPR) { "a => f($it)" }
+
+    fun testNestedPipeInMatchGuardWork() = checkNestedPipeWork(MATCH_BRANCH) { "match a { _ if $it => b }" }
+
+    fun testNestedPipeInLambdaWork() = checkNestedPipeWork(LAMBDA_EXPR) { "|n| $it" }
+
+    private fun checkNestedTargetWork(
+        call: IElementType, body: IElementType, scansPerLevel: Int, wrap: (String) -> String,
+    ) {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val nested = (1..depth).fold("0") { inner, _ -> wrap(inner) }
+            val tree = measured("x = $nested", depth, scansPerLevel * depth)
+            assertEquals(depth, tree.count(call))
+            assertEquals(depth, tree.count(body))
+            if (call == PIPE_EXPR) assertEquals(depth, tree.count(METHOD_CALL_EXPR))
+        }
+    }
+
+    fun testNestedGroupedArrowTargetWork() =
+        checkNestedTargetWork(ARROW_CALL_EXPR, RECORD_EXPR, 1) { "a -> ({ k: $it })" }
+
+    fun testNestedListPipeTargetWork() =
+        checkNestedTargetWork(PIPE_EXPR, RECORD_EXPR, 1) { "a |> [$it, { k: 0 }].f()" }
+
+    fun testNestedRecordPipeTargetWork() =
+        checkNestedTargetWork(PIPE_EXPR, RECORD_EXPR, 1) { "a |> { k: $it }.f()" }
+
+    fun testNestedBlockPipeTargetWork() =
+        checkNestedTargetWork(PIPE_EXPR, BLOCK_EXPR, 0) { "a |> { $it }.f()" }
+
+    fun testPipeTargetTriviaWork() {
+        val lookahead = listOf(4, 32, 256).map { comments ->
+            val gap = "\n" + "# c\n".repeat(comments)
+            val source = "tuple = a |> (Mod.Tag${gap})${gap}.(1)\n" +
+                "record = a |> f(b).${gap}{ k: 1 }\n" +
+                "builder = a |> {${gap}k: 1 }.Mod.Builder.f()"
+            var steps = 0
+            val tree = measured(source, 2, 1, minLookaheadSteps = 1) { steps = it.lookaheadSteps }
+            assertEquals(3, tree.count(PIPE_EXPR))
+            assertEquals(1, tree.count(TUPLE_CONSTRUCTION_EXPR))
+            assertEquals(1, tree.count(RECORD_CONSTRUCTION_EXPR))
+            assertEquals(1, tree.count(RECORD_BUILDER_EXPR))
+            assertEquals(1, tree.count(METHOD_CALL_EXPR))
+            steps
+        }
+        assertEquals("Lookahead steps at 4, 32 and 256 comments per gap: $lookahead", 1, lookahead.distinct().size)
     }
 
     fun testDotSuffixWork() {

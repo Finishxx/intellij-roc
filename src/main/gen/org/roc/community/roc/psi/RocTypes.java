@@ -65,6 +65,7 @@ public interface RocTypes {
   IElementType PACKAGES = new RocElementType("PACKAGES");
   IElementType PACKAGE_ENTRY = new RocElementType("PACKAGE_ENTRY");
   IElementType PACKAGE_HEADER = new RocElementType("PACKAGE_HEADER");
+  IElementType PIPE_EXPR = new RocElementType("PIPE_EXPR");
   IElementType PLAIN_STRING = new RocElementType("PLAIN_STRING");
   IElementType PLATFORM_DEPENDENCY = new RocElementType("PLATFORM_DEPENDENCY");
   IElementType PLATFORM_HEADER = new RocElementType("PLATFORM_HEADER");
@@ -408,6 +409,9 @@ public interface RocTypes {
       }
       else if (type == PACKAGE_HEADER) {
         return new RocPackageHeaderImpl(node);
+      }
+      else if (type == PIPE_EXPR) {
+        return new RocPipeExprImpl(node);
       }
       else if (type == PLAIN_STRING) {
         return new RocPlainStringImpl(node);
