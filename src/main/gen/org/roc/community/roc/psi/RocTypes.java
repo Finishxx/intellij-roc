@@ -48,6 +48,7 @@ public interface RocTypes {
   IElementType INFERRED_TYPE = new RocElementType("INFERRED_TYPE");
   IElementType INFERRED_TYPE_VAR = new RocElementType("INFERRED_TYPE_VAR");
   IElementType INT_LITERAL = new RocElementType("INT_LITERAL");
+  IElementType INVALID_DOT_TUPLE_EXPR = new RocElementType("INVALID_DOT_TUPLE_EXPR");
   IElementType LAMBDA_EXPR = new RocElementType("LAMBDA_EXPR");
   IElementType LIST_EXPR = new RocElementType("LIST_EXPR");
   IElementType LIST_PATTERN = new RocElementType("LIST_PATTERN");
@@ -76,6 +77,8 @@ public interface RocTypes {
   IElementType PROVIDES = new RocElementType("PROVIDES");
   IElementType QUALIFIED_NAME_EXPR = new RocElementType("QUALIFIED_NAME_EXPR");
   IElementType QUESTION_SUFFIX_EXPR = new RocElementType("QUESTION_SUFFIX_EXPR");
+  IElementType RECORD_BUILDER_EXPR = new RocElementType("RECORD_BUILDER_EXPR");
+  IElementType RECORD_CONSTRUCTION_EXPR = new RocElementType("RECORD_CONSTRUCTION_EXPR");
   IElementType RECORD_EXPR = new RocElementType("RECORD_EXPR");
   IElementType RECORD_EXPR_EXT = new RocElementType("RECORD_EXPR_EXT");
   IElementType RECORD_EXPR_FIELD = new RocElementType("RECORD_EXPR_FIELD");
@@ -109,6 +112,7 @@ public interface RocTypes {
   IElementType TARGET_INPUTS_DIR = new RocElementType("TARGET_INPUTS_DIR");
   IElementType TARGET_STRING = new RocElementType("TARGET_STRING");
   IElementType TUPLE_ACCESS_EXPR = new RocElementType("TUPLE_ACCESS_EXPR");
+  IElementType TUPLE_CONSTRUCTION_EXPR = new RocElementType("TUPLE_CONSTRUCTION_EXPR");
   IElementType TUPLE_EXPR = new RocElementType("TUPLE_EXPR");
   IElementType TUPLE_PATTERN = new RocElementType("TUPLE_PATTERN");
   IElementType TUPLE_TYPE = new RocElementType("TUPLE_TYPE");
@@ -354,6 +358,9 @@ public interface RocTypes {
       else if (type == INT_LITERAL) {
         return new RocIntLiteralImpl(node);
       }
+      else if (type == INVALID_DOT_TUPLE_EXPR) {
+        return new RocInvalidDotTupleExprImpl(node);
+      }
       else if (type == LAMBDA_EXPR) {
         return new RocLambdaExprImpl(node);
       }
@@ -437,6 +444,12 @@ public interface RocTypes {
       }
       else if (type == QUESTION_SUFFIX_EXPR) {
         return new RocQuestionSuffixExprImpl(node);
+      }
+      else if (type == RECORD_BUILDER_EXPR) {
+        return new RocRecordBuilderExprImpl(node);
+      }
+      else if (type == RECORD_CONSTRUCTION_EXPR) {
+        return new RocRecordConstructionExprImpl(node);
       }
       else if (type == RECORD_EXPR) {
         return new RocRecordExprImpl(node);
@@ -536,6 +549,9 @@ public interface RocTypes {
       }
       else if (type == TUPLE_ACCESS_EXPR) {
         return new RocTupleAccessExprImpl(node);
+      }
+      else if (type == TUPLE_CONSTRUCTION_EXPR) {
+        return new RocTupleConstructionExprImpl(node);
       }
       else if (type == TUPLE_EXPR) {
         return new RocTupleExprImpl(node);

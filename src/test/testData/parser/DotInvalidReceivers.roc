@@ -1,0 +1,10 @@
+lower = f.(1)
+qualified_lower = Mod.f.(1)
+applied_tag = Tag(1).(2)
+spaced_args = Tag. (1)
+block = { field }.Build
+extended = { ..base, field: 1 }.Build
+constructed = box.{ field: 1 }.Build
+spaced_builder = { field: 1 } .Build
+spaced_segment = { field: 1 }.Mod .Build
+later = 2

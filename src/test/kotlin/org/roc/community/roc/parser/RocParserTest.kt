@@ -264,6 +264,42 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     @Test
     fun testExprChained() = doTest(true, true)
 
+    @Test
+    fun testDotForms() = doTest(true, true)
+
+    @Test
+    fun testDotInvalidReceivers() = doTest(true)
+
+    @Test
+    fun testDotAliasBlock() = doTest(true)
+
+    @Test
+    fun testDotRecovery() = doTest(true)
+
+    @Test
+    fun testDotRecoveryMissingField() = doTest(true)
+
+    @Test
+    fun testDotRecoveryNestedField() = doTest(true)
+
+    @Test
+    fun testDotRecoveryFieldBeforeType() = doTest(true)
+
+    @Test
+    fun testDotRecoveryArgBeforeType() = doTest(true)
+
+    @Test
+    fun testDotRecoveryExtensionBeforeValue() = doTest(true)
+
+    @Test
+    fun testDotRecoveryArgBeforeAnnotation() = doTest(true)
+
+    @Test
+    fun testDotRecoveryFieldBeforeAnnotation() = doTest(true)
+
+    @Test
+    fun testDotMultilineConstructions() = doTest(true, true)
+
     // -- operators: precedence, unary, postfix ? (M4d; hosted by valueDecl; see Roc.bnf) --
 
     @Test
