@@ -583,6 +583,30 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     @Test
     fun testExprArrowParen() = doTest(true, true)
 
+    @Test
+    fun testArrowTargets() = doTest(true, true)
+
+    @Test
+    fun testPipeTargets() = doTest(true, true)
+
+    @Test
+    fun testPipeSpacedOptionalAccess() = doTest(true, true)
+
+    @Test
+    fun testPipeSpacedRecordConstruction() = doTest(true, true)
+
+    @Test
+    fun testRecoverPipeTargetSuffixes() = doTest(true)
+
+    @Test
+    fun testMatchArrowGuards() = doTest(true, true)
+
+    @Test
+    fun testRecoverArrowPipeTargets() = doTest(true)
+
+    @Test
+    fun testRecoverMatchArrowSeparator() = doTest(true)
+
     // -- platform header (the one previously-deferred header; see Roc.bnf) --
 
     @Test

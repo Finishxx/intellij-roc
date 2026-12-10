@@ -235,6 +235,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitPipeExpr(@NotNull RocPipeExpr o) {
+    visitExpr(o);
+  }
+
   public void visitPlainString(@NotNull RocPlainString o) {
     visitPsiElement(o);
   }

@@ -17,6 +17,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var lookaheadSteps = 0
         var bodies = 0
         var tagArguments = 0
+        var pipeSuffixSteps = 0
         lateinit var scans: IntArray
     }
 
@@ -26,10 +27,12 @@ class RocParserUtil : GeneratedParserUtilBase() {
         val work = Work()
         val tokens = ArrayList<IElementType>()
         lateinit var next: IntArray
+        lateinit var previousSignificant: IntArray
         lateinit var closer: IntArray
         lateinit var decisions: Array<Boolean?>
         var specialEntry = -1
         var recordRecovery: RecordRecovery? = null
+        var inMatchGuard = false
 
         fun index(builder: PsiBuilder) {
             val start = builder.rawTokenIndex()
@@ -38,6 +41,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 tokens.add(builder.rawLookup(tokens.size - start) ?: break)
             }
             next = IntArray(tokens.size)
+            previousSignificant = IntArray(tokens.size) { -1 }
             closer = IntArray(tokens.size)
             decisions = arrayOfNulls(tokens.size)
             work.scans = IntArray(tokens.size)
@@ -50,6 +54,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 closer[i] = -1
                 if (token == TokenType.WHITE_SPACE || token == COMMENT) continue
                 if (previous >= 0) next[previous] = i
+                previousSignificant[i] = previous
                 previous = i
                 if (closingToken(token) != null) stack[depth++] = i
                 else if (isCloser(token)) {
@@ -284,6 +289,165 @@ class RocParserUtil : GeneratedParserUtilBase() {
             if (left.tokenType != RECORD_EXPR) return false
             val open = left.startIndex
             return s.afterGroup(open) == b.rawTokenIndex() && s.token(s.next[open]) != DOUBLE_DOT
+        }
+
+        @JvmStatic fun guardExpression(b: PsiBuilder, level: Int, expr: Parser): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            val previous = s.inMatchGuard
+            s.inMatchGuard = true
+            return try { expr.parse(b, level) } finally { s.inMatchGuard = previous }
+        }
+
+        @JvmStatic fun arrowAllowed(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            return !s.inMatchGuard && (b.tokenType == OP_ARROW || b.tokenType == OP_FAT_ARROW)
+        }
+
+        @JvmStatic fun missingArrowTarget(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.predicates++
+            b.error("Expected an arrow target")
+            return true
+        }
+
+        @JvmStatic fun wrongMatchSeparator(b: PsiBuilder, level: Int) =
+            rejectToken(b, OP_ARROW, "Match branches require =>")
+
+        @JvmStatic fun arrowFieldAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            return b.tokenType == LOWER_IDENT && s.lookaheadToken(s.next[b.rawTokenIndex()]) == NO_SPACE_DOT_LOWER_IDENT
+        }
+
+        @JvmStatic fun qualifiedTargetAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            val token = b.tokenType
+            if (token != LOWER_IDENT && token != UPPER_IDENT) return false
+            val segment = s.lookaheadToken(s.next[b.rawTokenIndex()])
+            return segment == NO_SPACE_DOT_UPPER_IDENT || (token == UPPER_IDENT && segment == NO_SPACE_DOT_LOWER_IDENT)
+        }
+
+        private fun State.pipeCalleeHasOptionalField(b: PsiBuilder): Boolean {
+            val callee = b.latestDoneMarker ?: return false
+            if (callee.tokenType != FIELD_ACCESS_EXPR) return callee.tokenType == OPTIONAL_FIELD_ACCESS_EXPR
+
+            // A field suffix adds only a token after its receiver. The receiver's
+            // closing production is immediately before the field's closing production.
+            val productions = b.productions
+            var i = productions.lastIndex
+            if (productions.getOrNull(i) !== callee) return false
+            var field = productions[i]
+            while (i > 0) {
+                if (work.pipeSuffixSteps++ % 128 == 0) ProgressManager.checkCanceled()
+                val receiver = productions[--i]
+                if (receiver.startIndex != field.startIndex || receiver.endIndex >= field.endIndex) return false
+                when (receiver.tokenType) {
+                    OPTIONAL_FIELD_ACCESS_EXPR -> return true
+                    FIELD_ACCESS_EXPR -> field = receiver
+                    else -> return false
+                }
+            }
+            return false
+        }
+
+        @JvmStatic fun pipeTarget(
+            b: PsiBuilder, level: Int, primary: Parser, args: Parser, record: Parser, tuple: Parser,
+        ): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            val start = b.tokenType
+            var grouped = round(start)
+            var needsMethod = when (start) {
+                INT, FLOAT, SINGLE_QUOTE, STRING_START, MULTILINE_STRING_START, LBRACK, LBRACE -> true
+                else -> false
+            }
+
+            var left = b.mark()
+            if (!primary.parse(b, level)) {
+                left.drop()
+                b.error("Expected a pipe target")
+                return true
+            }
+
+            // Keep one marker for the full receiver, including any grouping parentheses.
+            while (true) {
+                if (s.work.pipeSuffixSteps++ % 128 == 0) ProgressManager.checkCanceled()
+                var directCall = false
+                val suffix = when (b.tokenType) {
+                    NO_SPACE_LPAREN -> {
+                        if (s.pipeCalleeHasOptionalField(b)) {
+                            b.error("Optional field access cannot be called directly")
+                        }
+                        args.parse(b, level)
+                        directCall = true
+                        CALL_EXPR
+                    }
+                    NO_SPACE_DOT_LOWER_IDENT -> {
+                        b.advanceLexer()
+                        if (b.tokenType == NO_SPACE_LPAREN) {
+                            args.parse(b, level)
+                            needsMethod = false
+                            METHOD_CALL_EXPR
+                        } else FIELD_ACCESS_EXPR
+                    }
+                    NO_SPACE_DOT_INT -> {
+                        b.advanceLexer()
+                        TUPLE_ACCESS_EXPR
+                    }
+                    NO_SPACE_DOT_QUESTION_LOWER_IDENT -> {
+                        b.advanceLexer()
+                        OPTIONAL_FIELD_ACCESS_EXPR
+                    }
+                    NO_SPACE_OP_QUESTION -> {
+                        b.advanceLexer()
+                        QUESTION_SUFFIX_EXPR
+                    }
+                    DOT -> {
+                        val dot = b.rawTokenIndex()
+                        val next = s.lookaheadToken(s.next[dot])
+                        if (next == LBRACE) {
+                            b.advanceLexer()
+                            record.parse(b, level)
+                            RECORD_CONSTRUCTION_EXPR
+                        } else if (round(next)) {
+                            // The final token of a grouped target is before its closing parenthesis.
+                            val last = s.previousSignificant[dot]
+                            val end = if (grouped && last >= 0) s.previousSignificant[last] else last
+                            val isTag = when (b.latestDoneMarker?.tokenType) {
+                                TAG_EXPR -> true
+                                QUALIFIED_NAME_EXPR -> s.lookaheadToken(end).let {
+                                    it == NO_SPACE_DOT_UPPER_IDENT || it == DOT_UPPER_IDENT
+                                }
+                                else -> false
+                            }
+                            val valid = next == NO_SPACE_LPAREN && isTag
+                            if (!valid) rejectDotTuple(b, level)
+                            b.advanceLexer()
+                            tuple.parse(b, level)
+                            if (valid) TUPLE_CONSTRUCTION_EXPR else INVALID_DOT_TUPLE_EXPR
+                        } else break
+                    }
+                    NO_SPACE_DOT_UPPER_IDENT -> {
+                        if (!recordBuilderAhead(b, level)) break
+                        do {
+                            if (s.work.pipeSuffixSteps++ % 128 == 0) ProgressManager.checkCanceled()
+                            b.advanceLexer()
+                        } while (b.tokenType == NO_SPACE_DOT_UPPER_IDENT)
+                        RECORD_BUILDER_EXPR
+                    }
+                    else -> break
+                }
+                val nextLeft = left.precede()
+                left.done(suffix)
+                left = nextLeft
+                grouped = false
+                if (directCall && b.tokenType == NO_SPACE_OP_QUESTION) break
+            }
+            left.drop()
+            if (needsMethod) b.error("A literal or collection pipe target needs a method call")
+            return true
         }
 
         @JvmStatic fun tagArguments(b: PsiBuilder, level: Int): Boolean {
