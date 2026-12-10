@@ -167,6 +167,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitExpr(o);
   }
 
+  public void visitInvalidDotTupleExpr(@NotNull RocInvalidDotTupleExpr o) {
+    visitExpr(o);
+  }
+
   public void visitLambdaExpr(@NotNull RocLambdaExpr o) {
     visitExpr(o);
   }
@@ -276,6 +280,14 @@ public class RocVisitor extends PsiElementVisitor {
   }
 
   public void visitQuestionSuffixExpr(@NotNull RocQuestionSuffixExpr o) {
+    visitExpr(o);
+  }
+
+  public void visitRecordBuilderExpr(@NotNull RocRecordBuilderExpr o) {
+    visitExpr(o);
+  }
+
+  public void visitRecordConstructionExpr(@NotNull RocRecordConstructionExpr o) {
     visitExpr(o);
   }
 
@@ -408,6 +420,10 @@ public class RocVisitor extends PsiElementVisitor {
   }
 
   public void visitTupleAccessExpr(@NotNull RocTupleAccessExpr o) {
+    visitExpr(o);
+  }
+
+  public void visitTupleConstructionExpr(@NotNull RocTupleConstructionExpr o) {
     visitExpr(o);
   }
 

@@ -320,9 +320,11 @@ private fileImportByteRecover ::= !fileImportByteEnd
 valueAnnotation ::= KW_VAR? (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON typeAnno whereClause? { pin=3 }
 
 // `Name(a) : T` (alias) | `Name(a) := T` (nominal) | `Name(a) :: T` (opaque).
-// pin=2 = after the colon-family group (elem 1 typeHeader, 2 the `(: | := | ::)`). `Upper :`/`:=`/`::`
-// is uniquely a typeDecl; typeHeaderArgs self-recovers, so this only rescues a missing typeAnno.
-typeDecl       ::= typeHeader typeDeclOperator typeAnno whereClause? associatedBlock? { pin=2 }
+// The operator selects the tail and commits the declaration before parsing the type.
+typeDecl ::= typeHeader (aliasTypeTail | nominalTypeTail)
+private aliasTypeTail ::= OP_COLON typeAnno whereClause? rejectedAssociatedBlock? { pin=1 }
+private nominalTypeTail ::= (OP_COLON_EQUAL | OP_DOUBLE_COLON) typeAnno whereClause? associatedBlock? { pin=1 }
+private rejectedAssociatedBlock ::= <<rejectAliasBlock>> associatedBlock { pin=1 }
 private typeDeclOperator ::= OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
 private rootTypeDecl ::= <<rootTypeAhead>> typeDecl { pin=1 }
 private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
@@ -330,8 +332,7 @@ private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 // Associated items `.{ … }` on a nominal/opaque decl (Parser.zig 2047). `.{` is DOT + LBRACE (no
 // combined token; the `.` is plain DOT because `{` isn't an ident char). Items are private so each
 // VALUE_ANNOTATION/VALUE_DECL/TYPE_DECL attaches directly under ASSOCIATED_BLOCK (like blockStmt).
-// Deferred semantic checks: an alias may not carry a block, and the last item may not be a bare expr
-// (hence no `expr` arm).
+// Associated blocks contain declarations, not bare expressions.
 associatedBlock ::= DOT LBRACE associatedItemElem* RBRACE { pin=2 }
 private associatedItemElem ::= !RBRACE associatedItem { pin=1 recoverWhile=associatedItemRecover }
 private associatedItem ::= valueAnnotation | typeDecl | valueDecl
@@ -515,13 +516,14 @@ expr ::= rangeExpr
        | optionalFieldAccessExpr
        | fieldAccessExpr
        | tupleAccessExpr
+       | recordConstructionExpr | tupleConstructionExpr | recordBuilderExpr | invalidDotTupleExpr
        | arrowCallExpr        // postfix `->` arrow-call (M5)
        | questionSuffixExpr   // postfix `?` (NO_SPACE_OP_QUESTION)
        | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr
        | qualifiedNameExpr | tagExpr | identExpr
        | ellipsisExpr         // `...`
        | ifExpr | matchExpr | forExpr | lambdaExpr | dbgExpr | returnExpr | crashExpr | breakExpr
-       | listExpr | tupleExpr | recordExpr | blockExpr
+       | listExpr | tupleExpr | plainRecordExpr | blockExpr
 
 // -- binary-operator ladder (M4d) ---------------------------
 // All binary operators share ONE BINARY_EXPR node (the reference's single bin_op); the operator token
@@ -568,6 +570,18 @@ private rejectedOptionalCall ::= &NO_SPACE_LPAREN optionalCallAllowed callArgs {
 private optionalCallAllowed ::= !NO_SPACE_LPAREN { name="optional field access cannot be called directly" }
 fieldAccessExpr ::= expr (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT)
 tupleAccessExpr ::= expr (NO_SPACE_DOT_INT | DOT_INT)
+recordConstructionExpr ::= expr recordConstructionTail
+private recordConstructionTail ::= <<dotRecordAhead>> DOT recordBacking
+tupleConstructionExpr ::= expr tupleConstructionTail
+private tupleConstructionTail ::= <<tupleConstructionAhead>> DOT constructionArgs
+recordBuilderExpr ::= expr <<recordBuilderAhead>> NO_SPACE_DOT_UPPER_IDENT+
+// Consume an invalid .( tail as one suffix so its opener cannot start a new statement.
+invalidDotTupleExpr ::= expr invalidDotTupleTail
+private invalidDotTupleTail ::= <<rejectDotTuple>> DOT constructionArgs
+private constructionArgs ::= (NO_SPACE_LPAREN | LPAREN) constructionArg* RPAREN { pin=1 }
+private constructionArg ::= !constructionArgEnd expr (COMMA | &RPAREN) { pin=1 recoverWhile=constructionArgRecover }
+private constructionArgEnd ::= RPAREN | RBRACE | RBRACK | <<dotDeclAhead>>
+private constructionArgRecover ::= !(constructionArgEnd | exprFirst)
 // Postfix `?` (try-propagation) — the NO-space token; suffix tier, left-recursive like the
 // access suffixes above. Distinct from the spaced binary `?`/`??` (OP_QUESTION/OP_DOUBLE_QUESTION).
 questionSuffixExpr ::= expr NO_SPACE_OP_QUESTION
@@ -662,15 +676,19 @@ private listExprElem ::= !RBRACK expr (COMMA | &RBRACK) { pin=1 recoverWhile=exp
 tupleExpr ::= (NO_SPACE_LPAREN | LPAREN) tupleExprElem* RPAREN { pin=1 }
 private tupleExprElem ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
 
-// Both bodies commit at the opener after the brace decision.
-recordExpr ::= <<recordBody>> LBRACE recordExtensionElem? recordExprElem* RBRACE { pin=2 }
+// Both bodies commit at the opener. Only an unclosed construction and its unclosed
+// record values leave a declaration head unconsumed.
+fake recordExpr ::= recordFields
+plainRecordExpr ::= <<recordBody>> <<plainRecord recordFields>> { elementType=recordExpr }
+recordBacking ::= <<explicitRecordBody>> <<constructionRecord recordFields>> { elementType=recordExpr }
+private recordFields ::= LBRACE recordExtensionElem? recordExprElem* RBRACE { pin=1 }
 private recordExtensionElem ::= recordExprExt recordComma
 // A missing comma before another field keeps both fields in the record.
-private recordExprElem ::= recordExprField (COMMA | !LOWER_IDENT | <<missingRecordComma>>)
+private recordExprElem ::= !<<recordDeclEnd>> recordExprField (COMMA | &<<recordDeclEnd>> | !LOWER_IDENT | <<missingRecordComma>>)
 private recordComma ::= COMMA | <<missingRecordComma>>
-recordExprExt   ::= DOUBLE_DOT expr { pin=1 }
+recordExprExt   ::= DOUBLE_DOT (<<missingRecordExtensionValue>> | expr) { pin=1 }
 recordExprField ::= LOWER_IDENT recordFieldValue?
-private recordFieldValue ::= (OP_COLON | <<wrongFieldSeparator>>) <<braceEntry expr>> { pin=1 }
+private recordFieldValue ::= (OP_COLON | <<wrongFieldSeparator>>) <<recordValue expr>> { pin=1 }
 
 blockExpr ::= <<blockBody>> LBRACE blockStmtElem+ RBRACE { pin=2 }
 private blockStmtElem ::= !RBRACE blockStmt { pin=1 recoverWhile=blockStmtRecover }

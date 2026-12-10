@@ -26,20 +26,32 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     private fun ASTNode.count(type: IElementType): Int =
         (if (elementType == type) 1 else 0) + getChildren(null).sumOf { it.count(type) }
 
-    private fun measured(source: String, bodies: Int, scans: Int, clean: Boolean = true): ASTNode {
+    private fun measured(
+        source: String, bodies: Int, scans: Int, clean: Boolean = true, minLookaheadSteps: Int = 0,
+    ): ASTNode {
         val lexer = RocLexerAdapter().apply { start(source) }
         var tokens = 0
+        var comments = 0
         while (lexer.tokenType != null) {
+            if (lexer.tokenType == COMMENT) comments++
             tokens++
             lexer.advance()
         }
         lateinit var work: RocParserUtil.Work
-        val tree = parse(source) { work = RocParserUtil.work(it)!! }
+        var commentSkips = 0
+        val builder = builder(source)
+        builder.setWhitespaceSkippedCallback { type, _, _ -> if (type == COMMENT) commentSkips++ }
+        val tree = RocParserEntry { work = RocParserUtil.work(it)!! }.parse(RocParserDefinition.FILE, builder)
+        val counts = "tokens=$tokens, lookahead=${work.lookaheadSteps}, comment skips=$commentSkips"
         assertEquals(source, tokens + 1, work.indexReads)
         assertTrue(source, work.scanSteps <= tokens)
+        assertTrue(counts, work.lookaheadSteps in minLookaheadSteps..(2 * tokens))
+        // Statement parsing can revisit comments. Brace depth must not add visits.
+        assertTrue(counts, commentSkips <= 4 * comments)
         assertTrue(source, work.predicates in bodies..(4 * tokens))
         assertEquals(source, bodies, work.bodies)
         assertEquals(source, scans, work.scans.sum())
+        assertTrue(source, work.tagArguments in 0..tokens)
         assertTrue(source, work.scans.all { it <= 1 })
         assertEquals(source, clean, tree.count(TokenType.ERROR_ELEMENT) == 0)
         return tree
@@ -59,6 +71,41 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
             val equals = "{ f = ".repeat(depth) + "0" + ", z = 1 }".repeat(depth)
             assertEquals(depth, measured("x = $equals", depth, depth, clean = false).count(RECORD_EXPR))
             measured("x = { f: [ $colon", depth + 2, depth + 1, clean = false)
+        }
+    }
+
+    fun testDotSuffixWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val constructions = "value.{ k: ".repeat(depth) + "0" + " }".repeat(depth)
+            assertEquals(depth, measured("x = $constructions", depth, 0).count(RECORD_CONSTRUCTION_EXPR))
+
+            val builders = "{ k: ".repeat(depth) + "0" + " }.Mod.Builder".repeat(depth)
+            assertEquals(depth, measured("x = $builders", depth, depth).count(RECORD_BUILDER_EXPR))
+
+            val tuples = "Mod.Tag .(".repeat(depth) + "{ k: 1 }" + ")".repeat(depth)
+            assertEquals(depth, measured("x = $tuples", 1, 1).count(TUPLE_CONSTRUCTION_EXPR))
+        }
+    }
+
+    fun testOpenConstructionDeclarationWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            for (comments in listOf(4, 32, 256)) {
+                val source = "x = " + "v.{ k: ".repeat(depth) + "0\nlater\n" + "# c\n".repeat(comments) + "= 2"
+                val tree = measured(source, depth, 0, clean = false)
+                assertEquals(depth, tree.count(RECORD_CONSTRUCTION_EXPR))
+                assertEquals(2, tree.getChildren(null).count { it.elementType == VALUE_DECL })
+            }
+        }
+    }
+
+    fun testTupleConstructionTriviaWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            for (comments in listOf(4, 16, 64)) {
+                val prefix = "Mod.Tag\n" + "# c\n".repeat(comments) + ".("
+                val source = "x = " + prefix.repeat(depth) + "{ k: 1 }" + ")".repeat(depth)
+                val tree = measured(source, 1, 1, minLookaheadSteps = depth * comments)
+                assertEquals(depth, tree.count(TUPLE_CONSTRUCTION_EXPR))
+            }
         }
     }
 
