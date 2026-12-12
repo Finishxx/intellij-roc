@@ -28,7 +28,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
 
     private fun measured(
         source: String, bodies: Int, scans: Int, clean: Boolean = true, minLookaheadSteps: Int = 0,
-        minPipeSuffixSteps: Int = 0, checkWork: (RocParserUtil.Work) -> Unit = {},
+        minPipeSuffixSteps: Int = 0, maxCommentPasses: Int = 4, checkWork: (RocParserUtil.Work) -> Unit = {},
     ): ASTNode {
         val lexer = RocLexerAdapter().apply { start(source) }
         var tokens = 0
@@ -42,14 +42,18 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         var commentSkips = 0
         val builder = builder(source)
         builder.setWhitespaceSkippedCallback { type, _, _ -> if (type == COMMENT) commentSkips++ }
-        val tree = RocParserEntry { work = RocParserUtil.work(it)!! }.parse(RocParserDefinition.FILE, builder)
+        lateinit var tree: ASTNode
+        RocParserUtil.withState(builder, null) {
+            work = RocParserUtil.work(builder)!!
+            tree = RocParser().parse(RocParserDefinition.FILE, builder)
+        }
         val counts = "tokens=$tokens, lookahead=${work.lookaheadSteps}, comment skips=$commentSkips"
         assertEquals(source, tokens + 1, work.indexReads)
         assertEquals("Brace body entries in $source", bodies, work.bodies)
         assertTrue(source, work.scanSteps <= tokens)
         assertTrue(counts, work.lookaheadSteps in minLookaheadSteps..(2 * tokens))
         // Statement parsing can revisit comments. Brace depth must not add visits.
-        assertTrue(counts, commentSkips <= 4 * comments)
+        assertTrue(counts, commentSkips <= maxCommentPasses * comments)
         assertTrue(source, work.predicates in bodies..(4 * tokens))
         assertEquals(source, scans, work.scans.sum())
         assertTrue(source, work.tagArguments in 0..tokens)
@@ -92,6 +96,138 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
             val tree = measured("x = $guards => f()", 1, 1)
             assertEquals(depth, tree.count(MATCH_BRANCH))
             assertEquals(1, tree.count(ARROW_CALL_EXPR))
+        }
+    }
+
+    fun testNestedMatchSubjectWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val subject = (1..depth).fold("0") { inner, _ -> "match f({ k: $inner }).g() { _ => 0 }" }
+            val tree = measured("x = $subject", depth, depth) {
+                assertEquals(0, it.matchSubjectSkipSteps)
+            }
+            assertEquals(depth, tree.count(RECORD_EXPR))
+            assertEquals(depth, tree.count(CALL_EXPR))
+            assertEquals(depth, tree.count(METHOD_CALL_EXPR))
+            assertEquals(depth, tree.count(MATCH_BRANCH))
+            assertEquals(depth, tree.count(MATCH_EXPR))
+        }
+    }
+
+    fun testMalformedMatchSubjectWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val subject = (1..depth).fold("0") { inner, _ ->
+                "match N({ k: $inner }).g() + @bad stray { _ => 0 }"
+            }
+            val tree = measured("x = $subject\nlater = 9", depth, depth, clean = false) {
+                assertEquals(2 * depth, it.matchSubjectSkipSteps)
+                assertTrue("Depth $depth: ${it.lookaheadSteps} lookahead steps", it.lookaheadSteps <= 16 * depth)
+            }
+            assertEquals(depth, tree.count(MATCH_BRANCH))
+            assertEquals(depth, tree.count(MATCH_EXPR))
+            assertEquals(2, tree.count(VALUE_DECL))
+        }
+    }
+
+    fun testMatchDeclarationTriviaWork() {
+        val declarations: List<Pair<(String) -> String, IElementType>> = listOf(
+            { gap: String -> "x = match\nlater${gap}= 2\nafter = 3" } to VALUE_DECL,
+            { gap: String -> "x = match\nlater${gap}: U64\nafter = 3" } to VALUE_ANNOTATION,
+            { gap: String -> "x = match\nFoo${gap}:= [A]\nafter = 3" } to TYPE_DECL,
+            { gap: String -> "x = match\nN(a)${gap}= rhs\nafter = 3" } to TAG_PATTERN,
+            { gap: String -> "x = match a\n{ k }${gap}= rec\nafter = 3" } to RECORD_PATTERN,
+        )
+        for ((source, type) in declarations) {
+            val steps = listOf(4, 32, 256).map { width ->
+                var lookahead = 0
+                // Recovering into a declaration can revisit its trivia during statement dispatch.
+                val gap = "\n" + "# gap\n".repeat(width)
+                val tree = measured(source(gap), 0, 0, clean = false, maxCommentPasses = 6) {
+                    assertEquals(0, it.matchSubjectSkipSteps)
+                    lookahead = it.lookaheadSteps
+                }
+                assertEquals(if (type == VALUE_DECL) 3 else 1, tree.count(type))
+                assertEquals(1, tree.count(TokenType.ERROR_ELEMENT))
+                lookahead
+            }
+            assertEquals("$type lookahead at 4, 32 and 256 comments: $steps", 1, steps.distinct().size)
+        }
+    }
+
+    fun testMatchBranchTriviaWork() {
+        val steps = listOf(4, 32, 256).map { width ->
+            var lookahead = 0
+            val gap = "\n" + "# gap\n".repeat(width)
+            val source = "x = match a { A => match b\n_ ${gap}=> 2 }\nlater = 9"
+            val tree = measured(source, 0, 0, clean = false) {
+                assertEquals(0, it.matchSubjectSkipSteps)
+                lookahead = it.lookaheadSteps
+            }
+            assertEquals(2, tree.count(MATCH_BRANCH))
+            assertEquals(2, tree.count(VALUE_DECL))
+            assertEquals(1, tree.count(TokenType.ERROR_ELEMENT))
+            lookahead
+        }
+        assertEquals("Branch lookahead at 4, 32 and 256 comments: $steps", 1, steps.distinct().size)
+    }
+
+    fun testFailedIfConditionDoesNotStartBody() {
+        val source = "x = \"\${if ,}\"\ny = if ok 1 else 0"
+        val tree = measured(source, 0, 0, clean = false) {
+            assertEquals(2, it.ifConditions)
+            assertEquals(1, it.ifBodies)
+        }
+        assertEquals(2, tree.count(IF_EXPR))
+        assertEquals(2, tree.count(VALUE_DECL))
+    }
+
+    fun testDiscardedStringEntryCounts() {
+        val file = RocParserDefinition.FILE
+        val builder = builder("x = \"leaf\"")
+        RocParserUtil.withState(builder, null) {
+            val parser = RocParser()
+            val trial = builder.mark()
+            parser.parseLight(file, builder)
+            trial.rollbackTo()
+            val tree = parser.parse(file, builder)
+            assertEquals(0, tree.count(TokenType.ERROR_ELEMENT))
+            assertEquals(1, tree.count(STRING))
+            assertEquals(2, RocParserUtil.work(builder)!!.stringEntries)
+        }
+    }
+
+    private fun checkStringWork(
+        source: String, depth: Int, reachesGuard: Boolean = false, clean: Boolean = false,
+    ) {
+        lateinit var work: RocParserUtil.Work
+        val builder = builder(source)
+        lateinit var tree: ASTNode
+        RocParserUtil.withState(builder, null) {
+            work = RocParserUtil.work(builder)!!
+            tree = RocParser().parse(RocParserDefinition.FILE, builder)
+        }
+        assertEquals("Depth $depth", clean, tree.count(TokenType.ERROR_ELEMENT) == 0)
+        assertEquals("Every entered string stays in the tree", tree.count(STRING), work.stringEntries)
+        if (reachesGuard) {
+            assertTrue("The recursion guard must leave some strings unparsed", work.stringEntries in 1 until depth)
+        } else {
+            assertEquals("One entry per string", depth, work.stringEntries)
+        }
+        assertTrue(work.interpolationSkipSteps <= work.indexReads)
+    }
+
+    fun testBalancedInterpolationWork() {
+        for (depth in listOf(8, 32, 64, 96, 128, 192)) {
+            val nested = (1 until depth).fold("\"leaf\"") { inner, _ -> "\"\${if $inner 1 else 0}\"" }
+            val malformed = (1 until depth).fold("\"\${read(1) noise}\"") { inner, _ -> "\"\${if $inner}\"" }
+            val reachesGuard = depth >= 128
+            checkStringWork("x = $nested", depth, reachesGuard, clean = !reachesGuard)
+            checkStringWork("x = $malformed\nlater = 2", depth, reachesGuard)
+        }
+    }
+
+    fun testUnclosedInterpolationWork() {
+        for (depth in listOf(8, 24, 48, 80)) {
+            checkStringWork("x = if " + "\"\${if ".repeat(depth) + "if 1", depth)
         }
     }
 

@@ -7,10 +7,10 @@ import com.intellij.psi.PsiElement;
 
 public interface RocStringInterpolation extends PsiElement {
 
-  @NotNull
+  @Nullable
   RocExpr getExpr();
 
-  @NotNull
+  @Nullable
   PsiElement getCloseStringInterpolation();
 
   @NotNull

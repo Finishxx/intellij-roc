@@ -222,8 +222,8 @@ private blockStmtFirst ::= KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirs
 // Only blocks stop on `}`. A stray `}` at root is junk to skip.
 private rootStmtRecover        ::= !rootStmtFirst
 private blockStmtRecover       ::= !(RBRACE | blockStmtFirst)
-// associatedItem = valueAnnotation | typeDecl | valueDecl (no expr arm) → a tighter sync set.
-private associatedItemRecover  ::= !(RBRACE | KW_VAR | patternFirst)
+// Associated blocks have no general expression arm. Keep var as a stop for annotations.
+private associatedItemRecover  ::= !(RBRACE | KW_VAR | KW_EXPECT | patternFirst)
 
 
 // == headers ================================================
@@ -268,24 +268,26 @@ private noStringInterpolation ::= STRING_PART { name="a plain string (interpolat
 private plainStringRecover ::= !(STRING_PART | STRING_END | KW_AS | OP_COLON | RBRACE | headerListEnd)
 
 string ::= stringText literalTypeSuffix?
-private stringText ::= STRING_START stringElement* STRING_END
-patternString ::= STRING_START patternStringElement* STRING_END { elementType=string }
+private stringText ::= STRING_START <<countStringEntry>> stringElement* STRING_END { pin=1 }
+patternString ::= STRING_START <<countStringEntry>> patternStringElement* STRING_END { pin=1 elementType=string }
 private patternStringElement ::= STRING_PART | patternInterpolation
-patternInterpolation ::= <<recoverInterpolation patternInterpolationBody>> CLOSE_STRING_INTERPOLATION {
+patternInterpolation ::= <<recoverInterpolation interpolationBody>> CLOSE_STRING_INTERPOLATION {
   pin=1 elementType=stringInterpolation
 }
-private patternInterpolationBody ::= OPEN_STRING_INTERPOLATION expr { pin=1 }
-private stringElement ::= STRING_PART | stringInterpolation
-// `${ expr }` — inner expr stops at CLOSE_STRING_INTERPOLATION (a distinct token, not RBRACE).
-// In a pattern-position string, interpolation is a later-phase reject, not a grammar concern.
-stringInterpolation ::= OPEN_STRING_INTERPOLATION expr CLOSE_STRING_INTERPOLATION
+private stringElement ::= STRING_PART | recoveredStringInterpolation
+fake stringInterpolation ::= OPEN_STRING_INTERPOLATION expr? CLOSE_STRING_INTERPOLATION?
+// Commit to the interpolation even when its expression or closing brace is missing.
+recoveredStringInterpolation ::= <<recoverInterpolation interpolationBody>> CLOSE_STRING_INTERPOLATION {
+  pin=1 elementType=stringInterpolation
+}
+private interpolationBody ::= OPEN_STRING_INTERPOLATION expr { pin=1 }
 
 // Line-oriented multiline string (Parser.zig parseMultiLineStringExpr 3437). One MULTILINE_STRING_START
 // per line — from `"""` or the Zig-style `\\` prefix — with no close token; the EOL between lines is
 // whitespace trivia, so consecutive line-starts stitch into one node here. Named *Expr to join the
 // expression engine; expr-only (multiline-in-pattern is a later-phase reject, like interpolation).
-multilineStringExpr ::= MULTILINE_STRING_START multilineStringPart* multilineLiteralTypeSuffix?
-private multilineStringPart ::= STRING_PART | stringInterpolation | MULTILINE_STRING_START
+multilineStringExpr ::= MULTILINE_STRING_START <<countStringEntry>> multilineStringPart* multilineLiteralTypeSuffix? { pin=1 }
+private multilineStringPart ::= STRING_PART | recoveredStringInterpolation | MULTILINE_STRING_START
 
 // == imports ================================================
 importStatement ::= KW_IMPORT (fileImport | moduleImport) { pin=1 }
@@ -335,7 +337,7 @@ private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 // Associated blocks contain declarations, not bare expressions.
 associatedBlock ::= DOT LBRACE associatedItemElem* RBRACE { pin=2 }
 private associatedItemElem ::= !RBRACE associatedItem { pin=1 recoverWhile=associatedItemRecover }
-private associatedItem ::= valueAnnotation | typeDecl | valueDecl
+private associatedItem ::= expectStmt | valueAnnotation | typeDecl | valueDecl
 
 typeHeader     ::= UPPER_IDENT typeHeaderArgs?
 typeHeaderArgs ::= (NO_SPACE_LPAREN | LPAREN) typeHeaderArg* RPAREN { pin=1 }
@@ -634,24 +636,20 @@ ellipsisExpr ::= TRIPLE_DOT
 
 // No `then` keyword in Roc — the branches are juxtaposed. Missing `else` is the reference's
 // statement-form `if_without_else` (Parser.zig 3034); we accept it as an IF_EXPR with no else.
-// pin=1 after KW_IF (a unique expr lead): half-typed `if` / `if cond` keeps a partial IF_EXPR with
-// the error nested, instead of rolling back. Failure-only, so the precedence climb is unaffected.
-ifExpr ::= KW_IF expr expr (KW_ELSE expr)? { pin=1 }
+// Commit to IF_EXPR at the keyword. Start the body only after the condition parses.
+ifExpr ::= KW_IF ifOperands { pin=1 }
+private ifOperands ::= <<countIfCondition>> expr <<countIfBody>> expr (KW_ELSE expr)? { pin=2 }
 
-// `match subject { pattern (if guard)? => body, … }`. The braces belong to matchExpr (consumed
-// positionally, Parser.zig 3060) — NOT a standalone `{` primary, so no record/block ambiguity.
-// Branches allow optional commas and pattern alternatives. The separator is `=>`.
-// The guard stops before either arrow. The branch recovers from `->` at the separator.
-//
-// Recovery is the separator-LESS variant of the list template (branches may be newline- not
-// comma-separated, so the per-element separator is `COMMA?` not `(COMMA | &CLOSE)`):
-//   - matchExpr pins the `{` (pin=3) so an unclosed `match x {` keeps the node + "} expected".
-//   - matchBranchElem (private, inlines → commas stay direct children of MATCH_EXPR) is the
-//     recover loop: a garbage branch start (no valid pattern) is skipped to the next pattern.
-//   - matchBranch pins after the pattern, so `Red =>` with a missing/broken body keeps a partial
-//     MATCH_BRANCH with the error boxed inside, instead of rolling the whole branch back.
-// `+` keeps ≥1 branch (empty `match x {}` was invalid before and stays so).
-matchExpr   ::= KW_MATCH expr LBRACE matchBranchElem+ RBRACE { pin=3 }
+// Parse the full subject before consuming the branch brace (Parser.zig 4012–4017, 4706–4721).
+// The subject can own brace operands. Keep the match even if there is no branch opener.
+matchExpr ::= KW_MATCH fullMatchSubject <<skipMatchSubjectJunk matchSubjectEnd>> matchBranches { pin=1 }
+private fullMatchSubject ::= !<<matchDeclarationAhead>> expr
+private matchSubjectEnd ::= &(LBRACE | <<matchDeclarationAhead>> | matchSubjectBranchStart
+                           | statementKeyword | RBRACE | RBRACK | RPAREN | CLOSE_STRING_INTERPOLATION | STRING_END
+                           | KW_ELSE | COMMA | OP_ARROW | OP_FAT_ARROW)
+private matchSubjectBranchStart ::= &patternFirst <<matchBranchAhead>>
+// A matched brace followed by '=' belongs to declaration dispatch, not to the match.
+private matchBranches ::= &LBRACE !<<matchDeclarationAhead>> LBRACE matchBranchElem+ RBRACE { pin=3 }
 private matchBranchElem ::= !RBRACE matchBranch COMMA? { pin=1 recoverWhile=matchBranchRecover }
 matchBranch ::= pattern matchGuard? matchSeparator expr { pin=1 }
 private matchGuard ::= KW_IF <<guardExpression expr>> { pin=1 }

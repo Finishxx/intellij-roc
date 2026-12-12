@@ -40,9 +40,9 @@ public class RocStringImpl extends RocExprImpl implements RocString {
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getStringEnd() {
-    return findNotNullChildByType(STRING_END);
+    return findChildByType(STRING_END);
   }
 
   @Override

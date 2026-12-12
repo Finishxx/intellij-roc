@@ -13,7 +13,7 @@ public interface RocString extends RocExpr {
   @NotNull
   List<RocStringInterpolation> getStringInterpolationList();
 
-  @NotNull
+  @Nullable
   PsiElement getStringEnd();
 
   @NotNull
