@@ -28,15 +28,15 @@ public class RocStringInterpolationImpl extends ASTWrapperPsiElement implements 
   }
 
   @Override
-  @NotNull
+  @Nullable
   public RocExpr getExpr() {
-    return findNotNullChildByClass(RocExpr.class);
+    return findChildByClass(RocExpr.class);
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getCloseStringInterpolation() {
-    return findNotNullChildByType(CLOSE_STRING_INTERPOLATION);
+    return findChildByType(CLOSE_STRING_INTERPOLATION);
   }
 
   @Override

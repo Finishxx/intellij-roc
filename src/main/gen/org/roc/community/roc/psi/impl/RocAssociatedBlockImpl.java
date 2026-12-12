@@ -29,6 +29,12 @@ public class RocAssociatedBlockImpl extends ASTWrapperPsiElement implements RocA
 
   @Override
   @NotNull
+  public List<RocExpectStmt> getExpectStmtList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocExpectStmt.class);
+  }
+
+  @Override
+  @NotNull
   public List<RocTypeDecl> getTypeDeclList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTypeDecl.class);
   }

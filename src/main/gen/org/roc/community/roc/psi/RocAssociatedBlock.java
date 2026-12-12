@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocAssociatedBlock extends PsiElement {
 
   @NotNull
+  List<RocExpectStmt> getExpectStmtList();
+
+  @NotNull
   List<RocTypeDecl> getTypeDeclList();
 
   @NotNull

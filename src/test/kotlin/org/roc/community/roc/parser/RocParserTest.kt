@@ -371,6 +371,39 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testExprMatch() = doTest(true, true)
 
     @Test
+    fun testExprMatchCompound() = doTest(true, true)
+
+    @Test
+    fun testExprMatchBraceOperand() = doTest(true, true)
+
+    @Test
+    fun testRecoverMatchMissingBranches() = doTest(true)
+
+    @Test
+    fun testRecoverMatchSubject() = doTest(true)
+
+    @Test
+    fun testRecoverMatchNextBranch() = doTest(true)
+
+    @Test
+    fun testRecoverMatchNextDeclaration() = doTest(true)
+
+    @Test
+    fun testRecoverMatchJunkBeforeBranches() = doTest(true)
+
+    @Test
+    fun testExprMatchGroupedSubjects() = doTest(true, true)
+
+    @Test
+    fun testAssociatedExpect() = doTest(true, true)
+
+    @Test
+    fun testRecoverAssociatedExpect() = doTest(true)
+
+    @Test
+    fun testRecoverStringInterpolation() = doTest(true)
+
+    @Test
     fun testExprMatchGuard() = doTest(true, true)
 
     @Test
