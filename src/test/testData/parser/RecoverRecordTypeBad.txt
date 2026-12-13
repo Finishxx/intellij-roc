@@ -16,7 +16,7 @@ FILE
           PsiElement(UPPER_IDENT)('U8')
       PsiElement(,)(',')
       PsiWhiteSpace(' ')
-      PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected, got '%'
+      PsiErrorElement:'%' unexpected
         PsiElement(%)('%')
       PsiElement(,)(',')
       PsiWhiteSpace(' ')

@@ -132,6 +132,7 @@ public interface RocTypes {
   IElementType VAR_DECL = new RocElementType("VAR_DECL");
   IElementType VAR_PATTERN = new RocElementType("VAR_PATTERN");
   IElementType WHERE_ALIAS = new RocElementType("WHERE_ALIAS");
+  IElementType WHERE_ALIAS_DECL = new RocElementType("WHERE_ALIAS_DECL");
   IElementType WHERE_CLAUSE = new RocElementType("WHERE_CLAUSE");
   IElementType WHERE_METHOD = new RocElementType("WHERE_METHOD");
   IElementType WHILE_STMT = new RocElementType("WHILE_STMT");
@@ -613,6 +614,9 @@ public interface RocTypes {
       }
       else if (type == WHERE_ALIAS) {
         return new RocWhereAliasImpl(node);
+      }
+      else if (type == WHERE_ALIAS_DECL) {
+        return new RocWhereAliasDeclImpl(node);
       }
       else if (type == WHERE_CLAUSE) {
         return new RocWhereClauseImpl(node);

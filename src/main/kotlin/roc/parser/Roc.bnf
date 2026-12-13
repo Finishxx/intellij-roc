@@ -143,7 +143,7 @@
 
 root ::= header? rootStmt*
 private rootStmt ::= !<<eof>> (rootStatement | <<wrongRootHead>>) { pin=1 recoverWhile=rootStmtRecover }
-private rootStatement ::= importStatement | keywordStmt | valueAnnotation | rootTypeDecl | rootVarDecl | rootValueDecl
+private rootStatement ::= importStatement | keywordStmt | valueAnnotation | whereAliasDecl | rootTypeDecl | rootVarDecl | rootValueDecl
 
 // Tokens from the lexer, never reached from root, Grammar-kit would not emit their types otherwise
 private lexerOnlyTokens ::= COMMENT | OPAQUE_NAME | OP_BACKSLASH
@@ -187,18 +187,20 @@ private patternParenRecover   ::= !(RPAREN | patternElementFirst)
 private matchBranchRecover    ::= !(RBRACE | patternElementFirst)
 private lambdaParamRecover    ::= !(OP_BAR | patternElementFirst)
 private typeAnnoParenRecover  ::= !(RPAREN | typeAnnoFirst)
+private typeArgumentRecover   ::= !(typeArgumentEnd | COMMA | typeAnnoFirst)
 private typeParamParenRecover ::= !(RPAREN | typeParamFirst)
 private recordPatternRecover  ::= !(RBRACE | DOUBLE_DOT | LOWER_IDENT)
-private whereClauseRecover    ::= !(RBRACK | LOWER_IDENT)
+private whereClauseRecover    ::= !(whereClauseEnd | COMMA | LOWER_IDENT)
 // recordType/tagUnionType keep `..ext` structurally last so DOUBLE_DOT is a STOP,
 // not skipped — the field loop hands the ext to a trailing rule.
 private recordTypeFieldRecover ::= !(RBRACE | DOUBLE_DOT | LOWER_IDENT)
-private tagUnionMemberRecover  ::= !(RBRACK | DOUBLE_DOT | UPPER_IDENT)
+private tagUnionMemberFirst    ::= UPPER_IDENT | LOWER_IDENT | NO_SPACE_LPAREN | LPAREN
+private tagUnionMemberRecover  ::= !(RBRACK | DOUBLE_DOT | tagUnionMemberFirst)
 // Stop at the next entry, the closer, or a token that leads out of the list.
 private headerListEnd          ::= KW_REQUIRES | KW_EXPOSES | KW_PACKAGES | KW_PROVIDES | KW_HOSTED | KW_TARGETS
-                                 | statementKeyword | simpleDeclStart | upperValueDeclStart
+                                 | statementKeyword | simpleDeclStart | upperValueDeclStart | whereAliasStart
 // Annotation starts are not boundaries in brace lists, which have colon-separated entries.
-private headerDeclarationStart ::= statementKeyword | annotationStart | typeHeaderStart | upperValueDeclStart
+private headerDeclarationStart ::= statementKeyword | annotationStart | typeHeaderStart | upperValueDeclStart | whereAliasStart
 private exposedListEnd         ::= RBRACK | LBRACE | headerListEnd | headerDeclarationStart
 private headerBraceEnd         ::= RBRACE | headerListEnd
 private braceLowerIdentRecover ::= !(headerBraceEnd | LOWER_IDENT)
@@ -217,7 +219,8 @@ private simpleDeclStart ::= (LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE) OP_ASS
 private annotationStart ::= (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
 private typeHeaderStart ::= UPPER_IDENT (typeDeclOperator | NO_SPACE_LPAREN | LPAREN)
 private upperValueDeclStart ::= &UPPER_IDENT <<rootValueAhead>>
-private rootDeclarationFirst ::= simpleDeclStart | annotationStart | typeHeaderStart
+private whereAliasStart ::= &LOWER_IDENT <<whereAliasAhead>>
+private rootDeclarationFirst ::= simpleDeclStart | annotationStart | typeHeaderStart | whereAliasStart
                                | upperValueDeclStart | LBRACE | LPAREN
 private rootStmtFirst ::= statementKeyword | rootDeclarationFirst
 private blockStmtFirst ::= KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirst
@@ -320,13 +323,13 @@ private fileImportByteRecover ::= !fileImportByteEnd
 // pin=3 = after OP_COLON (elem 1 `KW_VAR?`, 2 the ident group, 3 `OP_COLON`). `name :` / `var x :`
 // is uniquely an annotation among the statement arms, so committing after `:` keeps a partial
 // VALUE_ANNOTATION (error nested) instead of rolling back when typeAnno is missing/half-typed.
-valueAnnotation ::= KW_VAR? (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON typeAnno whereClause? { pin=3 }
+valueAnnotation ::= KW_VAR? (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON typeAnno parseWhereClause? { pin=3 }
 
 // `Name(a) : T` (alias) | `Name(a) := T` (nominal) | `Name(a) :: T` (opaque).
 // The operator selects the tail and commits the declaration before parsing the type.
 typeDecl ::= typeHeader (aliasTypeTail | nominalTypeTail)
-private aliasTypeTail ::= OP_COLON typeAnno whereClause? rejectedAssociatedBlock? { pin=1 }
-private nominalTypeTail ::= (OP_COLON_EQUAL | OP_DOUBLE_COLON) typeAnno whereClause? associatedBlock? { pin=1 }
+private aliasTypeTail ::= OP_COLON typeAnno parseWhereClause? rejectedAssociatedBlock? { pin=1 }
+private nominalTypeTail ::= (OP_COLON_EQUAL | OP_DOUBLE_COLON) typeAnno parseWhereClause? associatedBlock? { pin=1 }
 private rejectedAssociatedBlock ::= <<rejectAliasBlock>> associatedBlock { pin=1 }
 private typeDeclOperator ::= OP_COLON | OP_COLON_EQUAL | OP_DOUBLE_COLON
 private rootTypeDecl ::= <<rootTypeAhead>> typeDecl { pin=1 }
@@ -338,30 +341,37 @@ private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 // Associated blocks contain declarations, not bare expressions.
 associatedBlock ::= DOT LBRACE associatedItemElem* RBRACE { pin=2 }
 private associatedItemElem ::= !RBRACE associatedItem { pin=1 recoverWhile=associatedItemRecover }
-private associatedItem ::= expectStmt | valueAnnotation | rootTypeDecl | valueDecl
+private associatedItem ::= expectStmt | valueAnnotation | whereAliasDecl | rootTypeDecl | valueDecl
 
 typeHeader     ::= UPPER_IDENT typeHeaderArgs?
-typeHeaderArgs ::= (NO_SPACE_LPAREN | LPAREN) typeHeaderArg* RPAREN { pin=1 }
+typeHeaderArgs ::= (NO_SPACE_LPAREN | LPAREN) <<countTypeGroup>> typeHeaderArg* RPAREN { pin=1 }
 private typeHeaderArg ::= !RPAREN typeParam (COMMA | &RPAREN) { pin=1 recoverWhile=typeParamParenRecover }
 // A type parameter is the DECLARATION site of a type variable (uses appear as
 // `typeReference`). Kept public so a later resolution phase can hang find-usages /
 // rename / unused-param on it (PsiNamedElement) without re-shaping the grammar.
 typeParam ::= LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE
 
-// `where [ clause, … ]` abilities constraints. A clause is a method
-// (`a.method : Type`) or an alias (`a.Alias`, no colon). Method types reuse `typeAnno`
-// (commonly a comma-arg function, e.g. `a, a -> Bool`). The reference rejects an empty
-// `where []`, so at least one clause is required.
-whereClause ::= KW_WHERE LBRACK whereClauseElem+ RBRACK { pin=2 }
-// `+` (not `*`) keeps the reference's "no empty `where []`" rule; `!RBRACK` still lets the
-// loop stop at the closer once at least one clause is present.
-private whereClauseElem ::= !RBRACK whereClauseItem (COMMA | &RBRACK) { pin=1 recoverWhile=whereClauseRecover }
-private whereClauseItem ::= whereMethod | whereAlias
-// pin=3 = after OP_COLON (elem 1 ident, 2 the dot-lower group, 3 OP_COLON). Safe inside the
-// `whereMethod | whereAlias` choice: whereAlias is dot-UPPER with no colon, already excluded by
-// elem 2, so pinning the colon only rescues a missing typeAnno it could never have matched.
-whereMethod ::= LOWER_IDENT (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT) OP_COLON typeAnno { pin=3 }
-whereAlias  ::= LOWER_IDENT (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT)
+// A where alias declares an ability for the lowercase receiver, not a type body.
+whereAliasDecl ::= whereAliasStart LOWER_IDENT dottedUpper typeHeaderArgs? OP_COLON parseWhereClause rejectedAssociatedBlock? { pin=5 }
+private dottedUpper ::= NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT
+
+// The PSI shape exposes the constraints parsed inside the recovery scope.
+fake whereClause ::= whereClauseElems
+parseWhereClause ::= KW_WHERE LBRACK <<whereConstraints whereClauseElems>> RBRACK { pin=2 elementType=whereClause }
+private whereClauseElems ::= whereClauseElem+
+private whereClauseEnd ::= <<outerWhereCloser>> | <<dotDeclAhead>>
+private whereClauseElem ::= !whereClauseEnd whereConstraint (COMMA | &RBRACK) { pin=1 recoverWhile=whereClauseRecover }
+private whereConstraint ::= &LOWER_IDENT <<countWhereConstraint>> (whereMethod | whereAlias)
+whereMethod ::= <<whereMethodAhead>> LOWER_IDENT (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT) OP_COLON primaryType whereFunctionType? { pin=3 }
+whereAlias ::= LOWER_IDENT dottedUpper+ typeArguments? { pin=2 }
+
+// A comma can start the method argument list. Once the arrow is read, the
+// result does not consume any top-level commas.
+left whereFunctionType ::= (whereFnHead | typeArrow) whereResult { pin=1 elementType=functionType }
+private whereFnHead ::= whereFnArg+ typeArrow { pin=1 }
+private whereFnArg ::= &COMMA <<whereFnComma>> COMMA primaryType { pin=3 }
+private whereResult ::= primaryType directFunctionType?
+left directFunctionType ::= typeArrow whereResult { pin=1 elementType=functionType }
 
 // == declarations ===========================================
 // Value / destructure declaration: `x = e`, `{a, b} = e`, `(x, y) = e` — the reference's `.decl`
@@ -377,7 +387,7 @@ private valueBody ::= OP_ASSIGN expr { pin=1 }
 // A missing initializer leaves a following declaration or annotation start to the next statement.
 varDecl ::= KW_VAR LOWER_IDENT varInitializer? { pin=1 }
 private varInitializer ::= OP_ASSIGN varValue { pin=1 }
-private varValue ::= !(simpleDeclStart | annotationStart | upperValueDeclStart) expr { name="initializer expression" }
+private varValue ::= !(simpleDeclStart | annotationStart | upperValueDeclStart | whereAliasStart) expr { name="initializer expression" }
 rootVarDecl ::= KW_VAR LOWER_IDENT varInitializer { pin=1 elementType=varDecl }
 
 // == keyword statements =====================================
@@ -449,19 +459,12 @@ tuplePattern ::= (NO_SPACE_LPAREN | LPAREN) <<countPatternPrimary>> tuplePattern
 private tuplePatternElem ::= !RPAREN scopedPattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
 
 // == type annotations =======================================
-// Faithful to parseTypeAnno (roc-lang/src/parse/Parser.zig). The arrow function is the
-// lowest-precedence type; `functionType` REQUIRES a trailing arrow, so a plain type backtracks to
-// `primaryType` — the same backtracking that lets a record field or apply arg stop at the next comma.
-//
-// KNOWN LIMITATION: a non-final unparenthesized arrow inside `()`/apply args (`Dict(k, v -> w)`) is
-// grabbed as one comma-grouped function, not two args (Roc flips comma/arrow precedence per-context
-// via lookahead; we don't yet). Parenthesize for now.
-// typeAnno/primaryType are private dispatch-only, so the concrete type node attaches with no wrapper
-// (same idea as `header`).
-private typeAnno ::= functionType | primaryType
-
-functionType ::= typeFnArgs (OP_ARROW | OP_FAT_ARROW) typeAnno
-private typeFnArgs ::= primaryType (COMMA primaryType)*
+// Parse the primary once. The function suffix wraps that node only when an
+// arrow follows, directly or after an indexed comma-list look-ahead.
+private typeAnno ::= primaryType functionType?
+left functionType ::= (typeFnArgs | typeArrow) typeAnno { pin=1 }
+private typeFnArgs ::= &COMMA <<typeFnCommasAhead>> (COMMA primaryType)+ typeArrow { pin=2 }
+private typeArrow ::= OP_ARROW | OP_FAT_ARROW
 
 private primaryType ::= typeReference
                       | tupleType
@@ -474,21 +477,22 @@ private primaryType ::= typeReference
 // Qualification is built from the no-space dotted tokens the lexer emits, e.g.
 // `Json.Decoder` -> UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT. Application requires a
 // no-space '(' (NO_SPACE_LPAREN), matching `List(a)` but not `List (a)`.
-typeReference ::= typeName typeArguments?
-private typeName ::= (UPPER_IDENT | LOWER_IDENT) qualifierSegment*
+typeReference ::= UPPER_IDENT qualifierSegment* typeArguments?
+                | LOWER_IDENT (qualifierSegment+ typeArguments?)?
 private qualifierSegment ::= NO_SPACE_DOT_UPPER_IDENT | NO_SPACE_DOT_LOWER_IDENT
-typeArguments ::= NO_SPACE_LPAREN typeArgument* RPAREN { pin=1 }
-private typeArgument ::= !RPAREN typeAnno (COMMA | &RPAREN) { pin=1 recoverWhile=typeAnnoParenRecover }
+typeArguments ::= NO_SPACE_LPAREN <<countTypeGroup>> typeArgument* RPAREN { pin=1 }
+private typeArgumentEnd ::= RPAREN | RBRACK | RBRACE | KW_WHERE | <<dotDeclAhead>> | <<whereMethodConstraintAhead>>
+private typeArgument ::= !typeArgumentEnd typeAnno (COMMA | &RPAREN) { pin=1 recoverWhile=typeArgumentRecover }
 
 // (a), (a, b), (a -> b). A standalone '(' may be no-space or spaced.
-tupleType ::= (NO_SPACE_LPAREN | LPAREN) tupleTypeElem* RPAREN { pin=1 }
+tupleType ::= (NO_SPACE_LPAREN | LPAREN) <<countTypeGroup>> tupleTypeElem* RPAREN { pin=1 }
 private tupleTypeElem ::= !RPAREN typeAnno (COMMA | &RPAREN) { pin=1 recoverWhile=typeAnnoParenRecover }
 
 // { name: Type, ..ext } — `..` / `..rest` extension must be last (Parser.zig 3793: the field
 // loop breaks on `..`). So fields are the recover-loop and the ext is a separate trailing rule
 // (NOT folded into the loop, unlike recordPattern whose `..rest` is just a field variant); the
 // `!(RBRACE | DOUBLE_DOT)` guard ends the field loop at `}` or the ext.
-recordType ::= LBRACE recordTypeElem* (recordTypeExt COMMA?)? RBRACE { pin=1 }
+recordType ::= LBRACE <<countTypeGroup>> recordTypeElem* (recordTypeExt COMMA?)? RBRACE { pin=1 }
 private recordTypeElem ::= !(RBRACE | DOUBLE_DOT) recordTypeField (COMMA | &(RBRACE | DOUBLE_DOT)) { pin=1 recoverWhile=recordTypeFieldRecover }
 // pin=2 = after OP_COLON. `name :` keeps a partial RECORD_TYPE_FIELD (typeAnno error nested)
 // instead of recordTypeElem's recoverWhile eating `name :` as junk.
@@ -497,9 +501,11 @@ recordTypeExt ::= DOUBLE_DOT (LOWER_IDENT | NAMED_UNDERSCORE)?
 
 // [Ok(a), Err(b), ..ext] — open-union extension must be last (Parser.zig 3836), same shape as
 // recordType: members recover-loop, ext trailing.
-tagUnionType ::= LBRACK tagUnionElem* (tagUnionExt COMMA?)? RBRACK { pin=1 }
-private tagUnionElem ::= !(RBRACK | DOUBLE_DOT) tagUnionMember (COMMA | &(RBRACK | DOUBLE_DOT)) { pin=1 recoverWhile=tagUnionMemberRecover }
-tagUnionMember ::= UPPER_IDENT typeArguments?
+tagUnionType ::= LBRACK <<countTypeGroup>> tagUnionElem* (tagUnionExt COMMA?)? RBRACK { pin=1 }
+private tagUnionElem ::= !(RBRACK | DOUBLE_DOT) tagUnionMember (COMMA | &(RBRACK | DOUBLE_DOT | NO_SPACE_LPAREN)) {
+  pin=1 recoverWhile=tagUnionMemberRecover
+}
+tagUnionMember ::= UPPER_IDENT typeArguments? | &LOWER_IDENT typeReference | tupleType
 tagUnionExt ::= DOUBLE_DOT (LOWER_IDENT | NAMED_UNDERSCORE)?
 
 inferredType    ::= UNDERSCORE        // _
@@ -707,7 +713,7 @@ private recordFieldValue ::= (OP_COLON | <<wrongFieldSeparator>>) <<recordValue 
 blockExpr ::= <<blockBody>> LBRACE blockStmtElem+ RBRACE { pin=2 }
 private blockStmtElem ::= !RBRACE blockStmt { pin=1 recoverWhile=blockStmtRecover }
 
-private blockStmt ::= keywordStmt | valueAnnotation | blockTypeDecl | varDecl | valueDecl | <<braceEntry expr>>
+private blockStmt ::= keywordStmt | valueAnnotation | whereAliasDecl | blockTypeDecl | varDecl | valueDecl | <<braceEntry expr>>
 
 // == platform header ========================================
 platformHeader ::= KW_PLATFORM plainString

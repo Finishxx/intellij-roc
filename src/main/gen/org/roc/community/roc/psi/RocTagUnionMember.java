@@ -8,9 +8,15 @@ import com.intellij.psi.PsiElement;
 public interface RocTagUnionMember extends PsiElement {
 
   @Nullable
+  RocTupleType getTupleType();
+
+  @Nullable
   RocTypeArguments getTypeArguments();
 
-  @NotNull
+  @Nullable
+  RocTypeReference getTypeReference();
+
+  @Nullable
   PsiElement getUpperIdent();
 
 }

@@ -13,7 +13,6 @@ roc-lang/test/bump/field_kinds_signed_dec_default_v2/FieldKinds.roc	line 2: ',',
 roc-lang/test/bump/field_kinds_string_default_v1/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_string_default_v2/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/bump/field_kinds_v1/FieldKinds.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/AliasedRequirement.roc	line 8: ':', '=', NO_SPACE_LPAREN or as expected
 roc-lang/test/cli/BoxyDefaultsDep.roc	line 4: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/BoxyDerivedJsonParsers.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/BoxyOptionalRecordFields.roc	line 5: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
@@ -27,7 +26,6 @@ roc-lang/test/cli/Issue11277OptionalLiteralRecord.roc	line 3: ':' expected
 roc-lang/test/cli/Issue12786CodecMethodKinds.roc	line 47: ':' expected
 roc-lang/test/cli/Issue12978CallbackRecordDefaults.roc	line 4: NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected
 roc-lang/test/cli/Issue13100RecordLayoutMetadata.roc	line 3: ',', '->' or '=>' expected
-roc-lang/test/cli/JsonCodecWhereAliases.roc	line 12: ',' or ']' expected
 roc-lang/test/cli/JsonOptionalFieldKinds.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/NestedOptionalFieldPattern.roc	line 7: ':' expected
 roc-lang/test/cli/NominalPlainRowHintFixes.roc	line 10: ',', '->' or '=>' expected
@@ -40,22 +38,15 @@ roc-lang/test/cli/OptionalFieldsPerUse.roc	line 9: ':' expected
 roc-lang/test/cli/PaddedNominalNamedRowExtension.roc	line 8: ',', '->' or '=>' expected
 roc-lang/test/cli/ParserCustomOptionalField.roc	line 56: ':' expected
 roc-lang/test/cli/ParserTopLevelStoredOptionalField.roc	line 47: ':' expected
-roc-lang/test/cli/RequestDeterminedResultRows.roc	line 46: ',' or ']' expected
 roc-lang/test/cli/RetiredCallWiderNominalInList.roc	line 8: ':' expected
 roc-lang/test/cli/TryQuestionMoreForms.roc	line 56: ':' expected
 roc-lang/test/cli/boxy_interface_edits/Point.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/boxy_interface_edits/Spaced.roc	line 1: ',', '->' or '=>' expected
 roc-lang/test/cli/issue_10886/Foo.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/issue_11602_growing_where_nominal.roc	line 9: ':', '=', NO_SPACE_LPAREN or as expected
-roc-lang/test/cli/issue_11602_undeclared_where_nominal.roc	line 7: ':', '=', NO_SPACE_LPAREN or as expected
 roc-lang/test/cli/issue_11946_nested_defaults/pk/Pdf.roc	line 6: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/issue_11946_nested_defaults/pk/Theme.roc	line 5: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/issue_12059_lifted_const_reads/First.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/issue_12059_lifted_const_reads/Second.roc	line 2: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/cli/issue_12404_combined_json_constraints/Repro.roc	line 6: LOWER_IDENT expected
-roc-lang/test/cli/issue_12693_shared_package_cache/pkg/Api.roc	line 10: ',' or ']' expected
-roc-lang/test/cli/issue_12701_shared_package_codec_cache/pkg/Api.roc	line 2: ',' or ']' expected
-roc-lang/test/cli/issue_12728_boxy_built_codecs/App.roc	line 31: '{' expected
 roc-lang/test/cli/methods_on_open_rows/MethodsOnOpenRows.roc	line 25: LOWER_IDENT expected
 roc-lang/test/cli/multi_module_default_crash/Cfg.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/multi_module_default_expect/Cfg.roc	line 4: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
@@ -67,7 +58,6 @@ roc-lang/test/cli/optional_field_host_boundary/provides/platform/platform.roc	li
 roc-lang/test/cli/point_default_through_try/Point.roc	line 1: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/recursive_record_default.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/cli/same_name_module_default_crash/platform/Cfg.roc	line 5: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
-roc-lang/test/echo/Issue13007Codecs.roc	line 2: ',' or ']' expected
 roc-lang/test/echo/all_syntax_test.roc	line 246: NO_SPACE_LPAREN expected
 roc-lang/test/echo/boxy_inspect_dynamic.roc	line 10: ':' expected
 roc-lang/test/echo/boxy_padded_nominal_in_unit_parameter.roc	line 5: LOWER_IDENT expected
@@ -77,10 +67,7 @@ roc-lang/test/echo/boxy_padding_type_parameter.roc	line 4: ',', '->' or '=>' exp
 roc-lang/test/echo/defaulted_record_fields_evaluate_in_source_order.roc	line 3: ',', '->', '..', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected
 roc-lang/test/echo/issue_11578_boxy_inspect.roc	line 17: ',', '->' or '=>' expected
 roc-lang/test/echo/issue_12279_default_pinned_through_tuple_access.roc	line 6: ',', '..' or '}' expected
-roc-lang/test/echo/issue_12839_record_row_quote.roc	line 10: ',' or ']' expected
-roc-lang/test/echo/issue_13007_generic_derived_codecs.roc	line 14: ',' or ']' expected
 roc-lang/test/echo/padded_nominals_share_a_row/main.roc	line 5: ',', '->' or '=>' expected
-roc-lang/test/fx/issue_12693_pkg/Api.roc	line 10: ',' or ']' expected
 roc-lang/test/fx/issue_12786_alias.roc	line 11: ':' expected
 roc-lang/test/fx/issue_12786_both_kinds.roc	line 8: ':' expected
 roc-lang/test/fx/issue_12786_dictionary.roc	line 14: ':' expected

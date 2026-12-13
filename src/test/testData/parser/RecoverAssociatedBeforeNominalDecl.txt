@@ -19,7 +19,7 @@ FILE
       PsiElement(.)('.')
       PsiElement({)('{')
       PsiWhiteSpace('\n    ')
-      PsiErrorElement:<value annotation> or expect expected, got '..'
+      PsiErrorElement:<value annotation>, LOWER_IDENT or expect expected, got '..'
         PsiElement(..)('..')
       PsiWhiteSpace('\n    ')
       RocValueDeclImpl(VALUE_DECL)

@@ -38,6 +38,9 @@ public interface RocBlockExpr extends RocExpr {
   List<RocVarDecl> getVarDeclList();
 
   @NotNull
+  List<RocWhereAliasDecl> getWhereAliasDeclList();
+
+  @NotNull
   List<RocWhileStmt> getWhileStmtList();
 
 }

@@ -8,12 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocWhereAlias extends PsiElement {
 
   @Nullable
-  PsiElement getDotUpperIdent();
+  RocTypeArguments getTypeArguments();
 
   @NotNull
   PsiElement getLowerIdent();
-
-  @Nullable
-  PsiElement getNoSpaceDotUpperIdent();
 
 }

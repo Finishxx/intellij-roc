@@ -89,6 +89,12 @@ public class RocBlockExprImpl extends RocExprImpl implements RocBlockExpr {
 
   @Override
   @NotNull
+  public List<RocWhereAliasDecl> getWhereAliasDeclList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocWhereAliasDecl.class);
+  }
+
+  @Override
+  @NotNull
   public List<RocWhileStmt> getWhileStmtList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocWhileStmt.class);
   }

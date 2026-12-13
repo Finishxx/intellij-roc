@@ -19,4 +19,7 @@ public interface RocAssociatedBlock extends PsiElement {
   @NotNull
   List<RocValueDecl> getValueDeclList();
 
+  @NotNull
+  List<RocWhereAliasDecl> getWhereAliasDeclList();
+
 }

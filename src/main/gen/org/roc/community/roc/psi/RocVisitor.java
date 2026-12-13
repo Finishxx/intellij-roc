@@ -503,6 +503,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitWhereAliasDecl(@NotNull RocWhereAliasDecl o) {
+    visitPsiElement(o);
+  }
+
   public void visitWhereClause(@NotNull RocWhereClause o) {
     visitPsiElement(o);
   }
