@@ -4,6 +4,7 @@ import com.intellij.lang.ASTNode
 import com.intellij.lang.PsiBuilder
 import com.intellij.lang.PsiBuilderFactory
 import com.intellij.openapi.progress.ProcessCanceledException
+import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.testFramework.ParsingTestCase
@@ -71,7 +72,13 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         for (depth in listOf(2, 6, 12, 24)) {
             val lists = "[".repeat(depth) + "\"value \${ { k: 1 } }\"" + "]".repeat(depth)
             assertEquals(1, measured("x = { $lists }", 2, 1).count(RECORD_EXPR))
-            assertEquals(1, measured("Pair($lists) = point", 1, 1).count(RECORD_EXPR))
+            val captures = "[".repeat(depth) + "\"value \${name}\"" + "]".repeat(depth)
+            val pattern = measured("Pair($captures) = point", 0, 0) {
+                assertEquals(depth + 2, it.patternPrimaries)
+                assertEquals(1, it.patternTagHeads)
+                assertEquals(1, it.stringEntries)
+            }
+            assertEquals(1, pattern.count(STRING_INTERPOLATION))
 
             val colon = "{ f: ".repeat(depth) + "{ k }" + ", z: 1 }".repeat(depth)
             assertEquals(depth + 1, measured("x = $colon", depth + 1, depth).count(RECORD_EXPR))
@@ -134,6 +141,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
             { gap: String -> "x = match\nlater${gap}: U64\nafter = 3" } to VALUE_ANNOTATION,
             { gap: String -> "x = match\nFoo${gap}:= [A]\nafter = 3" } to TYPE_DECL,
             { gap: String -> "x = match\nN(a)${gap}= rhs\nafter = 3" } to TAG_PATTERN,
+            { gap: String -> "x = match\nP.N.(a)${gap}= rhs\nafter = 3" } to NOMINAL_PATTERN_BACKING,
             { gap: String -> "x = match a\n{ k }${gap}= rec\nafter = 3" } to RECORD_PATTERN,
         )
         for ((source, type) in declarations) {
@@ -344,10 +352,60 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testMalformedQuotedDeclarations() {
         for (depth in listOf(2, 6, 12, 24)) {
             val nested = (1..depth).fold("{ k: 1 }") { expr, _ -> malformedQuotedDeclaration(expr) }
-            val tree = measured("x = $nested\nlater = 2", depth + 1, 1, clean = false)
-            assertEquals(depth + 2, tree.count(VALUE_DECL))
-            assertEquals(depth, tree.count(STRING_INTERPOLATION))
-            assertEquals(depth, tree.count(TokenType.ERROR_ELEMENT))
+            val tree = measured("x = $nested\nlater = 2", 1, 0, clean = false) {
+                assertEquals(1, it.stringEntries)
+                assertEquals(6 + 9 * (depth - 1), it.interpolationSkipSteps)
+                assertEquals(3, it.patternPrimaries)
+            }
+            assertEquals(3, tree.count(VALUE_DECL))
+            assertEquals(1, tree.count(STRING_INTERPOLATION))
+            assertEquals(0, tree.count(RECORD_EXPR))
+            assertEquals(1, tree.count(TokenType.ERROR_ELEMENT))
+        }
+    }
+
+    fun testNestedPatternWork() {
+        for (depth in listOf(2, 6, 12, 24)) {
+            val prefix = "A.B.{ f: [".repeat(depth)
+            val suffix = "] }".repeat(depth)
+            for (capture in listOf("name", "name + 1")) {
+                val tree = measured("x = match s { $prefix\"\${$capture}\"$suffix => 0 }\nlater = 2",
+                    0, 0, clean = capture == "name") {
+                    assertEquals(2 * depth + 3, it.patternPrimaries)
+                    assertEquals(depth, it.patternTagHeads)
+                    assertEquals(1, it.stringEntries)
+                    assertEquals(if (capture == "name") 0 else 3, it.interpolationSkipSteps)
+                }
+                assertEquals(depth, tree.count(NOMINAL_PATTERN_BACKING))
+                assertEquals(depth, tree.count(LIST_PATTERN))
+                assertEquals(2, tree.count(VALUE_DECL))
+            }
+            val head = "P" + ".Q".repeat(depth) + ".(a)"
+            val broken = "x = " + "Box.{ key: ".repeat(depth) + "\n$head = rhs"
+            assertEquals(2, measured(broken, depth, 0, clean = false) {
+                assertTrue(it.lookaheadSteps <= 12 * depth)
+            }.count(VALUE_DECL))
+
+            measured("x = |$prefix\"\${name", 0, 0, clean = false) {
+                assertTrue(it.patternPrimaries in (2 * depth + 2)..(4 * depth + 4))
+                assertEquals(1, it.stringEntries)
+            }
+        }
+    }
+
+    fun testWidePatternWork() {
+        for (width in listOf(8, 32, 128)) {
+            for (capture in listOf("name", "name + 1")) {
+                val items = List(width) { "A.B.{ f: [\"\${$capture}\"] }" }.joinToString(", ")
+                val tree = measured("Pack.($items) = source\nlater = 2", 0, 0, clean = capture == "name") {
+                    assertEquals(3 * width + 2, it.patternPrimaries)
+                    assertEquals(width + 1, it.patternTagHeads)
+                    assertEquals(width, it.stringEntries)
+                    assertEquals(if (capture == "name") 0 else 3 * width, it.interpolationSkipSteps)
+                }
+                assertEquals(width + 1, tree.count(NOMINAL_PATTERN_BACKING))
+                assertEquals(2, tree.count(VALUE_DECL))
+            }
         }
     }
 
@@ -357,6 +415,73 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         assertEquals(0, tree.count(TokenType.ERROR_ELEMENT))
         assertEquals(1, tree.count(TAG_PATTERN_ARGS))
         assertEquals(1, work.tagArguments)
+        assertEquals(1, work.patternTagHeads)
+    }
+
+    fun testPatternTagHeadsParsedOnce() {
+        val tree = measured("x = match s { A.B => 0, C.D(v) => v, E.F.(w) => w }", 0, 0) {
+            assertEquals(3, it.patternTagHeads)
+            assertEquals(2, it.tagArguments)
+        }
+        assertEquals(3, tree.count(TAG_PATTERN))
+    }
+
+    fun testNestedMatchBranchHeadWork() {
+        for (depth in listOf(8, 16, 24)) {
+            for (head in listOf("A" + ".b".repeat(depth), "1" + ".B".repeat(depth))) {
+                val tree = measured("x = " + "match ".repeat(depth) + "s $head => 0", 0, 0, clean = false) {
+                    assertTrue("depth=$depth, lookahead=${it.lookaheadSteps}", it.lookaheadSteps <= 3 * depth + 12)
+                }
+                assertEquals(depth, tree.count(MATCH_EXPR))
+            }
+        }
+    }
+
+    fun testInterpolationBoundaryWork() {
+        for (depth in listOf(4, 12, 24, 48)) {
+            val source = "x = " + "\"\${".repeat(depth) + "[".repeat(depth) + "0" +
+                "}\"".repeat(depth) + "\nlater = 2"
+            val tree = measured(source, 0, 0, clean = false) {
+                val checks = it.interpolationBoundaryChecks
+                assertTrue("Depth $depth: $checks boundary checks", checks in depth..(400 * depth))
+                assertEquals(depth, it.stringEntries)
+                assertEquals(0, it.interpolationSkipSteps)
+            }
+            assertEquals(depth, tree.count(STRING_INTERPOLATION))
+            assertEquals(depth, tree.count(LIST_EXPR))
+            val later = tree.getChildren(null).last { it.elementType == VALUE_DECL }
+            assertEquals("later = 2", later.text.trim())
+            assertEquals(0, later.count(TokenType.ERROR_ELEMENT))
+        }
+    }
+
+    fun testDeepListPattern() {
+        val depth = 160
+        val source = "Pair(" + "[".repeat(depth) + "v" + "]".repeat(depth) + ") = rhs"
+        val tree = parse(source)
+        assertEquals(0, tree.count(TokenType.ERROR_ELEMENT))
+        assertEquals(depth, tree.count(LIST_PATTERN))
+    }
+
+    fun testPatternAlternativeScopeAfterRecursionLimit() {
+        // The tag wrapper places the recursion failure inside the alternatives scope.
+        val depth = 165
+        val source = "x = match s { Wrap(" + "[".repeat(depth) + "v" + "]".repeat(depth) + ") => 0 }\n" +
+            "after = |N.{ k: A | B }, good| good\nlater = 2"
+        val tree = parse(source)
+        fun ASTNode.hasRecursionError(): Boolean =
+            (elementType == TokenType.ERROR_ELEMENT &&
+                (psi as PsiErrorElement).errorDescription.contains("recursion", ignoreCase = true)) ||
+                getChildren(null).any { it.hasRecursionError() }
+        assertTrue(tree.hasRecursionError())
+        val declarations = tree.getChildren(null).filter { it.elementType == VALUE_DECL }
+        val after = declarations.single { it.text.startsWith("after = ") }
+        val lambda = requireNotNull(after.findChildByType(LAMBDA_EXPR))
+        assertEquals(0, lambda.count(ALTERNATIVES_PATTERN))
+        assertEquals(1, lambda.count(TokenType.ERROR_ELEMENT))
+        assertEquals("good", lambda.findChildByType(IDENT_PATTERN)?.text)
+        assertEquals("later = 2", declarations.last().text.trim())
+        assertEquals(0, declarations.last().count(TokenType.ERROR_ELEMENT))
     }
 
     fun testRetryAndEditedFragment() {

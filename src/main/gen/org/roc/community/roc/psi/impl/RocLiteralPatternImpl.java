@@ -29,6 +29,12 @@ public class RocLiteralPatternImpl extends ASTWrapperPsiElement implements RocLi
 
   @Override
   @Nullable
+  public RocLiteralTypeSuffix getLiteralTypeSuffix() {
+    return findChildByClass(RocLiteralTypeSuffix.class);
+  }
+
+  @Override
+  @Nullable
   public PsiElement getFloat() {
     return findChildByType(FLOAT);
   }

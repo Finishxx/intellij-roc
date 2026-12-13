@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocLiteralPattern extends PsiElement {
 
   @Nullable
+  RocLiteralTypeSuffix getLiteralTypeSuffix();
+
+  @Nullable
   PsiElement getFloat();
 
   @Nullable

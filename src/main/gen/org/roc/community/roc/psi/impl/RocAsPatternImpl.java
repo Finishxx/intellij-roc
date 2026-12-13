@@ -53,6 +53,12 @@ public class RocAsPatternImpl extends ASTWrapperPsiElement implements RocAsPatte
 
   @Override
   @Nullable
+  public RocRestPattern getRestPattern() {
+    return findChildByClass(RocRestPattern.class);
+  }
+
+  @Override
+  @Nullable
   public RocString getString() {
     return findChildByClass(RocString.class);
   }
@@ -73,6 +79,12 @@ public class RocAsPatternImpl extends ASTWrapperPsiElement implements RocAsPatte
   @Nullable
   public RocUnderscorePattern getUnderscorePattern() {
     return findChildByClass(RocUnderscorePattern.class);
+  }
+
+  @Override
+  @Nullable
+  public RocVarPattern getVarPattern() {
+    return findChildByClass(RocVarPattern.class);
   }
 
   @Override

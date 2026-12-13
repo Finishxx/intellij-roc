@@ -65,6 +65,12 @@ public class RocLambdaExprImpl extends RocExprImpl implements RocLambdaExpr {
 
   @Override
   @NotNull
+  public List<RocRestPattern> getRestPatternList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocRestPattern.class);
+  }
+
+  @Override
+  @NotNull
   public List<RocTagPattern> getTagPatternList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocTagPattern.class);
   }
@@ -79,6 +85,12 @@ public class RocLambdaExprImpl extends RocExprImpl implements RocLambdaExpr {
   @NotNull
   public List<RocUnderscorePattern> getUnderscorePatternList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocUnderscorePattern.class);
+  }
+
+  @Override
+  @NotNull
+  public List<RocVarPattern> getVarPatternList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocVarPattern.class);
   }
 
 }

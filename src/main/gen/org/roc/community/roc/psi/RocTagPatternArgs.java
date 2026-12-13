@@ -26,6 +26,9 @@ public interface RocTagPatternArgs extends PsiElement {
   List<RocRecordPattern> getRecordPatternList();
 
   @NotNull
+  List<RocRestPattern> getRestPatternList();
+
+  @NotNull
   List<RocString> getStringList();
 
   @NotNull
@@ -36,6 +39,9 @@ public interface RocTagPatternArgs extends PsiElement {
 
   @NotNull
   List<RocUnderscorePattern> getUnderscorePatternList();
+
+  @NotNull
+  List<RocVarPattern> getVarPatternList();
 
   @NotNull
   PsiElement getNoSpaceLparen();

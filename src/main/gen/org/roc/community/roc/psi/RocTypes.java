@@ -61,6 +61,7 @@ public interface RocTypes {
   IElementType MODULE_HEADER = new RocElementType("MODULE_HEADER");
   IElementType MODULE_NAME = new RocElementType("MODULE_NAME");
   IElementType MULTILINE_STRING_EXPR = new RocElementType("MULTILINE_STRING_EXPR");
+  IElementType NOMINAL_PATTERN_BACKING = new RocElementType("NOMINAL_PATTERN_BACKING");
   IElementType OPTIONAL_FIELD_ACCESS_EXPR = new RocElementType("OPTIONAL_FIELD_ACCESS_EXPR");
   IElementType PACKAGES = new RocElementType("PACKAGES");
   IElementType PACKAGE_ENTRY = new RocElementType("PACKAGE_ENTRY");
@@ -91,6 +92,7 @@ public interface RocTypes {
   IElementType REQUIRES_ENTRY = new RocElementType("REQUIRES_ENTRY");
   IElementType REQUIRES_FOR_ALIAS = new RocElementType("REQUIRES_FOR_ALIAS");
   IElementType REQUIRES_FOR_CLAUSE = new RocElementType("REQUIRES_FOR_CLAUSE");
+  IElementType REST_PATTERN = new RocElementType("REST_PATTERN");
   IElementType RETURN_EXPR = new RocElementType("RETURN_EXPR");
   IElementType RETURN_STMT = new RocElementType("RETURN_STMT");
   IElementType STRING = new RocElementType("STRING");
@@ -128,6 +130,7 @@ public interface RocTypes {
   IElementType VALUE_ANNOTATION = new RocElementType("VALUE_ANNOTATION");
   IElementType VALUE_DECL = new RocElementType("VALUE_DECL");
   IElementType VAR_DECL = new RocElementType("VAR_DECL");
+  IElementType VAR_PATTERN = new RocElementType("VAR_PATTERN");
   IElementType WHERE_ALIAS = new RocElementType("WHERE_ALIAS");
   IElementType WHERE_CLAUSE = new RocElementType("WHERE_CLAUSE");
   IElementType WHERE_METHOD = new RocElementType("WHERE_METHOD");
@@ -398,6 +401,9 @@ public interface RocTypes {
       else if (type == MULTILINE_STRING_EXPR) {
         return new RocMultilineStringExprImpl(node);
       }
+      else if (type == NOMINAL_PATTERN_BACKING) {
+        return new RocNominalPatternBackingImpl(node);
+      }
       else if (type == OPTIONAL_FIELD_ACCESS_EXPR) {
         return new RocOptionalFieldAccessExprImpl(node);
       }
@@ -487,6 +493,9 @@ public interface RocTypes {
       }
       else if (type == REQUIRES_FOR_CLAUSE) {
         return new RocRequiresForClauseImpl(node);
+      }
+      else if (type == REST_PATTERN) {
+        return new RocRestPatternImpl(node);
       }
       else if (type == RETURN_EXPR) {
         return new RocReturnExprImpl(node);
@@ -598,6 +607,9 @@ public interface RocTypes {
       }
       else if (type == VAR_DECL) {
         return new RocVarDeclImpl(node);
+      }
+      else if (type == VAR_PATTERN) {
+        return new RocVarPatternImpl(node);
       }
       else if (type == WHERE_ALIAS) {
         return new RocWhereAliasImpl(node);

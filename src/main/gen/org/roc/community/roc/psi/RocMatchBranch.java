@@ -29,6 +29,9 @@ public interface RocMatchBranch extends PsiElement {
   RocRecordPattern getRecordPattern();
 
   @Nullable
+  RocRestPattern getRestPattern();
+
+  @Nullable
   RocTagPattern getTagPattern();
 
   @Nullable
@@ -36,5 +39,8 @@ public interface RocMatchBranch extends PsiElement {
 
   @Nullable
   RocUnderscorePattern getUnderscorePattern();
+
+  @Nullable
+  RocVarPattern getVarPattern();
 
 }

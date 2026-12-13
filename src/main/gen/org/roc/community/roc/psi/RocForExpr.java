@@ -26,6 +26,9 @@ public interface RocForExpr extends RocExpr {
   RocRecordPattern getRecordPattern();
 
   @Nullable
+  RocRestPattern getRestPattern();
+
+  @Nullable
   RocTagPattern getTagPattern();
 
   @Nullable
@@ -33,5 +36,8 @@ public interface RocForExpr extends RocExpr {
 
   @Nullable
   RocUnderscorePattern getUnderscorePattern();
+
+  @Nullable
+  RocVarPattern getVarPattern();
 
 }

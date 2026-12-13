@@ -180,6 +180,78 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     @Test
     fun testPatternAlternatives() = doTest(true, true)
 
+    @Test
+    fun testPatternNominal() = doTest(true, true)
+
+    @Test
+    fun testRecoverNominalPattern() = doTest(true)
+
+    @Test
+    fun testRecoverNominalDeclaration() = doTest(true)
+
+    @Test
+    fun testRecoverVarBeforeNominalDecl() = doTest(true)
+
+    @Test
+    fun testRecoverHeaderBeforeNominalDecl() = doTest(true)
+
+    @Test
+    fun testRecoverAssociatedBeforeNominalDecl() = doTest(true)
+
+    @Test
+    fun testRecoverExpressionInterpolationBracket() = doTest(true)
+
+    @Test
+    fun testRecoverAppHeaderBeforeNominalDecl() = doTest(true)
+
+    @Test
+    fun testRecoverBlockBeforeNominalDecl() = doTest(true)
+
+    @Test
+    fun testRecoverInterpolationParen() = doTest(true)
+
+    @Test
+    fun testRecoverInterpolationList() = doTest(true)
+
+    @Test
+    fun testRecoverInterpolationBrace() = doTest(true)
+
+    @Test
+    fun testRecoverInterpolationNestedString() = doTest(true)
+
+    @Test
+    fun testRecoverPatternInterpolationOpeners() = doTest(true)
+
+    @Test
+    fun testInterpolationBalancedGroups() = doTest(true, true)
+
+    @Test
+    fun testBlockNominalDispatch() = doTest(true, true)
+
+    @Test
+    fun testRecoverLowerNominalDeclaration() = doTest(true)
+
+    @Test
+    fun testPatternLiterals() = doTest(true, true)
+
+    @Test
+    fun testRecoverLiteralPatterns() = doTest(true)
+
+    @Test
+    fun testPatternCaptures() = doTest(true, true)
+
+    @Test
+    fun testRecoverPatternCaptures() = doTest(true)
+
+    @Test
+    fun testPatternRestAndVar() = doTest(true, true)
+
+    @Test
+    fun testRecoverPatternRestAndVar() = doTest(true)
+
+    @Test
+    fun testRecoverPatternBranchStarts() = doTest(true)
+
     // -- expression atoms (M4a, hosted by the destructuring decl; see Roc.bnf) --
 
     @Test

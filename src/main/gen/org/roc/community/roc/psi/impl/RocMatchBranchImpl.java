@@ -71,6 +71,12 @@ public class RocMatchBranchImpl extends ASTWrapperPsiElement implements RocMatch
 
   @Override
   @Nullable
+  public RocRestPattern getRestPattern() {
+    return findChildByClass(RocRestPattern.class);
+  }
+
+  @Override
+  @Nullable
   public RocTagPattern getTagPattern() {
     return findChildByClass(RocTagPattern.class);
   }
@@ -85,6 +91,12 @@ public class RocMatchBranchImpl extends ASTWrapperPsiElement implements RocMatch
   @Nullable
   public RocUnderscorePattern getUnderscorePattern() {
     return findChildByClass(RocUnderscorePattern.class);
+  }
+
+  @Override
+  @Nullable
+  public RocVarPattern getVarPattern() {
+    return findChildByClass(RocVarPattern.class);
   }
 
 }

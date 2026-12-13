@@ -29,6 +29,12 @@ public class RocTagPatternImpl extends ASTWrapperPsiElement implements RocTagPat
 
   @Override
   @Nullable
+  public RocNominalPatternBacking getNominalPatternBacking() {
+    return findChildByClass(RocNominalPatternBacking.class);
+  }
+
+  @Override
+  @Nullable
   public RocTagPatternArgs getTagPatternArgs() {
     return findChildByClass(RocTagPatternArgs.class);
   }
