@@ -29,14 +29,26 @@ public class RocTagUnionMemberImpl extends ASTWrapperPsiElement implements RocTa
 
   @Override
   @Nullable
+  public RocTupleType getTupleType() {
+    return findChildByClass(RocTupleType.class);
+  }
+
+  @Override
+  @Nullable
   public RocTypeArguments getTypeArguments() {
     return findChildByClass(RocTypeArguments.class);
   }
 
   @Override
-  @NotNull
+  @Nullable
+  public RocTypeReference getTypeReference() {
+    return findChildByClass(RocTypeReference.class);
+  }
+
+  @Override
+  @Nullable
   public PsiElement getUpperIdent() {
-    return findNotNullChildByType(UPPER_IDENT);
+    return findChildByType(UPPER_IDENT);
   }
 
 }

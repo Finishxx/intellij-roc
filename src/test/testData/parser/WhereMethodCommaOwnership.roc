@@ -1,0 +1,5 @@
+ends : A where [a.f : T -> U, a.Alias(Fmt)]
+continues : A where [a.f : T, a.Alias(Fmt) -> U]
+qualified : A where [a.Json.Encodable(Fmt)]
+spaced : A where [a .Json .Encodable(Fmt)]
+methods : A where [a.f : T, a.g : U -> V]

@@ -19,6 +19,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var tagArguments = 0
         var patternPrimaries = 0
         var patternTagHeads = 0
+        var typeGroups = 0
+        var whereConstraints = 0
         var pipeSuffixSteps = 0
         var ifConditions = 0
         var ifBodies = 0
@@ -57,12 +59,16 @@ class RocParserUtil : GeneratedParserUtilBase() {
         lateinit var next: IntArray
         lateinit var previousSignificant: IntArray
         lateinit var closer: IntArray
+        lateinit var opener: IntArray
         lateinit var decisions: Array<Boolean?>
         var specialEntry = -1
         var recordRecovery: RecordRecovery? = null
         var inMatchGuard = false
         var patternAlternativeScopes = 0
+        var whereConstraintsStart = -1
         val appliedDeclarations = HashMap<Int, Boolean>()
+        val whereAliasDeclarations = HashMap<Int, Boolean>()
+        val typeCommaArrows = HashMap<Int, Boolean>()
         val matchBranchHeads = HashMap<Int, Boolean>()
 
         fun index(builder: PsiBuilder) {
@@ -74,6 +80,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             next = IntArray(tokens.size)
             previousSignificant = IntArray(tokens.size) { -1 }
             closer = IntArray(tokens.size)
+            opener = IntArray(tokens.size) { -1 }
             decisions = arrayOfNulls(tokens.size)
             work.scans = IntArray(tokens.size)
             val stack = IntArray(tokens.size)
@@ -91,13 +98,18 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 // The lexer matches interpolation braces even if brackets in the payload are malformed.
                 if (token == CLOSE_STRING_INTERPOLATION && interpolations.isNotEmpty()) {
                     depth = interpolations.removeLast()
-                    closer[stack[depth]] = i
+                    val open = stack[depth]
+                    closer[open] = i
+                    opener[i] = open
                 } else if (closingToken(token) != null) {
                     if (token == OPEN_STRING_INTERPOLATION) interpolations.addLast(depth)
                     stack[depth++] = i
                 } else if (isCloser(token)) {
-                    if (depth > 0 && closingToken(tokens[stack[depth - 1]]) == token) closer[stack[--depth]] = i
-                    else depth = interpolations.lastOrNull()?.plus(1) ?: 0
+                    if (depth > 0 && closingToken(tokens[stack[depth - 1]]) == token) {
+                        val open = stack[--depth]
+                        closer[open] = i
+                        opener[i] = open
+                    } else depth = interpolations.lastOrNull()?.plus(1) ?: 0
                 }
             }
         }
@@ -301,6 +313,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 when (lookaheadToken(operator)) {
                     OP_ASSIGN -> true
                     OP_COLON -> annotations && token != UNDERSCORE && typeStartAfter(operator)
+                    NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
+                        token == LOWER_IDENT && whereAliasDeclarationAhead(name)
                     else -> false
                 }
             }
@@ -687,6 +701,118 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 else -> null
             }
 
+        @JvmStatic fun whereAliasAhead(b: PsiBuilder, level: Int): Boolean =
+            state(b).whereAliasDeclarationAhead(b.rawTokenIndex())
+
+        private fun State.whereAliasDeclarationAhead(start: Int): Boolean = whereAliasDeclarations.getOrPut(start) {
+            val name = next[start]
+            val segment = lookaheadToken(name)
+            if (segment != NO_SPACE_DOT_UPPER_IDENT && segment != DOT_UPPER_IDENT) return@getOrPut false
+            val tail = next[name]
+            val token = lookaheadToken(tail)
+            if (round(token)) lookaheadToken(afterGroup(tail)) == OP_COLON else token == OP_COLON
+        }
+
+        @JvmStatic fun countTypeGroup(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.typeGroups++
+            return true
+        }
+
+        @JvmStatic fun countWhereConstraint(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.whereConstraints++
+            return true
+        }
+
+        @JvmStatic fun whereConstraints(b: PsiBuilder, level: Int, elements: Parser): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            val previous = s.whereConstraintsStart
+            s.whereConstraintsStart = b.rawTokenIndex()
+            return try { elements.parse(b, level) } finally { s.whereConstraintsStart = previous }
+        }
+
+        @JvmStatic fun outerWhereCloser(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            val token = b.tokenType
+            if (token != RBRACK && token != RBRACE && token != RPAREN) return false
+            // Leave an enclosing delimiter to its caller, but recover past a closer inside the list.
+            s.work.lookaheadSteps++
+            return s.opener[b.rawTokenIndex()] < s.whereConstraintsStart
+        }
+
+        @JvmStatic fun whereMethodAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            return dottedLower(s.lookaheadToken(s.next[b.rawTokenIndex()]))
+        }
+
+        @JvmStatic fun whereMethodConstraintAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            if (s.whereConstraintsStart < 0 || b.tokenType != LOWER_IDENT) return false
+            val segment = s.next[b.rawTokenIndex()]
+            return dottedLower(s.lookaheadToken(segment)) && s.lookaheadToken(s.next[segment]) == OP_COLON
+        }
+
+        private fun dottedLower(token: IElementType?) = token == NO_SPACE_DOT_LOWER_IDENT || token == DOT_LOWER_IDENT
+
+        @JvmStatic fun whereFnComma(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            val name = s.next[b.rawTokenIndex()]
+            val token = s.lookaheadToken(name)
+            if (!typeStart(token) || s.dotDeclAhead(token, name, annotations = true)) return false
+            if (token != LOWER_IDENT) return true
+            val segment = s.next[name]
+            return when (s.lookaheadToken(segment)) {
+                OP_COLON, OP_ASSIGN -> false
+                NO_SPACE_DOT_LOWER_IDENT, DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
+                    s.lookaheadToken(s.next[segment]) != OP_COLON
+                else -> true
+            }
+        }
+
+        // Cache each comma in a visited suffix. Nested groups are single index jumps.
+        @JvmStatic fun typeFnCommasAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            var comma = b.rawTokenIndex()
+            s.typeCommaArrows[comma]?.let { return it }
+            val visited = ArrayList<Int>()
+            var arrow = false
+            while (true) {
+                val cached = s.typeCommaArrows[comma]
+                if (cached != null) {
+                    arrow = cached
+                    break
+                }
+                if (visited.size % 128 == 0) ProgressManager.checkCanceled()
+                visited.add(comma)
+                val tail = s.typePrimaryEnd(s.next[comma]) ?: break
+                when (s.lookaheadToken(tail)) {
+                    COMMA -> comma = tail
+                    OP_ARROW, OP_FAT_ARROW -> {
+                        arrow = true
+                        break
+                    }
+                    else -> break
+                }
+            }
+            visited.forEach { s.typeCommaArrows[it] = arrow }
+            return arrow
+        }
+
+        private fun State.typePrimaryEnd(start: Int): Int? {
+            return when (val token = lookaheadToken(start)) {
+                LPAREN, NO_SPACE_LPAREN, LBRACE, LBRACK -> afterGroup(start)
+                UNDERSCORE, NAMED_UNDERSCORE -> next[start]
+                LOWER_IDENT, UPPER_IDENT -> {
+                    val tail = tagHeadEnd(start, allowLower = true)
+                    if ((token == UPPER_IDENT || tail != next[start]) && lookaheadToken(tail) == NO_SPACE_LPAREN)
+                        afterGroup(tail)
+                    else tail
+                }
+                else -> null
+            }
+        }
+
         @JvmStatic fun rootTypeAhead(b: PsiBuilder, level: Int) = typeAhead(b, false)
         @JvmStatic fun blockTypeAhead(b: PsiBuilder, level: Int) = typeAhead(b, true)
 
@@ -707,12 +833,11 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return !requireTypeStart || typeStartAfter(i)
         }
 
-        private fun State.typeStartAfter(operator: Int): Boolean {
-            val start = lookaheadToken(next[operator])
-            return round(start) || when (start) {
-                LOWER_IDENT, UPPER_IDENT, LBRACK, LBRACE, UNDERSCORE, NAMED_UNDERSCORE -> true
-                else -> false
-            }
+        private fun State.typeStartAfter(operator: Int): Boolean = typeStart(lookaheadToken(next[operator]))
+
+        private fun typeStart(token: IElementType?): Boolean = round(token) || when (token) {
+            LOWER_IDENT, UPPER_IDENT, LBRACK, LBRACE, UNDERSCORE, NAMED_UNDERSCORE -> true
+            else -> false
         }
 
         @JvmStatic fun missingRecordComma(b: PsiBuilder, level: Int): Boolean {

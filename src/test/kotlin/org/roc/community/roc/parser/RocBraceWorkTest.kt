@@ -29,7 +29,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
 
     private fun measured(
         source: String, bodies: Int, scans: Int, clean: Boolean = true, minLookaheadSteps: Int = 0,
-        minPipeSuffixSteps: Int = 0, maxCommentPasses: Int = 4, checkWork: (RocParserUtil.Work) -> Unit = {},
+        minPipeSuffixSteps: Int = 0, maxCommentPasses: Int = 4, lookaheadFactor: Int = 2, checkWork: (RocParserUtil.Work) -> Unit = {},
     ): ASTNode {
         val lexer = RocLexerAdapter().apply { start(source) }
         var tokens = 0
@@ -52,7 +52,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         assertEquals(source, tokens + 1, work.indexReads)
         assertEquals("Brace body entries in $source", bodies, work.bodies)
         assertTrue(source, work.scanSteps <= tokens)
-        assertTrue(counts, work.lookaheadSteps in minLookaheadSteps..(2 * tokens))
+        assertTrue(counts, work.lookaheadSteps in minLookaheadSteps..(lookaheadFactor * tokens))
         // Statement parsing can revisit comments. Brace depth must not add visits.
         assertTrue(counts, commentSkips <= maxCommentPasses * comments)
         assertTrue(source, work.predicates in bodies..(4 * tokens))
@@ -63,6 +63,66 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         assertEquals(source, clean, tree.count(TokenType.ERROR_ELEMENT) == 0)
         checkWork(work)
         return tree
+    }
+
+    fun testLinearTypeDepth() {
+        for (depth in listOf(4, 8, 16, 32, 64)) {
+            for (closed in listOf(true, false)) {
+                val suffix = if (closed) ")".repeat(depth) else ""
+                val tree = measured("x : " + "Wrap(".repeat(depth) + "T" + suffix + "\nkept = 0",
+                    0, 0, clean = closed, minLookaheadSteps = depth, lookaheadFactor = 6) {
+                    assertEquals("type groups at depth $depth, closed=$closed", depth, it.typeGroups)
+                }
+                assertEquals(1, tree.count(VALUE_DECL))
+            }
+        }
+    }
+
+    fun testLinearTypeWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val arguments = List(width) { "Arg(T)" }.joinToString(", ")
+            for (closer in listOf(")", "")) {
+                val tree = measured("x : Wrap($arguments$closer\nkept = 0", 0, 0, clean = closer.isNotEmpty(),
+                    minLookaheadSteps = width, lookaheadFactor = 4) {
+                    assertEquals("type groups at width $width", width + 1, it.typeGroups)
+                }
+                assertEquals(1, tree.count(VALUE_DECL))
+            }
+            for (result in listOf(" U", "")) {
+                val constraints = List(width) { "a.f : Wrap(T) ->$result, a.Json.Alias(T)" }.joinToString(", ")
+                measured("x : T where [$constraints]", 0, 0, clean = result.isNotEmpty(),
+                    minLookaheadSteps = width * 2, lookaheadFactor = 3) {
+                    assertEquals("where constraints at width $width", width * 2, it.whereConstraints)
+                    assertEquals("where type groups at width $width", width * 2, it.typeGroups)
+                }
+            }
+        }
+    }
+
+    fun testLinearWhereMethodArgumentWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val arguments = List(width) { "T" }.joinToString(", ")
+            val tree = measured("x : T where [a.f : $arguments -> U, a.Alias(T)]", 0, 0,
+                minLookaheadSteps = width, lookaheadFactor = 3) {
+                assertEquals("where constraints at argument width $width", 2, it.whereConstraints)
+                assertEquals("type groups at argument width $width", 1, it.typeGroups)
+            }
+            assertEquals(1, tree.count(WHERE_METHOD))
+            assertEquals(1, tree.count(FUNCTION_TYPE))
+        }
+    }
+
+    fun testLinearWhereBracketRecovery() {
+        for (depth in listOf(8, 16, 32, 64)) {
+            val junk = "[".repeat(depth) + "V" + "]".repeat(depth)
+            val tree = measured("f : A where [a.f : T $junk, a.g : W]\ng = 1", 0, 0,
+                clean = false, minLookaheadSteps = depth, lookaheadFactor = 3) {
+                assertEquals("where constraints at bracket depth $depth", 2, it.whereConstraints)
+                assertEquals("type groups at bracket depth $depth", 0, it.typeGroups)
+            }
+            assertEquals(2, tree.count(WHERE_METHOD))
+            assertEquals(1, tree.count(VALUE_DECL))
+        }
     }
 
     fun testLinearWork() {

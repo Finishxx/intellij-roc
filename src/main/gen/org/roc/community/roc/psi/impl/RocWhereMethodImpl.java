@@ -76,9 +76,9 @@ public class RocWhereMethodImpl extends ASTWrapperPsiElement implements RocWhere
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getLowerIdent() {
-    return findNotNullChildByType(LOWER_IDENT);
+    return findChildByType(LOWER_IDENT);
   }
 
   @Override

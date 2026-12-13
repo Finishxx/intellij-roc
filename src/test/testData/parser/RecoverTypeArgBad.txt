@@ -12,8 +12,10 @@ FILE
           PsiElement(UPPER_IDENT)('I32')
         PsiElement(,)(',')
         PsiWhiteSpace(' ')
-        PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected, got '%'
+        PsiErrorElement:'%' unexpected
           PsiElement(%)('%')
+        PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected, got ','
+          <empty list>
         PsiElement(,)(',')
         PsiWhiteSpace(' ')
         RocTypeReferenceImpl(TYPE_REFERENCE)

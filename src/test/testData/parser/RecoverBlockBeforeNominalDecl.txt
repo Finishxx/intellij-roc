@@ -16,7 +16,7 @@ FILE
         RocTypeReferenceImpl(TYPE_REFERENCE)
           PsiElement(UPPER_IDENT)('T')
       PsiWhiteSpace('\n    ')
-      PsiErrorElement:',', '->', '=>', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or where expected, got '@'
+      PsiErrorElement:<function type>, NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or where expected, got '@'
         PsiElement(BAD_CHARACTER)('@')
       PsiWhiteSpace('\n    ')
       RocValueDeclImpl(VALUE_DECL)

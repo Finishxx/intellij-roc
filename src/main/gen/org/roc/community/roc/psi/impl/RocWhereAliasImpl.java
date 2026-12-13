@@ -29,20 +29,14 @@ public class RocWhereAliasImpl extends ASTWrapperPsiElement implements RocWhereA
 
   @Override
   @Nullable
-  public PsiElement getDotUpperIdent() {
-    return findChildByType(DOT_UPPER_IDENT);
+  public RocTypeArguments getTypeArguments() {
+    return findChildByClass(RocTypeArguments.class);
   }
 
   @Override
   @NotNull
   public PsiElement getLowerIdent() {
     return findNotNullChildByType(LOWER_IDENT);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getNoSpaceDotUpperIdent() {
-    return findChildByType(NO_SPACE_DOT_UPPER_IDENT);
   }
 
 }

@@ -134,6 +134,63 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     @Test
     fun testAnnotationWhere() = doTest(true, true)
 
+    @Test
+    fun testTypeReferencePositions() = doTest(true, true)
+
+    @Test
+    fun testWhereAliasDeclarations() = doTest(true, true)
+
+    @Test
+    fun testWhereMethodCommaOwnership() = doTest(true, true)
+
+    @Test
+    fun testWhereAliasExpressionHeads() = doTest(true, true)
+
+    @Test
+    fun testRecoverTypeVariableApplication() = doTest(true)
+
+    @Test
+    fun testRecoverWhereAliasDeclarations() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodComma() = doTest(true)
+
+    @Test
+    fun testRecoverWhereAndTypeClosers() = doTest(true)
+
+    @Test
+    fun testRecoverWhereAliasHeads() = doTest(true)
+
+    @Test
+    fun testRecoverWhereAliasArgumentBeforeMethod() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodAfterJunkGroup() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodAfterVariableGroup() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodAfterJunkBracketGroup() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodAfterNestedJunkBracketGroup() = doTest(true)
+
+    @Test
+    fun testRecoverWhereBeforeTypeDeclaration() = doTest(true)
+
+    @Test
+    fun testRecoverWhereBeforeAliasDeclaration() = doTest(true)
+
+    @Test
+    fun testWhereAliasNotBraceBlockMarker() = doTest(true)
+
+    @Test
+    fun testRecoverHeaderBeforeWhereAlias() = doTest(true)
+
+    @Test
+    fun testRecoverWhereBeforeBlockCloser() = doTest(true)
+
     // -- imports (M2) --
 
     @Test

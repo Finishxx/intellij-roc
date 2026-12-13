@@ -31,7 +31,7 @@ public interface RocWhereMethod extends PsiElement {
   @Nullable
   PsiElement getDotLowerIdent();
 
-  @NotNull
+  @Nullable
   PsiElement getLowerIdent();
 
   @Nullable
