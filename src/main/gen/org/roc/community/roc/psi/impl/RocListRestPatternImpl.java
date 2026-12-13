@@ -33,4 +33,10 @@ public class RocListRestPatternImpl extends ASTWrapperPsiElement implements RocL
     return findChildByType(LOWER_IDENT);
   }
 
+  @Override
+  @Nullable
+  public PsiElement getNamedUnderscore() {
+    return findChildByType(NAMED_UNDERSCORE);
+  }
+
 }

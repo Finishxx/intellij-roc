@@ -26,6 +26,9 @@ public interface RocRecordPatternField extends PsiElement {
   RocRecordPattern getRecordPattern();
 
   @Nullable
+  RocRestPattern getRestPattern();
+
+  @Nullable
   RocString getString();
 
   @Nullable
@@ -36,6 +39,9 @@ public interface RocRecordPatternField extends PsiElement {
 
   @Nullable
   RocUnderscorePattern getUnderscorePattern();
+
+  @Nullable
+  RocVarPattern getVarPattern();
 
   @Nullable
   PsiElement getLowerIdent();

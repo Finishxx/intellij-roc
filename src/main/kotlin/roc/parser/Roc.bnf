@@ -172,7 +172,8 @@ private exprFirst ::= INT | FLOAT | SINGLE_QUOTE | STRING_START | MULTILINE_STRI
 private exposedItemFirst ::= LOWER_IDENT | UPPER_IDENT
 private patternFirst ::= UNDERSCORE | LOWER_IDENT | NAMED_UNDERSCORE | UPPER_IDENT
                        | INT | FLOAT | SINGLE_QUOTE | STRING_START
-                       | LBRACK | LBRACE | NO_SPACE_LPAREN | LPAREN
+                       | LBRACK | LBRACE | NO_SPACE_LPAREN | LPAREN | KW_VAR
+private patternElementFirst ::= patternFirst | DOUBLE_DOT
 private typeAnnoFirst ::= UPPER_IDENT | LOWER_IDENT | UNDERSCORE | NAMED_UNDERSCORE
                         | LBRACE | LBRACK | NO_SPACE_LPAREN | LPAREN
 private typeParamFirst ::= LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE
@@ -181,10 +182,10 @@ private typeParamFirst ::= LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE
 private exprBracketRecover    ::= !(RBRACK | exprFirst)
 private exprParenRecover      ::= !(RPAREN | exprFirst)
 private exposedItemRecover    ::= !(exposedListEnd | exposedItemFirst)
-private patternBracketRecover ::= !(RBRACK | DOUBLE_DOT | patternFirst)
-private patternParenRecover   ::= !(RPAREN | patternFirst)
-private matchBranchRecover    ::= !(RBRACE | patternFirst)
-private lambdaParamRecover    ::= !(OP_BAR | patternFirst)
+private patternBracketRecover ::= !(RBRACK | patternElementFirst)
+private patternParenRecover   ::= !(RPAREN | patternElementFirst)
+private matchBranchRecover    ::= !(RBRACE | patternElementFirst)
+private lambdaParamRecover    ::= !(OP_BAR | patternElementFirst)
 private typeAnnoParenRecover  ::= !(RPAREN | typeAnnoFirst)
 private typeParamParenRecover ::= !(RPAREN | typeParamFirst)
 private recordPatternRecover  ::= !(RBRACE | DOUBLE_DOT | LOWER_IDENT)
@@ -195,9 +196,9 @@ private recordTypeFieldRecover ::= !(RBRACE | DOUBLE_DOT | LOWER_IDENT)
 private tagUnionMemberRecover  ::= !(RBRACK | DOUBLE_DOT | UPPER_IDENT)
 // Stop at the next entry, the closer, or a token that leads out of the list.
 private headerListEnd          ::= KW_REQUIRES | KW_EXPOSES | KW_PACKAGES | KW_PROVIDES | KW_HOSTED | KW_TARGETS
-                                 | statementKeyword | simpleDeclStart
+                                 | statementKeyword | simpleDeclStart | upperValueDeclStart
 // Annotation starts are not boundaries in brace lists, which have colon-separated entries.
-private headerDeclarationStart ::= statementKeyword | annotationStart | typeHeaderStart
+private headerDeclarationStart ::= statementKeyword | annotationStart | typeHeaderStart | upperValueDeclStart
 private exposedListEnd         ::= RBRACK | LBRACE | headerListEnd | headerDeclarationStart
 private headerBraceEnd         ::= RBRACE | headerListEnd
 private braceLowerIdentRecover ::= !(headerBraceEnd | LOWER_IDENT)
@@ -215,8 +216,9 @@ private statementKeyword ::= KW_IMPORT | KW_VAR | KW_DBG | KW_EXPECT | forKeywor
 private simpleDeclStart ::= (LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE) OP_ASSIGN
 private annotationStart ::= (LOWER_IDENT | NAMED_UNDERSCORE) OP_COLON
 private typeHeaderStart ::= UPPER_IDENT (typeDeclOperator | NO_SPACE_LPAREN | LPAREN)
+private upperValueDeclStart ::= &UPPER_IDENT <<rootValueAhead>>
 private rootDeclarationFirst ::= simpleDeclStart | annotationStart | typeHeaderStart
-                               | UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT | LBRACE | LPAREN
+                               | upperValueDeclStart | LBRACE | LPAREN
 private rootStmtFirst ::= statementKeyword | rootDeclarationFirst
 private blockStmtFirst ::= KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirst
 // Only blocks stop on `}`. A stray `}` at root is junk to skip.
@@ -269,9 +271,9 @@ private plainStringRecover ::= !(STRING_PART | STRING_END | KW_AS | OP_COLON | R
 
 string ::= stringText literalTypeSuffix?
 private stringText ::= STRING_START <<countStringEntry>> stringElement* STRING_END { pin=1 }
-patternString ::= STRING_START <<countStringEntry>> patternStringElement* STRING_END { pin=1 elementType=string }
+patternString ::= STRING_START <<countPatternPrimary>> <<countStringEntry>> patternStringElement* STRING_END { pin=1 elementType=string }
 private patternStringElement ::= STRING_PART | patternInterpolation
-patternInterpolation ::= <<recoverInterpolation interpolationBody>> CLOSE_STRING_INTERPOLATION {
+patternInterpolation ::= <<patternCapture>> CLOSE_STRING_INTERPOLATION {
   pin=1 elementType=stringInterpolation
 }
 private stringElement ::= STRING_PART | recoveredStringInterpolation
@@ -284,8 +286,7 @@ private interpolationBody ::= OPEN_STRING_INTERPOLATION expr { pin=1 }
 
 // Line-oriented multiline string (Parser.zig parseMultiLineStringExpr 3437). One MULTILINE_STRING_START
 // per line — from `"""` or the Zig-style `\\` prefix — with no close token; the EOL between lines is
-// whitespace trivia, so consecutive line-starts stitch into one node here. Named *Expr to join the
-// expression engine; expr-only (multiline-in-pattern is a later-phase reject, like interpolation).
+// whitespace trivia, so consecutive line-starts stitch into one expression node.
 multilineStringExpr ::= MULTILINE_STRING_START <<countStringEntry>> multilineStringPart* multilineLiteralTypeSuffix? { pin=1 }
 private multilineStringPart ::= STRING_PART | recoveredStringInterpolation | MULTILINE_STRING_START
 
@@ -337,7 +338,7 @@ private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 // Associated blocks contain declarations, not bare expressions.
 associatedBlock ::= DOT LBRACE associatedItemElem* RBRACE { pin=2 }
 private associatedItemElem ::= !RBRACE associatedItem { pin=1 recoverWhile=associatedItemRecover }
-private associatedItem ::= expectStmt | valueAnnotation | typeDecl | valueDecl
+private associatedItem ::= expectStmt | valueAnnotation | rootTypeDecl | valueDecl
 
 typeHeader     ::= UPPER_IDENT typeHeaderArgs?
 typeHeaderArgs ::= (NO_SPACE_LPAREN | LPAREN) typeHeaderArg* RPAREN { pin=1 }
@@ -368,19 +369,15 @@ whereAlias  ::= LOWER_IDENT (NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT)
 // The guard checks the assignment separator without parsing the pattern.
 valueDecl ::= <<blockValueAhead>> patternNoAlts valueBody { pin=1 }
 
-// Root declarations restrict the outer pattern. Patterns inside the group keep their own rules.
-rootValueDecl ::= <<rootValueAhead>> rootDeclPattern valueBody { pin=1 elementType=valueDecl }
+// The root guard restricts the outer pattern. Groups keep their own rules.
+rootValueDecl ::= <<rootValueAhead>> patternPrimary valueBody { pin=1 elementType=valueDecl }
 private valueBody ::= OP_ASSIGN expr { pin=1 }
-private rootDeclPattern ::= identPattern | underscorePattern | recordPattern | rootTuplePattern | appliedTagPattern
-// A root group starts with a spaced or line-start `(`. An adjacent `(` continues the previous statement.
-rootTuplePattern ::= LPAREN tuplePatternElem* RPAREN { pin=1 elementType=tuplePattern }
-appliedTagPattern ::= UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT* tagPatternArgs { elementType=tagPattern }
 
 // The annotation alternative claims `var x : T`. A block initializer commits at `=`.
 // A missing initializer leaves a following declaration or annotation start to the next statement.
 varDecl ::= KW_VAR LOWER_IDENT varInitializer? { pin=1 }
 private varInitializer ::= OP_ASSIGN varValue { pin=1 }
-private varValue ::= !(simpleDeclStart | annotationStart) expr { name="initializer expression" }
+private varValue ::= !(simpleDeclStart | annotationStart | upperValueDeclStart) expr { name="initializer expression" }
 rootVarDecl ::= KW_VAR LOWER_IDENT varInitializer { pin=1 elementType=varDecl }
 
 // == keyword statements =====================================
@@ -397,8 +394,13 @@ dbgStmt    ::= KW_DBG expr { pin=1 }
 forStmt    ::= forKeyword forOperands { pin=1 }
 
 // == patterns ===============================================
-private pattern       ::= patternPrimary (alternativesSuffix | asSuffix)?
+// Record fields inherit the caller's mode. Round and square groups and match branches enable alternatives.
+private pattern ::= patternPrimary patternSuffix?
+private patternSuffix ::= (<<patternAlternativesAllowed>> alternativesSuffix) | asSuffix
 private patternNoAlts ::= patternPrimary asSuffix?
+// The unreachable arm exposes the pattern's children to PSI generation.
+private scopedPattern ::= <<withPatternAlternatives pattern>> | patternPsiOnly
+private patternPsiOnly ::= !() pattern
 
 // A suffix wraps the primary only when it matches.
 left alternativesSuffix ::= (OP_BAR patternPrimary)+ { elementType=alternativesPattern }
@@ -406,41 +408,45 @@ left asSuffix ::= KW_AS LOWER_IDENT { elementType=asPattern }
 fake alternativesPattern ::= patternPrimary (OP_BAR patternPrimary)+
 fake asPattern ::= patternPrimary KW_AS LOWER_IDENT
 
-// All first-sets are disjoint, so ordering is irrelevant and there is no
-// intra-primary backtracking.
-private patternPrimary ::= underscorePattern
-                         | identPattern
-                         | tagPattern
-                         | literalPattern
-                         | patternString
-                         | listPattern
-                         | recordPattern
-                         | tuplePattern
+// Each primary has a distinct start. Count it after consuming that start, without a dispatch marker.
+private patternPrimary ::= underscorePattern | identPattern | tagPattern | literalPattern | patternString
+                         | listPattern | recordPattern | tuplePattern | restPattern | varPattern
 
-identPattern      ::= LOWER_IDENT | NAMED_UNDERSCORE   // both are `.ident` in Roc
-underscorePattern ::= UNDERSCORE                       // `_`
-literalPattern    ::= INT | FLOAT | SINGLE_QUOTE       // string literal reuses `string`
+identPattern      ::= (LOWER_IDENT | NAMED_UNDERSCORE) <<countPatternPrimary>>
+underscorePattern ::= UNDERSCORE <<countPatternPrimary>>
+literalPattern    ::= (INT | FLOAT | SINGLE_QUOTE) <<countPatternPrimary>> literalTypeSuffix?
+varPattern        ::= KW_VAR <<countPatternPrimary>> (LOWER_IDENT | <<rejectVarPatternName>>) { pin=1 }
+restPattern       ::= DOUBLE_DOT <<countPatternPrimary>> (restAlias | <<rejectRestName>>)?
+private restAlias ::= KW_AS (LOWER_IDENT | NAMED_UNDERSCORE) { pin=1 }
 
-// `Ok`, `Json.Ok`, `Pair(x, y)`. Qualifier chain = lexer dotted-upper tokens
-tagPattern     ::= UPPER_IDENT NO_SPACE_DOT_UPPER_IDENT* tagPatternArgs?
+// A qualified tag head ends in an uppercase segment.
+tagPattern ::= qualifiedTagHead <<countPatternPrimary>> tagPatternTail
+private tagPatternTail ::= tagPatternArgs | nominalPatternBacking | emptyTagPatternTail
+private emptyTagPatternTail ::= ()
+private qualifiedTagHead ::= UPPER_IDENT <<countPatternTagHead>> (NO_SPACE_DOT_LOWER_IDENT* NO_SPACE_DOT_UPPER_IDENT)*
+nominalPatternBacking ::= <<dotPatternAhead>> DOT (tagPatternArgs | nominalRecordPattern) { pin=2 }
 tagPatternArgs ::= <<tagArguments>> NO_SPACE_LPAREN tagPatternArg* RPAREN { pin=2 }
-private tagPatternArg ::= !RPAREN pattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
+private tagPatternArg ::= !RPAREN scopedPattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
 
 // `[a, b]`, `[1, 2, .. as rest]`, `[..]`. List rest is `.. as name` (new syntax).
-listPattern             ::= LBRACK listPatternElem* RBRACK { pin=1 }
-private listPatternElem ::= !RBRACK (listRestPattern | pattern) (COMMA | &RBRACK) { pin=1 recoverWhile=patternBracketRecover }
-listRestPattern         ::= DOUBLE_DOT (KW_AS LOWER_IDENT)?
+listPattern             ::= LBRACK <<countPatternPrimary>> listPatternElem* RBRACK { pin=1 }
+private listPatternElem ::= !RBRACK (listRestPattern | <<withPatternAlternatives pattern>> | patternPsiOnly) (COMMA | &RBRACK) { pin=1 recoverWhile=patternBracketRecover }
+listRestPattern ::= DOUBLE_DOT (KW_AS (LOWER_IDENT | NAMED_UNDERSCORE | <<rejectRestWildcard>>)?
+                                | <<rejectRestName>>)?
 
 // `{ name, age }`, `{ name: n }`, `{ x, ..rest }`. NB record rest is `..name`
 // directly (no `as`), unlike list rest.
-recordPattern      ::= LBRACE recordPatternElem* RBRACE { pin=1 }
+recordPattern      ::= LBRACE <<countPatternPrimary>> recordPatternElem* RBRACE { pin=1 }
+// A nominal record backing uses the same fields but does not start a separate primary.
+nominalRecordPattern ::= LBRACE recordPatternElem* RBRACE { pin=1 elementType=recordPattern }
 private recordPatternElem ::= !RBRACE recordPatternField (COMMA | &RBRACE) { pin=1 recoverWhile=recordPatternRecover }
 recordPatternField ::= DOUBLE_DOT LOWER_IDENT?
-                     | LOWER_IDENT (OP_COLON pattern)?
+                     | LOWER_IDENT recordPatternValue?
+private recordPatternValue ::= OP_COLON pattern { pin=1 }
 
 // `(a, b)`, `(a)`. A standalone '(' may be spaced or no-space.
-tuplePattern ::= (NO_SPACE_LPAREN | LPAREN) tuplePatternElem* RPAREN { pin=1 }
-private tuplePatternElem ::= !RPAREN pattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
+tuplePattern ::= (NO_SPACE_LPAREN | LPAREN) <<countPatternPrimary>> tuplePatternElem* RPAREN { pin=1 }
+private tuplePatternElem ::= !RPAREN scopedPattern (COMMA | &RPAREN) { pin=1 recoverWhile=patternParenRecover }
 
 // == type annotations =======================================
 // Faithful to parseTypeAnno (roc-lang/src/parse/Parser.zig). The arrow function is the
@@ -647,11 +653,11 @@ private fullMatchSubject ::= !<<matchDeclarationAhead>> expr
 private matchSubjectEnd ::= &(LBRACE | <<matchDeclarationAhead>> | matchSubjectBranchStart
                            | statementKeyword | RBRACE | RBRACK | RPAREN | CLOSE_STRING_INTERPOLATION | STRING_END
                            | KW_ELSE | COMMA | OP_ARROW | OP_FAT_ARROW)
-private matchSubjectBranchStart ::= &patternFirst <<matchBranchAhead>>
+private matchSubjectBranchStart ::= &patternElementFirst <<matchBranchAhead>>
 // A matched brace followed by '=' belongs to declaration dispatch, not to the match.
 private matchBranches ::= &LBRACE !<<matchDeclarationAhead>> LBRACE matchBranchElem+ RBRACE { pin=3 }
 private matchBranchElem ::= !RBRACE matchBranch COMMA? { pin=1 recoverWhile=matchBranchRecover }
-matchBranch ::= pattern matchGuard? matchSeparator expr { pin=1 }
+matchBranch ::= scopedPattern matchGuard? matchSeparator expr { pin=1 }
 private matchGuard ::= KW_IF <<guardExpression expr>> { pin=1 }
 private matchSeparator ::= OP_FAT_ARROW | <<wrongMatchSeparator>>
 
@@ -660,7 +666,7 @@ private matchSeparator ::= OP_FAT_ARROW | <<wrongMatchSeparator>>
 // and there is no `||` token — logical-or is KW_OR — so `||` lexes as two OP_BAR).
 // Params use the comma-list template (see "error recovery" header), except the closer is OP_BAR —
 // the SAME token as the opener (every other list has a distinct bracket closer). Safe because
-// patternFirst excludes OP_BAR, so !OP_BAR / &OP_BAR separate a param from the closing bar; the `*`
+// patternElementFirst excludes OP_BAR, so !OP_BAR / &OP_BAR separate a param from the closing bar; the `*`
 // loop makes the no-arg `||` fall out with zero iterations (no `?` wrapper). Element is patternNoAlts
 // (NOT `pattern`): a top-level `|` alternative would collide with the bar. `pin` on lambdaExpr keeps
 // the node on a missing closing bar — safe since OP_BAR selects lambda uniquely among expr arms.

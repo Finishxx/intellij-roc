@@ -65,6 +65,12 @@ public class RocTagPatternArgsImpl extends ASTWrapperPsiElement implements RocTa
 
   @Override
   @NotNull
+  public List<RocRestPattern> getRestPatternList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocRestPattern.class);
+  }
+
+  @Override
+  @NotNull
   public List<RocString> getStringList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocString.class);
   }
@@ -85,6 +91,12 @@ public class RocTagPatternArgsImpl extends ASTWrapperPsiElement implements RocTa
   @NotNull
   public List<RocUnderscorePattern> getUnderscorePatternList() {
     return PsiTreeUtil.getChildrenOfTypeAsList(this, RocUnderscorePattern.class);
+  }
+
+  @Override
+  @NotNull
+  public List<RocVarPattern> getVarPatternList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocVarPattern.class);
   }
 
   @Override

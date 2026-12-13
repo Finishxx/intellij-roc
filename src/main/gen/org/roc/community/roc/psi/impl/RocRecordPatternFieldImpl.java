@@ -65,6 +65,12 @@ public class RocRecordPatternFieldImpl extends ASTWrapperPsiElement implements R
 
   @Override
   @Nullable
+  public RocRestPattern getRestPattern() {
+    return findChildByClass(RocRestPattern.class);
+  }
+
+  @Override
+  @Nullable
   public RocString getString() {
     return findChildByClass(RocString.class);
   }
@@ -85,6 +91,12 @@ public class RocRecordPatternFieldImpl extends ASTWrapperPsiElement implements R
   @Nullable
   public RocUnderscorePattern getUnderscorePattern() {
     return findChildByClass(RocUnderscorePattern.class);
+  }
+
+  @Override
+  @Nullable
+  public RocVarPattern getVarPattern() {
+    return findChildByClass(RocVarPattern.class);
   }
 
   @Override

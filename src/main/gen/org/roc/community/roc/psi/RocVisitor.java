@@ -219,6 +219,10 @@ public class RocVisitor extends PsiElementVisitor {
     visitExpr(o);
   }
 
+  public void visitNominalPatternBacking(@NotNull RocNominalPatternBacking o) {
+    visitPsiElement(o);
+  }
+
   public void visitOptionalFieldAccessExpr(@NotNull RocOptionalFieldAccessExpr o) {
     visitExpr(o);
   }
@@ -336,6 +340,10 @@ public class RocVisitor extends PsiElementVisitor {
   }
 
   public void visitRequiresForClause(@NotNull RocRequiresForClause o) {
+    visitPsiElement(o);
+  }
+
+  public void visitRestPattern(@NotNull RocRestPattern o) {
     visitPsiElement(o);
   }
 
@@ -484,6 +492,10 @@ public class RocVisitor extends PsiElementVisitor {
   }
 
   public void visitVarDecl(@NotNull RocVarDecl o) {
+    visitPsiElement(o);
+  }
+
+  public void visitVarPattern(@NotNull RocVarPattern o) {
     visitPsiElement(o);
   }
 

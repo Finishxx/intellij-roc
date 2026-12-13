@@ -537,7 +537,8 @@ class RocLexer implements FlexLexer {
   /* user code: */
   private static final int STR_SINGLE = 0;
   private static final int STR_MULTI = 1;
-  private static final int BRACE = 2;
+  private static final int BRACE_SINGLE = 2;
+  private static final int BRACE_MULTI = 3;
   private final java.util.ArrayDeque<Integer> interpStack = new java.util.ArrayDeque<>();
 
   // The code states encode all context for whitespace-sensitive tokens.
@@ -678,10 +679,36 @@ class RocLexer implements FlexLexer {
     return tok(OPEN_STRING_INTERPOLATION);
   }
 
+  private IElementType openCurly() {
+    if (!interpStack.isEmpty()) {
+      int top = interpStack.peek();
+      interpStack.push(top == STR_SINGLE || top == BRACE_SINGLE ? BRACE_SINGLE : BRACE_MULTI);
+    }
+    return tok(LBRACE);
+  }
+
+  // A quote followed only by horizontal space and EOL cannot open a single-line string.
+  // If it follows this brace and a plain string tail, keep it as the containing quote.
+  private boolean orphanStringEndAhead() {
+    int i = 0;
+    while (true) {
+      char c = peek(i);
+      if (c == '"') break;
+      if (!(isNameStart(c) && c != '$' || isDigit(c) || c == ' ' || c == '\t')) return false;
+      i++;
+    }
+    char c;
+    do { c = peek(++i); } while (c == ' ' || c == '\t');
+    return zzMarkedPos + i == zzEndRead || c == '\n' || (c == '\r' && peek(i + 1) == '\n');
+  }
+
   private IElementType closeCurly() {
     if (!interpStack.isEmpty()) {
       int top = interpStack.pop();
-      if (top != BRACE) {
+      if (top == BRACE_SINGLE && orphanStringEndAhead()) {
+        do { top = interpStack.pop(); } while (top == BRACE_SINGLE);
+      }
+      if (top == STR_SINGLE || top == STR_MULTI) {
         yybegin(top == STR_MULTI ? IN_MULTILINE_STRING : IN_STRING);
         return CLOSE_STRING_INTERPOLATION;
       }
@@ -1077,7 +1104,7 @@ class RocLexer implements FlexLexer {
           // fall through
           case 126: break;
           case 30:
-            { if (!interpStack.isEmpty()) interpStack.push(BRACE); return tok(LBRACE);
+            { return openCurly();
             }
           // fall through
           case 127: break;

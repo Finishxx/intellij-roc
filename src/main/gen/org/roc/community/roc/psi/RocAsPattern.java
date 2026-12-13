@@ -20,6 +20,9 @@ public interface RocAsPattern extends PsiElement {
   RocRecordPattern getRecordPattern();
 
   @Nullable
+  RocRestPattern getRestPattern();
+
+  @Nullable
   RocString getString();
 
   @Nullable
@@ -30,6 +33,9 @@ public interface RocAsPattern extends PsiElement {
 
   @Nullable
   RocUnderscorePattern getUnderscorePattern();
+
+  @Nullable
+  RocVarPattern getVarPattern();
 
   @NotNull
   PsiElement getLowerIdent();

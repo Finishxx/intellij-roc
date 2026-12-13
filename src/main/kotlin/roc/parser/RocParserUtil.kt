@@ -17,16 +17,39 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var lookaheadSteps = 0
         var bodies = 0
         var tagArguments = 0
+        var patternPrimaries = 0
+        var patternTagHeads = 0
         var pipeSuffixSteps = 0
         var ifConditions = 0
         var ifBodies = 0
         var stringEntries = 0
         var interpolationSkipSteps = 0
+        var interpolationBoundaryChecks = 0
         var matchSubjectSkipSteps = 0
         lateinit var scans: IntArray
     }
 
     private class RecordRecovery(var stop: Int = -1)
+
+    // Present the indexed closer as EOF to the payload, including Grammar-Kit's recovery loops.
+    // Use the original delegate so nested interpolations do not stack boundary checks.
+    private class InterpolationBuilder(b: Builder, private val end: Int, private val work: Work) :
+        Builder(b.delegate, b.state, b.parser) {
+        private fun beforeEnd(steps: Int = 0): Boolean {
+            work.interpolationBoundaryChecks++
+            return rawTokenIndex() + steps < end
+        }
+
+        override fun getTokenType(): IElementType? {
+            val token = super.getTokenType()
+            return if (beforeEnd()) token else null
+        }
+
+        override fun eof() = tokenType == null
+        override fun getTokenText(): String? = if (eof()) null else super.getTokenText()
+        override fun rawLookup(steps: Int): IElementType? =
+            if (beforeEnd(steps)) super.rawLookup(steps) else null
+    }
 
     private class State(val beforeBrace: ((PsiBuilder) -> Unit)?) {
         val work = Work()
@@ -38,6 +61,9 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var specialEntry = -1
         var recordRecovery: RecordRecovery? = null
         var inMatchGuard = false
+        var patternAlternativeScopes = 0
+        val appliedDeclarations = HashMap<Int, Boolean>()
+        val matchBranchHeads = HashMap<Int, Boolean>()
 
         fun index(builder: PsiBuilder) {
             val start = builder.rawTokenIndex()
@@ -51,6 +77,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             decisions = arrayOfNulls(tokens.size)
             work.scans = IntArray(tokens.size)
             val stack = IntArray(tokens.size)
+            val interpolations = ArrayDeque<Int>()
             var depth = 0
             var previous = -1
             for ((i, token) in tokens.withIndex()) {
@@ -61,10 +88,16 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 if (previous >= 0) next[previous] = i
                 previousSignificant[i] = previous
                 previous = i
-                if (closingToken(token) != null) stack[depth++] = i
-                else if (isCloser(token)) {
+                // The lexer matches interpolation braces even if brackets in the payload are malformed.
+                if (token == CLOSE_STRING_INTERPOLATION && interpolations.isNotEmpty()) {
+                    depth = interpolations.removeLast()
+                    closer[stack[depth]] = i
+                } else if (closingToken(token) != null) {
+                    if (token == OPEN_STRING_INTERPOLATION) interpolations.addLast(depth)
+                    stack[depth++] = i
+                } else if (isCloser(token)) {
                     if (depth > 0 && closingToken(tokens[stack[depth - 1]]) == token) closer[stack[--depth]] = i
-                    else depth = 0
+                    else depth = interpolations.lastOrNull()?.plus(1) ?: 0
                 }
             }
         }
@@ -96,7 +129,11 @@ class RocParserUtil : GeneratedParserUtilBase() {
                     t == OP_BAR && !colon -> lambda = !lambda
                     t == COMMA && !lambda -> pending = true
                     t == OP_ARROW || t == OP_FAT_ARROW -> pending = false
-                    t == LOWER_IDENT && token(next[i]) == OP_ASSIGN && (colon || pending) -> return pending
+                    (colon || pending) && when (t) {
+                        LOWER_IDENT -> token(next[i]) == OP_ASSIGN
+                        UPPER_IDENT -> appliedDeclarationAhead(i)
+                        else -> false
+                    } -> return pending
                 }
                 i = next[i]
             }
@@ -180,6 +217,20 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun dotRecordAhead(b: PsiBuilder, level: Int) = dotTail(b) == LBRACE
 
+        @JvmStatic fun dotPatternAhead(b: PsiBuilder, level: Int): Boolean {
+            if (b.tokenType != DOT) return false
+            val s = state(b)
+            return s.nominalBacking(b.rawTokenIndex()) != null
+        }
+
+        private fun State.nominalBacking(dot: Int): Int? {
+            val open = next[dot]
+            return when (lookaheadToken(open)) {
+                LBRACE, NO_SPACE_LPAREN -> open
+                else -> null
+            }
+        }
+
         @JvmStatic fun rejectAliasBlock(b: PsiBuilder, level: Int): Boolean {
             if (dotTail(b) != LBRACE) return false
             b.error("Type aliases cannot have associated declarations")
@@ -253,7 +304,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                     else -> false
                 }
             }
-            UPPER_IDENT -> typeHeaderAhead(name, requireTypeStart = true)
+            UPPER_IDENT -> appliedDeclarationAhead(name) || typeHeaderAhead(name, requireTypeStart = true)
             else -> false
         }
 
@@ -455,6 +506,24 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return true
         }
 
+        @JvmStatic fun countPatternPrimary(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.patternPrimaries++
+            return true
+        }
+
+        @JvmStatic fun countPatternTagHead(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.patternTagHeads++
+            return true
+        }
+
+        @JvmStatic fun withPatternAlternatives(b: PsiBuilder, level: Int, pattern: Parser): Boolean {
+            val s = state(b)
+            s.patternAlternativeScopes++
+            return try { pattern.parse(b, level) } finally { s.patternAlternativeScopes-- }
+        }
+
+        @JvmStatic fun patternAlternativesAllowed(b: PsiBuilder, level: Int) = state(b).patternAlternativeScopes > 0
+
         @JvmStatic fun tagArguments(b: PsiBuilder, level: Int): Boolean {
             val work = state(b).work
             work.predicates++
@@ -480,27 +549,31 @@ class RocParserUtil : GeneratedParserUtilBase() {
             val start = b.rawTokenIndex()
             // Statement dispatch owns the head even if its value is missing.
             return s.dotDeclAhead(token, start, annotations = true) ||
-                (token != LOWER_IDENT && token != NAMED_UNDERSCORE && token != UNDERSCORE &&
-                    s.valueAhead(token, start, root = false, nominal = true))
+                (token != LOWER_IDENT && token != NAMED_UNDERSCORE && token != UNDERSCORE && token != UPPER_IDENT &&
+                    s.valueAhead(token, start, root = false))
         }
 
         @JvmStatic fun matchBranchAhead(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
             val token = b.tokenType ?: return false
             val start = b.rawTokenIndex()
-            val end = when {
-                token == UPPER_IDENT -> {
-                    val tail = s.tagHeadEnd(start)
-                    s.appliedPatternEnd(tail, nominal = true) ?: tail
+            return s.matchBranchHeads.getOrPut(start) {
+                val end = when {
+                    token == UPPER_IDENT -> {
+                        val tail = s.tagHeadEnd(start, allowLower = true)
+                        s.appliedPatternEnd(tail) ?: tail
+                    }
+                    token == KW_VAR && s.lookaheadToken(s.next[start]) == LOWER_IDENT -> s.next[s.next[start]]
+                    token == INT || token == FLOAT || token == SINGLE_QUOTE -> s.tagHeadEnd(start)
+                    closingToken(token) != null -> s.afterGroup(start)
+                    else -> s.next[start]
                 }
-                closingToken(token) != null -> s.afterGroup(start)
-                else -> s.next[start]
-            }
-            // An expression starter alone is not a boundary. A separator, guard, or
-            // pattern suffix after the head indicates a following branch.
-            return when (s.lookaheadToken(end)) {
-                OP_FAT_ARROW, OP_ARROW, KW_IF, OP_BAR, KW_AS -> true
-                else -> false
+                // An expression starter alone is not a boundary. A separator, guard, or
+                // pattern suffix after the head indicates a following branch.
+                when (s.lookaheadToken(end)) {
+                    OP_FAT_ARROW, OP_ARROW, KW_IF, OP_BAR, KW_AS -> true
+                    else -> false
+                }
             }
         }
 
@@ -531,17 +604,39 @@ class RocParserUtil : GeneratedParserUtilBase() {
             s.work.predicates++
             if (b.tokenType != OPEN_STRING_INTERPOLATION) return false
             val end = s.closer[b.rawTokenIndex()]
-            if (!body.parse(b, level)) return false
+            val payload = if (end < 0) b else InterpolationBuilder(b as Builder, end, s.work)
+            if (!body.parse(payload, level)) return false
             // Keep the parsed expression. Only skip the tail up to the indexed closer.
             if (!b.eof() && b.rawTokenIndex() < end) {
-                val tail = b.mark()
-                while (!b.eof() && b.rawTokenIndex() < end) {
-                    if (s.work.interpolationSkipSteps++ % 128 == 0) ProgressManager.checkCanceled()
-                    b.advanceLexer()
-                }
-                tail.error("Expected '}' to close the string interpolation")
+                skipInterpolationTail(b, s, end, "Expected '}' to close the string interpolation")
             }
             return true
+        }
+
+        @JvmStatic fun patternCapture(b: PsiBuilder, level: Int): Boolean {
+            if (b.tokenType != OPEN_STRING_INTERPOLATION) return false
+            val s = state(b)
+            val start = b.rawTokenIndex()
+            val end = s.closer[start]
+            b.advanceLexer()
+            val name = s.next[start]
+            when (s.lookaheadToken(name)) {
+                LOWER_IDENT, NAMED_UNDERSCORE, UNDERSCORE -> if (s.next[name] == end) {
+                    b.advanceLexer()
+                    return true
+                }
+            }
+            skipInterpolationTail(b, s, end, "Expected one capture name or '_'")
+            return true
+        }
+
+        private fun skipInterpolationTail(b: PsiBuilder, s: State, end: Int, message: String) {
+            val tail = b.mark()
+            while (!b.eof() && b.rawTokenIndex() < end) {
+                if (s.work.interpolationSkipSteps++ % 128 == 0) ProgressManager.checkCanceled()
+                b.advanceLexer()
+            }
+            tail.error(message)
         }
 
         @JvmStatic fun rootValueAhead(b: PsiBuilder, level: Int) = valueAhead(b, true)
@@ -553,13 +648,13 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return s.valueAhead(b.tokenType, b.rawTokenIndex(), root)
         }
 
-        private fun State.valueAhead(t: IElementType?, start: Int, root: Boolean, nominal: Boolean = false): Boolean {
+        private fun State.valueAhead(t: IElementType?, start: Int, root: Boolean): Boolean {
             val end = when (t) {
                 LOWER_IDENT, NAMED_UNDERSCORE, UNDERSCORE -> next[start]
                 LPAREN, LBRACE -> afterGroup(start)
                 NO_SPACE_LPAREN, LBRACK, STRING_START -> if (root) return false else afterGroup(start)
                 INT, FLOAT, SINGLE_QUOTE -> if (root) return false else next[start]
-                UPPER_IDENT -> appliedPatternEnd(tagHeadEnd(start), nominal) ?: return false
+                UPPER_IDENT -> return appliedDeclarationAhead(start)
                 else -> return false
             }
             val operator = lookaheadToken(end)
@@ -568,23 +663,27 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return operator == OP_ASSIGN
         }
 
-        private fun State.tagHeadEnd(start: Int): Int {
+        // The same head can be checked while recovering out of several open groups.
+        private fun State.appliedDeclarationAhead(start: Int): Boolean = appliedDeclarations.getOrPut(start) {
+            val end = appliedPatternEnd(tagHeadEnd(start))
+            end != null && lookaheadToken(end) == OP_ASSIGN
+        }
+
+        private fun State.tagHeadEnd(start: Int, allowLower: Boolean = false): Int {
             var end = next[start]
             var steps = 0
-            while (lookaheadToken(end) == NO_SPACE_DOT_UPPER_IDENT) {
+            while (true) {
+                val token = lookaheadToken(end)
+                if (token != NO_SPACE_DOT_UPPER_IDENT && !(allowLower && token == NO_SPACE_DOT_LOWER_IDENT)) return end
                 if (steps++ % 128 == 0) ProgressManager.checkCanceled()
                 end = next[end]
             }
-            return end
         }
 
-        private fun State.appliedPatternEnd(tail: Int, nominal: Boolean): Int? =
+        private fun State.appliedPatternEnd(tail: Int): Int? =
             when (lookaheadToken(tail)) {
                 NO_SPACE_LPAREN -> afterGroup(tail)
-                DOT -> if (nominal) when (lookaheadToken(next[tail])) {
-                    NO_SPACE_LPAREN, LBRACE -> afterGroup(next[tail])
-                    else -> null
-                } else null
+                DOT -> nominalBacking(tail)?.let(::afterGroup)
                 else -> null
             }
 
@@ -627,6 +726,19 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun wrongRootHead(b: PsiBuilder, level: Int) =
             rejectToken(b, UPPER_IDENT, "Expected a type declaration or an applied tag destructure")
+
+        @JvmStatic fun rejectRestName(b: PsiBuilder, level: Int): Boolean = when (val token = b.tokenType) {
+            LOWER_IDENT, NAMED_UNDERSCORE -> rejectToken(b, token, "A rest alias needs 'as'")
+            else -> false
+        }
+
+        @JvmStatic fun rejectRestWildcard(b: PsiBuilder, level: Int) =
+            rejectToken(b, UNDERSCORE, "A rest alias needs a name")
+
+        @JvmStatic fun rejectVarPatternName(b: PsiBuilder, level: Int): Boolean = when (val token = b.tokenType) {
+            UNDERSCORE, NAMED_UNDERSCORE -> rejectToken(b, token, "A var pattern needs a lowercase name")
+            else -> false
+        }
 
         private fun rejectToken(b: PsiBuilder, token: IElementType, message: String): Boolean {
             state(b).work.predicates++

@@ -10,4 +10,7 @@ public interface RocListRestPattern extends PsiElement {
   @Nullable
   PsiElement getLowerIdent();
 
+  @Nullable
+  PsiElement getNamedUnderscore();
+
 }

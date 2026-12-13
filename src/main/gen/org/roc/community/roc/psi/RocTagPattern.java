@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocTagPattern extends PsiElement {
 
   @Nullable
+  RocNominalPatternBacking getNominalPatternBacking();
+
+  @Nullable
   RocTagPatternArgs getTagPatternArgs();
 
   @NotNull

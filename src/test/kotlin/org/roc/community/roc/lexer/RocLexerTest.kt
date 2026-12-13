@@ -7,6 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
 import org.roc.community.roc.lexerTestDataPath
+import org.roc.community.roc.psi.RocTypes.CLOSE_STRING_INTERPOLATION
 
 @RunWith(JUnit4::class)
 class RocLexerTest : LexerTestCase() {
@@ -51,6 +52,18 @@ class RocLexerTest : LexerTestCase() {
         expected.forEachIndexed { index, token ->
             assertEquals(expected.drop(index), stream(lexer, text, token.start, token.state))
         }
+    }
+
+    @Test
+    fun testInterpolationBraceBeforeContainingQuote() {
+        val malformed = "\"a \${ { { b: 0 } c\"\ny = 1"
+        val balanced = "\"a \${ { b: \"inner }\" } } c\"\ny = 1"
+        val malformedTokens = stream(createLexer(), malformed)
+        val balancedTokens = stream(createLexer(), balanced)
+        assertEquals(malformed.indexOf('}'), malformedTokens.single { it.type == CLOSE_STRING_INTERPOLATION }.start)
+        assertEquals(balanced.lastIndexOf('}'), balancedTokens.single { it.type == CLOSE_STRING_INTERPOLATION }.start)
+        checkCorrectRestart(malformed)
+        checkCorrectRestart(balanced)
     }
 
     private data class Token(val type: IElementType, val start: Int, val end: Int, val state: Int)

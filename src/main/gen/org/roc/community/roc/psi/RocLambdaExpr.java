@@ -26,6 +26,9 @@ public interface RocLambdaExpr extends RocExpr {
   List<RocRecordPattern> getRecordPatternList();
 
   @NotNull
+  List<RocRestPattern> getRestPatternList();
+
+  @NotNull
   List<RocTagPattern> getTagPatternList();
 
   @NotNull
@@ -33,5 +36,8 @@ public interface RocLambdaExpr extends RocExpr {
 
   @NotNull
   List<RocUnderscorePattern> getUnderscorePatternList();
+
+  @NotNull
+  List<RocVarPattern> getVarPatternList();
 
 }
