@@ -20,6 +20,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var patternPrimaries = 0
         var patternTagHeads = 0
         var typeGroups = 0
+        var tagUnionMembers = 0
+        var arrowLookaheadSteps = 0
         var whereConstraints = 0
         var pipeSuffixSteps = 0
         var ifConditions = 0
@@ -66,6 +68,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var inMatchGuard = false
         var patternAlternativeScopes = 0
         var whereConstraintsStart = -1
+        var typeElementsStart = -1
         val appliedDeclarations = HashMap<Int, Boolean>()
         val whereAliasDeclarations = HashMap<Int, Boolean>()
         val typeCommaArrows = HashMap<Int, Boolean>()
@@ -120,6 +123,11 @@ class RocParserUtil : GeneratedParserUtilBase() {
         fun lookaheadToken(i: Int): IElementType? {
             work.lookaheadSteps++
             return token(i)
+        }
+
+        fun arrowToken(i: Int): IElementType? {
+            if (work.arrowLookaheadSteps++ % 128 == 0) ProgressManager.checkCanceled()
+            return lookaheadToken(i)
         }
 
         fun scan(open: Int, colon: Boolean, start: Int): Boolean {
@@ -320,6 +328,17 @@ class RocParserUtil : GeneratedParserUtilBase() {
             }
             UPPER_IDENT -> appliedDeclarationAhead(name) || typeHeaderAhead(name, requireTypeStart = true)
             else -> false
+        }
+
+        @JvmStatic fun typeDeclAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            s.work.predicates++
+            return s.typeDeclAhead(b.tokenType, b.rawTokenIndex())
+        }
+
+        private fun State.typeDeclAhead(token: IElementType?, start: Int): Boolean = when (token) {
+            LPAREN, NO_SPACE_LPAREN, LBRACE, LBRACK -> valueAhead(token, start, root = false)
+            else -> dotDeclAhead(token, start, annotations = true)
         }
 
         @JvmStatic fun explicitRecordBody(b: PsiBuilder, level: Int): Boolean {
@@ -718,6 +737,26 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return true
         }
 
+        @JvmStatic fun countTagUnionMember(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.tagUnionMembers++
+            return true
+        }
+
+        @JvmStatic fun typeElements(b: PsiBuilder, level: Int, elements: Parser): Boolean {
+            val s = state(b)
+            val previous = s.typeElementsStart
+            s.typeElementsStart = b.rawTokenIndex()
+            return try { elements.parse(b, level) } finally { s.typeElementsStart = previous }
+        }
+
+        @JvmStatic fun outerTypeCloser(b: PsiBuilder, level: Int): Boolean {
+            val token = b.tokenType
+            if (token != RBRACK && token != RBRACE && token != RPAREN) return false
+            val s = state(b)
+            s.work.lookaheadSteps++
+            return s.opener[b.rawTokenIndex()] < s.typeElementsStart
+        }
+
         @JvmStatic fun countWhereConstraint(b: PsiBuilder, level: Int): Boolean {
             state(b).work.whereConstraints++
             return true
@@ -757,56 +796,106 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun whereFnComma(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
-            val name = s.next[b.rawTokenIndex()]
-            val token = s.lookaheadToken(name)
-            if (!typeStart(token) || s.dotDeclAhead(token, name, annotations = true)) return false
-            if (token != LOWER_IDENT) return true
-            val segment = s.next[name]
-            return when (s.lookaheadToken(segment)) {
-                OP_COLON, OP_ASSIGN -> false
-                NO_SPACE_DOT_LOWER_IDENT, DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
-                    s.lookaheadToken(s.next[segment]) != OP_COLON
-                else -> true
+            val before = s.work.lookaheadSteps
+            try {
+                val name = s.next[b.rawTokenIndex()]
+                val token = s.lookaheadToken(name)
+                if (!typeStart(token) || s.typeDeclAhead(token, name)) return false
+                if (token != LOWER_IDENT) return true
+                val segment = s.next[name]
+                return when (s.lookaheadToken(segment)) {
+                    OP_COLON, OP_ASSIGN -> false
+                    NO_SPACE_DOT_LOWER_IDENT, DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
+                        s.lookaheadToken(s.next[segment]) != OP_COLON
+                    else -> true
+                }
+            } finally {
+                s.work.arrowLookaheadSteps += s.work.lookaheadSteps - before
             }
         }
 
+        @JvmStatic fun missingAnnotationType(b: PsiBuilder, level: Int, allowed: Parser): Boolean =
+            missingTypeBeforeBoundary(b, level, allowed, "Expected a type")
+
+        @JvmStatic fun missingFunctionResult(b: PsiBuilder, level: Int, allowed: Parser): Boolean =
+            missingTypeBeforeBoundary(b, level, allowed, "Expected a function result type")
+
+        private fun missingTypeBeforeBoundary(b: PsiBuilder, level: Int, allowed: Parser, message: String): Boolean {
+            if (allowed.parse(b, level)) return false
+            b.error(message)
+            return true
+        }
+
+        @JvmStatic fun zeroArgArrowAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            val index = b.rawTokenIndex()
+            return round(s.arrowToken(index)) && s.zeroArgArrow(index) != null
+        }
+
+        private fun State.zeroArgArrow(open: Int): Int? {
+            val close = next[open]
+            if (arrowToken(close) != RPAREN) return null
+            val arrow = next[close]
+            return arrow.takeIf { isTypeArrow(arrowToken(it)) }
+        }
+
+        private fun isTypeArrow(token: IElementType?) = token == OP_ARROW || token == OP_FAT_ARROW
+
+        @JvmStatic fun typeFnCommasAhead(b: PsiBuilder, level: Int) = fnCommasAhead(b, tuple = false)
+        @JvmStatic fun tupleFnCommasAhead(b: PsiBuilder, level: Int) = fnCommasAhead(b, tuple = true)
+
         // Cache each comma in a visited suffix. Nested groups are single index jumps.
-        @JvmStatic fun typeFnCommasAhead(b: PsiBuilder, level: Int): Boolean {
+        private fun fnCommasAhead(b: PsiBuilder, tuple: Boolean): Boolean {
             val s = state(b)
             var comma = b.rawTokenIndex()
-            s.typeCommaArrows[comma]?.let { return it }
             val visited = ArrayList<Int>()
-            var arrow = false
+            var arrow: Boolean
             while (true) {
-                val cached = s.typeCommaArrows[comma]
+                // A round group can take an arrow immediately after a trailing comma.
+                val key = if (tuple) comma.inv() else comma
+                val cached = s.typeCommaArrows[key]
                 if (cached != null) {
                     arrow = cached
                     break
                 }
-                if (visited.size % 128 == 0) ProgressManager.checkCanceled()
-                visited.add(comma)
-                val tail = s.typePrimaryEnd(s.next[comma]) ?: break
-                when (s.lookaheadToken(tail)) {
-                    COMMA -> comma = tail
-                    OP_ARROW, OP_FAT_ARROW -> {
-                        arrow = true
-                        break
-                    }
-                    else -> break
+                visited.add(key)
+                val start = s.next[comma]
+                val token = s.arrowToken(start)
+                if (tuple && isTypeArrow(token)) {
+                    arrow = true
+                    break
                 }
+                val tail = s.typePrimaryEnd(start, token)
+                val following = tail?.let(s::arrowToken)
+                if (tail == null || following != COMMA) {
+                    arrow = isTypeArrow(following)
+                    break
+                }
+                comma = tail
             }
             visited.forEach { s.typeCommaArrows[it] = arrow }
             return arrow
         }
 
-        private fun State.typePrimaryEnd(start: Int): Int? {
-            return when (val token = lookaheadToken(start)) {
-                LPAREN, NO_SPACE_LPAREN, LBRACE, LBRACK -> afterGroup(start)
-                UNDERSCORE, NAMED_UNDERSCORE -> next[start]
+        private fun State.typePrimaryEnd(start: Int, first: IElementType?): Int? {
+            var i = start
+            var token = first
+            while (round(token)) {
+                val arrow = zeroArgArrow(i) ?: return afterGroup(i)
+                i = next[arrow]
+                token = arrowToken(i)
+            }
+            return when (token) {
+                LBRACE, LBRACK -> afterGroup(i)
+                UNDERSCORE, NAMED_UNDERSCORE -> next[i]
                 LOWER_IDENT, UPPER_IDENT -> {
-                    val tail = tagHeadEnd(start, allowLower = true)
-                    if ((token == UPPER_IDENT || tail != next[start]) && lookaheadToken(tail) == NO_SPACE_LPAREN)
-                        afterGroup(tail)
+                    var tail = next[i]
+                    var segment = arrowToken(tail)
+                    while (segment == NO_SPACE_DOT_LOWER_IDENT || segment == NO_SPACE_DOT_UPPER_IDENT) {
+                        tail = next[tail]
+                        segment = arrowToken(tail)
+                    }
+                    if ((token == UPPER_IDENT || tail != next[i]) && segment == NO_SPACE_LPAREN) afterGroup(tail)
                     else tail
                 }
                 else -> null

@@ -78,6 +78,123 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         }
     }
 
+    fun testMixedTypeGroupDepth() {
+        for (depth in listOf(4, 8, 16, 32)) {
+            for (closed in listOf(true, false)) {
+                val suffix = if (closed) "])".repeat(depth) else ""
+                val tree = measured("x : " + "Wrap([".repeat(depth) + "T" + suffix + "\nkept = 0",
+                    0, 0, clean = closed, lookaheadFactor = 6) {
+                    assertEquals(2 * depth, it.typeGroups)
+                    assertEquals(depth, it.tagUnionMembers)
+                }
+                assertEquals(1, tree.count(VALUE_DECL))
+            }
+            val tree = measured("x : " + "(A, ".repeat(depth) + "T" + " -> R)".repeat(depth), 0, 0, lookaheadFactor = 6) {
+                val counts = "depth=$depth groups=${it.typeGroups} arrows=${it.arrowLookaheadSteps}"
+                assertEquals(counts, depth, it.typeGroups)
+                assertTrue(counts, it.arrowLookaheadSteps in depth..(12 * depth))
+            }
+            assertEquals(depth, tree.count(FUNCTION_TYPE))
+        }
+    }
+
+    fun testArrowLookaheadWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val groups = List(width) { "Arg(T)" }.joinToString(", ")
+            val members = List(width) { "Arg(T) -> U" }.joinToString(" ")
+            val args = List(width) { "Pkg.Arg(T)" }.joinToString(", ")
+            val fields = List(width) { "field$it : T" }.joinToString(", ")
+            for ((type, expectedGroups, expectedMembers, functions) in listOf(
+                TypeShape("Wrap($groups)", width + 1, 0, 0),
+                TypeShape("[$members]", width + 1, width, width),
+                TypeShape("($args)", width + 1, 0, 0),
+                TypeShape("($args -> R)", width + 1, 0, 1),
+                TypeShape("$args => R", width, 0, 1),
+                TypeShape("{ $fields }", 1, 0, 0),
+            )) {
+                val tree = measured("x : $type", 0, 0, lookaheadFactor = 4) {
+                    val counts = "groups=${it.typeGroups}, members=${it.tagUnionMembers}, arrow steps=${it.arrowLookaheadSteps}"
+                    assertEquals(counts, expectedGroups, it.typeGroups)
+                    assertEquals(counts, expectedMembers, it.tagUnionMembers)
+                    assertTrue(counts, it.arrowLookaheadSteps in width..(8 * width))
+                }
+                assertEquals(functions, tree.count(FUNCTION_TYPE))
+            }
+        }
+    }
+
+    private data class TypeShape(val type: String, val groups: Int, val members: Int, val functions: Int)
+
+    fun testUnclosedTupleDepth() {
+        for (depth in listOf(4, 8, 16, 32, 64)) {
+            val type = "(A, ".repeat(depth) + "T"
+            val tree = measured("x : $type\nkept = 0", 0, 0, clean = false, lookaheadFactor = 6) {
+                val counts = "depth=$depth, lookahead=${it.lookaheadSteps}, arrows=${it.arrowLookaheadSteps}"
+                assertEquals(counts, depth, it.typeGroups)
+                assertTrue(counts, it.lookaheadSteps <= 32 * depth)
+                assertTrue(counts, it.arrowLookaheadSteps in depth..(12 * depth))
+            }
+            assertEquals(depth, tree.count(TUPLE_TYPE))
+            assertEquals(1, tree.count(VALUE_DECL))
+        }
+    }
+
+    fun testUnclosedTypeGroupWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val types = List(width) { "Arg(T)" }.joinToString(", ", postfix = ",")
+            for ((open, members) in listOf("(" to 0, "[" to width)) {
+                val tree = measured("x : $open$types\nkept = 0", 0, 0, clean = false, lookaheadFactor = 6) {
+                    val counts = "open=$open, width=$width, lookahead=${it.lookaheadSteps}, arrows=${it.arrowLookaheadSteps}"
+                    assertEquals(counts, width + 1, it.typeGroups)
+                    assertEquals(counts, members, it.tagUnionMembers)
+                    assertTrue(counts, it.lookaheadSteps <= 48 * width)
+                    assertTrue(counts, it.arrowLookaheadSteps in width..(8 * width))
+                }
+                assertEquals(1, tree.count(VALUE_DECL))
+            }
+        }
+    }
+
+    fun testZeroArgumentFunctionWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val arguments = List(width) { "() => T" }.joinToString(", ")
+            val tree = measured("x : Wrap($arguments)\nkept = 0", 0, 0, lookaheadFactor = 6) {
+                val counts = "width=$width, groups=${it.typeGroups}, arrows=${it.arrowLookaheadSteps}"
+                assertEquals(counts, width + 1, it.typeGroups)
+                assertTrue(counts, it.arrowLookaheadSteps in width..(8 * width))
+            }
+            assertEquals(width, tree.count(FUNCTION_TYPE))
+            assertEquals(0, tree.count(TUPLE_TYPE))
+            assertEquals(1, tree.count(VALUE_DECL))
+        }
+    }
+
+    fun testLinearAnnotationTypeBoundaryWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            for (clean in listOf(true, false)) {
+                val source = buildString {
+                    repeat(width) {
+                        if (clean) {
+                            append("note$it :\n    Arg(T)\ncall$it : T where [a.f : Arg(T) -> U]\n")
+                        } else {
+                            append("note$it :\n(g$it, h$it) = row\ncall$it : T where [a.f :\n(k$it, m$it) = row\n")
+                        }
+                    }
+                    append("kept = 0\n")
+                }
+                val tree = measured(source, 0, 0, clean = clean, lookaheadFactor = 6) {
+                    val counts = "width=$width, clean=$clean, lookahead=${it.lookaheadSteps}"
+                    assertEquals(counts, if (clean) 2 * width else 0, it.typeGroups)
+                    assertEquals(counts, width, it.whereConstraints)
+                    assertTrue(counts, it.lookaheadSteps in width..(64 * width))
+                }
+                assertEquals(2 * width, tree.count(VALUE_ANNOTATION))
+                assertEquals(width, tree.count(WHERE_METHOD))
+                assertEquals(if (clean) 1 else 2 * width + 1, tree.count(VALUE_DECL))
+            }
+        }
+    }
+
     fun testLinearTypeWidth() {
         for (width in listOf(8, 16, 32, 64, 128)) {
             val arguments = List(width) { "Arg(T)" }.joinToString(", ")

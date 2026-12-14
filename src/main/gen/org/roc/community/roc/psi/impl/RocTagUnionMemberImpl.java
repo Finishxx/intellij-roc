@@ -29,26 +29,44 @@ public class RocTagUnionMemberImpl extends ASTWrapperPsiElement implements RocTa
 
   @Override
   @Nullable
+  public RocFunctionType getFunctionType() {
+    return findChildByClass(RocFunctionType.class);
+  }
+
+  @Override
+  @Nullable
+  public RocInferredType getInferredType() {
+    return findChildByClass(RocInferredType.class);
+  }
+
+  @Override
+  @Nullable
+  public RocInferredTypeVar getInferredTypeVar() {
+    return findChildByClass(RocInferredTypeVar.class);
+  }
+
+  @Override
+  @Nullable
+  public RocRecordType getRecordType() {
+    return findChildByClass(RocRecordType.class);
+  }
+
+  @Override
+  @Nullable
+  public RocTagUnionType getTagUnionType() {
+    return findChildByClass(RocTagUnionType.class);
+  }
+
+  @Override
+  @Nullable
   public RocTupleType getTupleType() {
     return findChildByClass(RocTupleType.class);
   }
 
   @Override
   @Nullable
-  public RocTypeArguments getTypeArguments() {
-    return findChildByClass(RocTypeArguments.class);
-  }
-
-  @Override
-  @Nullable
   public RocTypeReference getTypeReference() {
     return findChildByClass(RocTypeReference.class);
-  }
-
-  @Override
-  @Nullable
-  public PsiElement getUpperIdent() {
-    return findChildByType(UPPER_IDENT);
   }
 
 }

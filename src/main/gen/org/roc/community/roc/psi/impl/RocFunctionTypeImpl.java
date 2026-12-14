@@ -28,9 +28,9 @@ public class RocFunctionTypeImpl extends ASTWrapperPsiElement implements RocFunc
   }
 
   @Override
-  @Nullable
-  public RocFunctionType getFunctionType() {
-    return findChildByClass(RocFunctionType.class);
+  @NotNull
+  public List<RocFunctionType> getFunctionTypeList() {
+    return PsiTreeUtil.getChildrenOfTypeAsList(this, RocFunctionType.class);
   }
 
   @Override

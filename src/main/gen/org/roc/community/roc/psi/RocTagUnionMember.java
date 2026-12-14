@@ -8,15 +8,24 @@ import com.intellij.psi.PsiElement;
 public interface RocTagUnionMember extends PsiElement {
 
   @Nullable
+  RocFunctionType getFunctionType();
+
+  @Nullable
+  RocInferredType getInferredType();
+
+  @Nullable
+  RocInferredTypeVar getInferredTypeVar();
+
+  @Nullable
+  RocRecordType getRecordType();
+
+  @Nullable
+  RocTagUnionType getTagUnionType();
+
+  @Nullable
   RocTupleType getTupleType();
 
   @Nullable
-  RocTypeArguments getTypeArguments();
-
-  @Nullable
   RocTypeReference getTypeReference();
-
-  @Nullable
-  PsiElement getUpperIdent();
 
 }

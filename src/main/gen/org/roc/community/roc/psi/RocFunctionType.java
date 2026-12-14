@@ -7,8 +7,8 @@ import com.intellij.psi.PsiElement;
 
 public interface RocFunctionType extends PsiElement {
 
-  @Nullable
-  RocFunctionType getFunctionType();
+  @NotNull
+  List<RocFunctionType> getFunctionTypeList();
 
   @NotNull
   List<RocInferredType> getInferredTypeList();

@@ -80,7 +80,7 @@ FILE
           PsiWhiteSpace(' ')
           RocTypeReferenceImpl(TYPE_REFERENCE)
             PsiElement(UPPER_IDENT)('U')
-      PsiErrorElement:',', <direct function type>, NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or ']' expected, got 'last'
+      PsiErrorElement:',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or ']' expected, got 'last'
         <empty list>
   PsiWhiteSpace('\n')
   RocValueDeclImpl(VALUE_DECL)

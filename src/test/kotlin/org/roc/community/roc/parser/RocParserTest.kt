@@ -118,6 +118,57 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     fun testTypeTuple() = doTest(true, true)
 
     @Test
+    fun testTypeArrowModes() = doTest(true, true)
+
+    @Test
+    fun testTypeUnionMemberModes() = doTest(true, true)
+
+    @Test
+    fun testRecoverAnnotationArrow() = doTest(true)
+
+    @Test
+    fun testRecoverTupleArrow() = doTest(true)
+
+    @Test
+    fun testRecoverTagUnionArrow() = doTest(true)
+
+    @Test
+    fun testRecoverFunctionResultBeforeStatements() = doTest(true)
+
+    @Test
+    fun testRecoverAnnotationMissingType() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodMissingType() = doTest(true)
+
+    @Test
+    fun testTypeAnnotationLineBreak() = doTest(true, true)
+
+    @Test
+    fun testRecoverTypeGroupsBeforeDestructures() = doTest(true)
+
+    @Test
+    fun testRecoverTagUnionBadBeforeDeclaration() = doTest(true)
+
+    @Test
+    fun testRecoverTupleTypeBeforeDeclarations() = doTest(true)
+
+    @Test
+    fun testRecoverTagUnionBeforeDeclarations() = doTest(true)
+
+    @Test
+    fun testRecoverNestedTypeArgumentClosers() = doTest(true)
+
+    @Test
+    fun testRecoverWhereBeforeImport() = doTest(true)
+
+    @Test
+    fun testRecoverWhereMethodArrow() = doTest(true)
+
+    @Test
+    fun testRecoverRecordFieldArrow() = doTest(true)
+
+    @Test
     fun testTypeInferred() = doTest(true, true)
 
     // -- type-declaration statements (M3.5; see Roc.bnf) --
