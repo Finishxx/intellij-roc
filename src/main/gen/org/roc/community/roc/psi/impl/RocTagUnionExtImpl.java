@@ -29,6 +29,12 @@ public class RocTagUnionExtImpl extends ASTWrapperPsiElement implements RocTagUn
 
   @Override
   @Nullable
+  public RocTypeArguments getTypeArguments() {
+    return findChildByClass(RocTypeArguments.class);
+  }
+
+  @Override
+  @Nullable
   public PsiElement getLowerIdent() {
     return findChildByType(LOWER_IDENT);
   }

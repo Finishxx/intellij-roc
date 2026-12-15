@@ -87,8 +87,10 @@ public interface RocTypes {
   IElementType RECORD_PATTERN = new RocElementType("RECORD_PATTERN");
   IElementType RECORD_PATTERN_FIELD = new RocElementType("RECORD_PATTERN_FIELD");
   IElementType RECORD_TYPE = new RocElementType("RECORD_TYPE");
+  IElementType RECORD_TYPE_DEFAULT = new RocElementType("RECORD_TYPE_DEFAULT");
   IElementType RECORD_TYPE_EXT = new RocElementType("RECORD_TYPE_EXT");
   IElementType RECORD_TYPE_FIELD = new RocElementType("RECORD_TYPE_FIELD");
+  IElementType RECORD_UNSET = new RocElementType("RECORD_UNSET");
   IElementType REQUIRES_ENTRY = new RocElementType("REQUIRES_ENTRY");
   IElementType REQUIRES_FOR_ALIAS = new RocElementType("REQUIRES_FOR_ALIAS");
   IElementType REQUIRES_FOR_CLAUSE = new RocElementType("REQUIRES_FOR_CLAUSE");
@@ -480,11 +482,17 @@ public interface RocTypes {
       else if (type == RECORD_TYPE) {
         return new RocRecordTypeImpl(node);
       }
+      else if (type == RECORD_TYPE_DEFAULT) {
+        return new RocRecordTypeDefaultImpl(node);
+      }
       else if (type == RECORD_TYPE_EXT) {
         return new RocRecordTypeExtImpl(node);
       }
       else if (type == RECORD_TYPE_FIELD) {
         return new RocRecordTypeFieldImpl(node);
+      }
+      else if (type == RECORD_UNSET) {
+        return new RocRecordUnsetImpl(node);
       }
       else if (type == REQUIRES_ENTRY) {
         return new RocRequiresEntryImpl(node);

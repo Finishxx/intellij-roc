@@ -21,7 +21,7 @@ FILE
           RocTypeReferenceImpl(TYPE_REFERENCE)
             PsiElement(UPPER_IDENT)('B')
       PsiWhiteSpace(' ')
-      PsiErrorElement:',', '..', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, NO_SPACE_LPAREN or '}' expected, got '->'
+      PsiErrorElement:',', '??', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or NO_SPACE_LPAREN expected, got '->'
         PsiElement(->)('->')
       PsiWhiteSpace(' ')
       PsiElement(UPPER_IDENT)('C')

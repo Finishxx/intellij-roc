@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocRecordTypeExt extends PsiElement {
 
   @Nullable
+  RocTypeArguments getTypeArguments();
+
+  @Nullable
   PsiElement getLowerIdent();
 
   @Nullable

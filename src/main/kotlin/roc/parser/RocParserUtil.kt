@@ -7,6 +7,7 @@ import com.intellij.openapi.progress.ProgressManager
 import com.intellij.openapi.util.Key
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
+import com.intellij.psi.tree.TokenSet
 import org.roc.community.roc.psi.RocTypes.*
 
 class RocParserUtil : GeneratedParserUtilBase() {
@@ -20,6 +21,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var patternPrimaries = 0
         var patternTagHeads = 0
         var typeGroups = 0
+        var recordFields = 0
+        var invalidUnsetSkipSteps = 0
         var tagUnionMembers = 0
         var arrowLookaheadSteps = 0
         var whereConstraints = 0
@@ -57,7 +60,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
     private class State(val beforeBrace: ((PsiBuilder) -> Unit)?) {
         val work = Work()
-        val tokens = ArrayList<IElementType>()
+        private val tokens = ArrayList<IElementType>()
         lateinit var next: IntArray
         lateinit var previousSignificant: IntArray
         lateinit var closer: IntArray
@@ -65,10 +68,13 @@ class RocParserUtil : GeneratedParserUtilBase() {
         lateinit var decisions: Array<Boolean?>
         var specialEntry = -1
         var recordRecovery: RecordRecovery? = null
+        var recordHasCloser = false
+        var inRecordDefault = false
         var inMatchGuard = false
         var patternAlternativeScopes = 0
         var whereConstraintsStart = -1
         var typeElementsStart = -1
+        var inRecordFieldType = false
         val appliedDeclarations = HashMap<Int, Boolean>()
         val whereAliasDeclarations = HashMap<Int, Boolean>()
         val typeCommaArrows = HashMap<Int, Boolean>()
@@ -118,16 +124,14 @@ class RocParserUtil : GeneratedParserUtilBase() {
         }
 
         fun afterGroup(i: Int): Int = if (closer[i] < 0) tokens.size else next[closer[i]]
-        fun token(i: Int): IElementType? = tokens.getOrNull(i)
-
-        fun lookaheadToken(i: Int): IElementType? {
+        fun token(i: Int): IElementType? {
             work.lookaheadSteps++
-            return token(i)
+            return tokens.getOrNull(i)
         }
 
         fun arrowToken(i: Int): IElementType? {
             if (work.arrowLookaheadSteps++ % 128 == 0) ProgressManager.checkCanceled()
-            return lookaheadToken(i)
+            return token(i)
         }
 
         fun scan(open: Int, colon: Boolean, start: Int): Boolean {
@@ -137,7 +141,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             var i = start
             while (i < tokens.size) {
                 if (work.scanSteps++ % 128 == 0) ProgressManager.checkCanceled()
-                val t = tokens[i]
+                val t = token(i)!!
                 val visibleDelimiter = colon && (t == STRING_START || t == STRING_END ||
                     t == OPEN_STRING_INTERPOLATION || t == CLOSE_STRING_INTERPOLATION)
                 if (!visibleDelimiter && closingToken(t) != null) {
@@ -214,10 +218,10 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 RBRACE, DOUBLE_DOT -> true
                 LOWER_IDENT -> {
                     val separator = s.next[name]
-                    when (s.token(separator)) {
+                    when (val mark = s.token(separator)) {
                         COMMA -> true
                         RBRACE -> s.specialEntry == i
-                        OP_COLON, OP_ASSIGN -> s.decisions[i] ?: s.scan(i, s.token(separator) == OP_COLON,
+                        OP_COLON, OP_ASSIGN -> s.decisions[i] ?: s.scan(i, mark == OP_COLON,
                             s.next[separator]).also { s.decisions[i] = it }
                         else -> false
                     }
@@ -245,7 +249,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         private fun State.nominalBacking(dot: Int): Int? {
             val open = next[dot]
-            return when (lookaheadToken(open)) {
+            return when (token(open)) {
                 LBRACE, NO_SPACE_LPAREN -> open
                 else -> null
             }
@@ -272,13 +276,20 @@ class RocParserUtil : GeneratedParserUtilBase() {
         private fun recordFields(b: PsiBuilder, level: Int, body: Parser, construction: Boolean): Boolean {
             val s = state(b)
             val previous = s.recordRecovery
+            val previousHasCloser = s.recordHasCloser
+            s.recordHasCloser = s.closer[b.rawTokenIndex()] >= 0
             s.recordRecovery = when {
-                s.closer[b.rawTokenIndex()] >= 0 -> null
+                s.recordHasCloser -> null
                 previous != null -> previous
                 construction -> RecordRecovery()
                 else -> null
             }
-            return try { body.parse(b, level) } finally { s.recordRecovery = previous }
+            return try {
+                body.parse(b, level)
+            } finally {
+                s.recordRecovery = previous
+                s.recordHasCloser = previousHasCloser
+            }
         }
 
         @JvmStatic fun recordDeclEnd(b: PsiBuilder, level: Int): Boolean {
@@ -291,8 +302,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
             return name == recovery.stop || s.dotDeclAhead(token, name, annotations = false)
         }
 
-        @JvmStatic fun recordValue(b: PsiBuilder, level: Int, expr: Parser): Boolean =
-            recordOperandMissing(b, "Expected a record field value") || braceEntry(b, level, expr)
+        @JvmStatic fun missingRecordFieldValue(b: PsiBuilder, level: Int): Boolean =
+            recordOperandMissing(b, "Expected a record field value")
 
         @JvmStatic fun missingRecordExtensionValue(b: PsiBuilder, level: Int): Boolean =
             recordOperandMissing(b, "Expected a record extension value")
@@ -303,7 +314,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             val recovery = s.recordRecovery ?: return false
             val token = b.tokenType
             val name = b.rawTokenIndex()
-            if (!s.dotDeclAhead(token, name, annotations = true)) return false
+            if (!s.typeDeclAhead(token, name)) return false
             recovery.stop = name
             b.error(message)
             return true
@@ -318,7 +329,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         private fun State.dotDeclAhead(token: IElementType?, name: Int, annotations: Boolean): Boolean = when (token) {
             LOWER_IDENT, NAMED_UNDERSCORE, UNDERSCORE -> {
                 val operator = next[name]
-                when (lookaheadToken(operator)) {
+                when (token(operator)) {
                     OP_ASSIGN -> true
                     OP_COLON -> annotations && token != UNDERSCORE && typeStartAfter(operator)
                     NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
@@ -338,6 +349,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         private fun State.typeDeclAhead(token: IElementType?, start: Int): Boolean = when (token) {
             LPAREN, NO_SPACE_LPAREN, LBRACE, LBRACK -> valueAhead(token, start, root = false)
+            UPPER_IDENT -> typeHeaderAhead(start, requireTypeStart = false) || appliedDeclarationAhead(start)
             else -> dotDeclAhead(token, start, annotations = true)
         }
 
@@ -353,16 +365,16 @@ class RocParserUtil : GeneratedParserUtilBase() {
         @JvmStatic fun tupleConstructionAhead(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
             s.work.predicates++
-            if (b.tokenType != DOT || b.rawLookup(1) != NO_SPACE_LPAREN) return false
+            if (b.tokenType != DOT || s.token(b.rawTokenIndex() + 1) != NO_SPACE_LPAREN) return false
             return when (b.latestDoneMarker?.tokenType) {
                 TAG_EXPR -> true
                 QUALIFIED_NAME_EXPR -> {
                     // Each checked dot owns a distinct run of trivia before it.
                     var i = b.rawTokenIndex() - 1
-                    var token = s.lookaheadToken(i)
+                    var token = s.token(i)
                     while (token == TokenType.WHITE_SPACE || token == COMMENT) {
                         if (i % 128 == 0) ProgressManager.checkCanceled()
-                        token = s.lookaheadToken(--i)
+                        token = s.token(--i)
                     }
                     token == NO_SPACE_DOT_UPPER_IDENT || token == DOT_UPPER_IDENT
                 }
@@ -406,7 +418,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         @JvmStatic fun arrowFieldAhead(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
             s.work.predicates++
-            return b.tokenType == LOWER_IDENT && s.lookaheadToken(s.next[b.rawTokenIndex()]) == NO_SPACE_DOT_LOWER_IDENT
+            return b.tokenType == LOWER_IDENT && s.token(s.next[b.rawTokenIndex()]) == NO_SPACE_DOT_LOWER_IDENT
         }
 
         @JvmStatic fun qualifiedTargetAhead(b: PsiBuilder, level: Int): Boolean {
@@ -414,7 +426,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             s.work.predicates++
             val token = b.tokenType
             if (token != LOWER_IDENT && token != UPPER_IDENT) return false
-            val segment = s.lookaheadToken(s.next[b.rawTokenIndex()])
+            val segment = s.token(s.next[b.rawTokenIndex()])
             return segment == NO_SPACE_DOT_UPPER_IDENT || (token == UPPER_IDENT && segment == NO_SPACE_DOT_LOWER_IDENT)
         }
 
@@ -495,7 +507,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                     }
                     DOT -> {
                         val dot = b.rawTokenIndex()
-                        val next = s.lookaheadToken(s.next[dot])
+                        val next = s.token(s.next[dot])
                         if (next == LBRACE) {
                             b.advanceLexer()
                             record.parse(b, level)
@@ -506,7 +518,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                             val end = if (grouped && last >= 0) s.previousSignificant[last] else last
                             val isTag = when (b.latestDoneMarker?.tokenType) {
                                 TAG_EXPR -> true
-                                QUALIFIED_NAME_EXPR -> s.lookaheadToken(end).let {
+                                QUALIFIED_NAME_EXPR -> s.token(end).let {
                                     it == NO_SPACE_DOT_UPPER_IDENT || it == DOT_UPPER_IDENT
                                 }
                                 else -> false
@@ -596,14 +608,14 @@ class RocParserUtil : GeneratedParserUtilBase() {
                         val tail = s.tagHeadEnd(start, allowLower = true)
                         s.appliedPatternEnd(tail) ?: tail
                     }
-                    token == KW_VAR && s.lookaheadToken(s.next[start]) == LOWER_IDENT -> s.next[s.next[start]]
+                    token == KW_VAR && s.token(s.next[start]) == LOWER_IDENT -> s.next[s.next[start]]
                     token == INT || token == FLOAT || token == SINGLE_QUOTE -> s.tagHeadEnd(start)
                     closingToken(token) != null -> s.afterGroup(start)
                     else -> s.next[start]
                 }
                 // An expression starter alone is not a boundary. A separator, guard, or
                 // pattern suffix after the head indicates a following branch.
-                when (s.lookaheadToken(end)) {
+                when (s.token(end)) {
                     OP_FAT_ARROW, OP_ARROW, KW_IF, OP_BAR, KW_AS -> true
                     else -> false
                 }
@@ -653,7 +665,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             val end = s.closer[start]
             b.advanceLexer()
             val name = s.next[start]
-            when (s.lookaheadToken(name)) {
+            when (s.token(name)) {
                 LOWER_IDENT, NAMED_UNDERSCORE, UNDERSCORE -> if (s.next[name] == end) {
                     b.advanceLexer()
                     return true
@@ -690,23 +702,23 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 UPPER_IDENT -> return appliedDeclarationAhead(start)
                 else -> return false
             }
-            val operator = lookaheadToken(end)
+            val operator = token(end)
             if ((t == LBRACK || t == STRING_START) && operator == KW_AS &&
-                lookaheadToken(next[end]) == LOWER_IDENT) return lookaheadToken(next[next[end]]) == OP_ASSIGN
+                token(next[end]) == LOWER_IDENT) return token(next[next[end]]) == OP_ASSIGN
             return operator == OP_ASSIGN
         }
 
         // The same head can be checked while recovering out of several open groups.
         private fun State.appliedDeclarationAhead(start: Int): Boolean = appliedDeclarations.getOrPut(start) {
             val end = appliedPatternEnd(tagHeadEnd(start))
-            end != null && lookaheadToken(end) == OP_ASSIGN
+            end != null && token(end) == OP_ASSIGN
         }
 
         private fun State.tagHeadEnd(start: Int, allowLower: Boolean = false): Int {
             var end = next[start]
             var steps = 0
             while (true) {
-                val token = lookaheadToken(end)
+                val token = token(end)
                 if (token != NO_SPACE_DOT_UPPER_IDENT && !(allowLower && token == NO_SPACE_DOT_LOWER_IDENT)) return end
                 if (steps++ % 128 == 0) ProgressManager.checkCanceled()
                 end = next[end]
@@ -714,7 +726,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         }
 
         private fun State.appliedPatternEnd(tail: Int): Int? =
-            when (lookaheadToken(tail)) {
+            when (token(tail)) {
                 NO_SPACE_LPAREN -> afterGroup(tail)
                 DOT -> nominalBacking(tail)?.let(::afterGroup)
                 else -> null
@@ -725,11 +737,11 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         private fun State.whereAliasDeclarationAhead(start: Int): Boolean = whereAliasDeclarations.getOrPut(start) {
             val name = next[start]
-            val segment = lookaheadToken(name)
+            val segment = token(name)
             if (segment != NO_SPACE_DOT_UPPER_IDENT && segment != DOT_UPPER_IDENT) return@getOrPut false
             val tail = next[name]
-            val token = lookaheadToken(tail)
-            if (round(token)) lookaheadToken(afterGroup(tail)) == OP_COLON else token == OP_COLON
+            val token = token(tail)
+            if (round(token)) token(afterGroup(tail)) == OP_COLON else token == OP_COLON
         }
 
         @JvmStatic fun countTypeGroup(b: PsiBuilder, level: Int): Boolean {
@@ -782,14 +794,14 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun whereMethodAhead(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
-            return dottedLower(s.lookaheadToken(s.next[b.rawTokenIndex()]))
+            return dottedLower(s.token(s.next[b.rawTokenIndex()]))
         }
 
         @JvmStatic fun whereMethodConstraintAhead(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
             if (s.whereConstraintsStart < 0 || b.tokenType != LOWER_IDENT) return false
             val segment = s.next[b.rawTokenIndex()]
-            return dottedLower(s.lookaheadToken(segment)) && s.lookaheadToken(s.next[segment]) == OP_COLON
+            return dottedLower(s.token(segment)) && s.token(s.next[segment]) == OP_COLON
         }
 
         private fun dottedLower(token: IElementType?) = token == NO_SPACE_DOT_LOWER_IDENT || token == DOT_LOWER_IDENT
@@ -799,14 +811,14 @@ class RocParserUtil : GeneratedParserUtilBase() {
             val before = s.work.lookaheadSteps
             try {
                 val name = s.next[b.rawTokenIndex()]
-                val token = s.lookaheadToken(name)
+                val token = s.token(name)
                 if (!typeStart(token) || s.typeDeclAhead(token, name)) return false
                 if (token != LOWER_IDENT) return true
                 val segment = s.next[name]
-                return when (s.lookaheadToken(segment)) {
+                return when (s.token(segment)) {
                     OP_COLON, OP_ASSIGN -> false
                     NO_SPACE_DOT_LOWER_IDENT, DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, DOT_UPPER_IDENT ->
-                        s.lookaheadToken(s.next[segment]) != OP_COLON
+                        s.token(s.next[segment]) != OP_COLON
                     else -> true
                 }
             } finally {
@@ -913,20 +925,142 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         private fun State.typeHeaderAhead(name: Int, requireTypeStart: Boolean): Boolean {
             var i = next[name]
-            var operator = lookaheadToken(i)
+            var operator = token(i)
             if (round(operator)) {
                 i = afterGroup(i)
-                operator = lookaheadToken(i)
+                operator = token(i)
             }
             if (operator != OP_COLON && operator != OP_COLON_EQUAL && operator != OP_DOUBLE_COLON) return false
             return !requireTypeStart || typeStartAfter(i)
         }
 
-        private fun State.typeStartAfter(operator: Int): Boolean = typeStart(lookaheadToken(next[operator]))
+        private fun State.typeStartAfter(operator: Int): Boolean = typeStart(token(next[operator]))
 
         private fun typeStart(token: IElementType?): Boolean = round(token) || when (token) {
             LOWER_IDENT, UPPER_IDENT, LBRACK, LBRACE, UNDERSCORE, NAMED_UNDERSCORE -> true
             else -> false
+        }
+
+        @JvmStatic fun countRecordField(b: PsiBuilder, level: Int): Boolean {
+            state(b).work.recordFields++
+            return true
+        }
+
+        @JvmStatic fun withRecordFieldType(b: PsiBuilder, level: Int, type: Parser): Boolean {
+            val s = state(b)
+            val previous = s.inRecordFieldType
+            s.inRecordFieldType = true
+            return try { type.parse(b, level) } finally { s.inRecordFieldType = previous }
+        }
+
+        @JvmStatic fun recordDefaultExpr(b: PsiBuilder, level: Int, expr: Parser): Boolean {
+            val s = state(b)
+            val previous = s.inRecordDefault
+            s.inRecordDefault = true
+            return try { expr.parse(b, level) } finally { s.inRecordDefault = previous }
+        }
+
+        // Recursive operands of a default can start at the next type declaration.
+        @JvmStatic fun recordDefaultTypeDeclAhead(b: PsiBuilder, level: Int): Boolean =
+            state(b).inRecordDefault && rootTypeAhead(b, level)
+
+        @JvmStatic fun recordFieldTypeBoundary(b: PsiBuilder, level: Int): Boolean =
+            state(b).inRecordFieldType && (recordTypeFieldAhead(b, level) || rootTypeAhead(b, level))
+
+        @JvmStatic fun recordTypeFieldAhead(b: PsiBuilder, level: Int): Boolean {
+            val head = b.tokenType
+            if (head != LOWER_IDENT && head != UNDERSCORE && head != NAMED_UNDERSCORE) return false
+            val s = state(b)
+            val mark = s.next[b.rawTokenIndex()]
+            val token = s.token(mark)
+            return token == OP_COLON || (isFieldQuestion(token) && s.token(s.next[mark]) == OP_COLON)
+        }
+
+        private fun isFieldQuestion(token: IElementType?) = token == OP_QUESTION || token == NO_SPACE_OP_QUESTION
+
+        @JvmStatic fun rejectPaddingQuestion(b: PsiBuilder, level: Int): Boolean {
+            val token = b.tokenType ?: return false
+            return isFieldQuestion(token) && rejectToken(b, token, "A padding field cannot be optional")
+        }
+
+        @JvmStatic fun recordUnsetAhead(b: PsiBuilder, level: Int): Boolean {
+            if (b.tokenType != UNDERSCORE) return false
+            val s = state(b)
+            val next = s.token(s.next[b.rawTokenIndex()])
+            return next == COMMA || next == RBRACE
+        }
+
+        @JvmStatic fun rejectRecordUnderscore(b: PsiBuilder, level: Int) =
+            rejectToken(b, UNDERSCORE, "Expected a record expression")
+
+        @JvmStatic fun rejectInvalidRecordUnset(b: PsiBuilder, level: Int): Boolean {
+            val junk = b.mark()
+            val s = state(b)
+            s.work.invalidUnsetSkipSteps++
+            b.advanceLexer()
+            var afterOperand = true // The leading underscore is an operand.
+            while (!b.eof()) {
+                val start = b.rawTokenIndex()
+                val token = b.tokenType
+                if (s.invalidUnsetEnd(token, start) || afterOperand && token == LOWER_IDENT && s.punAhead(start)) break
+                // Ignore commas and field heads inside balanced junk such as a call.
+                val grouped = s.closer[start] >= 0
+                val end = if (grouped) s.afterGroup(start) else s.next[start]
+                afterOperand = grouped || when (token) {
+                    LOWER_IDENT, UPPER_IDENT, NAMED_UNDERSCORE, INT, FLOAT, SINGLE_QUOTE,
+                    STRING_PART, NO_SPACE_OP_QUESTION, DOT_LOWER_IDENT, NO_SPACE_DOT_LOWER_IDENT,
+                    DOT_UPPER_IDENT, NO_SPACE_DOT_UPPER_IDENT, DOT_INT, NO_SPACE_DOT_INT,
+                    DOT_QUESTION_LOWER_IDENT, NO_SPACE_DOT_QUESTION_LOWER_IDENT -> true
+                    else -> false
+                }
+                do {
+                    ProgressManager.checkCanceled()
+                    s.work.invalidUnsetSkipSteps++
+                    b.advanceLexer()
+                } while (!b.eof() && b.rawTokenIndex() < end)
+            }
+            junk.error("Expected a record expression")
+            return true
+        }
+
+        // Matches statementKeyword in Roc.bnf.
+        private val statementKeywords = TokenSet.create(
+            KW_IMPORT, KW_VAR, KW_DBG, KW_EXPECT, KW_FOR, KW_FOR_BANG, KW_WHILE, KW_RETURN, KW_BREAK, KW_CRASH,
+        )
+
+        private fun State.invalidUnsetEnd(token: IElementType?, start: Int): Boolean =
+            token == null || token == COMMA || isCloser(token) || namedFieldAhead(token, start) ||
+                !recordHasCloser && (token in statementKeywords || typeDeclAhead(token, start))
+
+        // Roc has no call by juxtaposition. A name after an operand can start a punned field.
+        private fun State.punAhead(name: Int): Boolean {
+            val tail = next[name]
+            val token = token(tail)
+            return token == LOWER_IDENT || invalidUnsetEnd(token, tail)
+        }
+
+        @JvmStatic fun recordNamedFieldAhead(b: PsiBuilder, level: Int): Boolean =
+            state(b).namedFieldAhead(b.tokenType, b.rawTokenIndex())
+
+        private fun State.namedFieldAhead(head: IElementType?, start: Int): Boolean =
+            head == LOWER_IDENT && token(next[start]) == OP_COLON
+
+        @JvmStatic fun restBeforeRecordField(b: PsiBuilder, level: Int): Boolean {
+            if (b.tokenType != DOUBLE_DOT) return false
+            val s = state(b)
+            val start = s.next[b.rawTokenIndex()]
+            val head = s.token(start)
+            return head == DOUBLE_DOT || s.namedFieldAhead(head, start)
+        }
+
+        @JvmStatic fun requiresEntryAhead(b: PsiBuilder, level: Int): Boolean {
+            val s = state(b)
+            val index = b.rawTokenIndex()
+            return when (b.tokenType) {
+                LOWER_IDENT -> s.token(s.next[index]) == OP_COLON
+                LBRACK -> s.token(s.afterGroup(index)) == KW_FOR
+                else -> false
+            }
         }
 
         @JvmStatic fun missingRecordComma(b: PsiBuilder, level: Int): Boolean {

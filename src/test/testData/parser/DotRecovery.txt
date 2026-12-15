@@ -15,7 +15,7 @@ FILE
         RocRecordExprFieldImpl(RECORD_EXPR_FIELD)
           PsiElement(LOWER_IDENT)('bad')
           PsiElement(:)(':')
-          PsiErrorElement:<expr> expected, got ','
+          PsiErrorElement:<expr> or _ expected, got ','
             <empty list>
         PsiWhiteSpace(' ')
         PsiElement(,)(',')

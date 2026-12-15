@@ -20,6 +20,9 @@ public interface RocRecordTypeField extends PsiElement {
   RocRecordType getRecordType();
 
   @Nullable
+  RocRecordTypeDefault getRecordTypeDefault();
+
+  @Nullable
   RocTagUnionType getTagUnionType();
 
   @Nullable
@@ -28,7 +31,13 @@ public interface RocRecordTypeField extends PsiElement {
   @Nullable
   RocTypeReference getTypeReference();
 
-  @NotNull
+  @Nullable
   PsiElement getLowerIdent();
+
+  @Nullable
+  PsiElement getNamedUnderscore();
+
+  @Nullable
+  PsiElement getNoSpaceOpQuestion();
 
 }

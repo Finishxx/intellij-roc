@@ -7,6 +7,9 @@ import com.intellij.psi.PsiElement;
 
 public interface RocRecordExprField extends PsiElement {
 
+  @Nullable
+  RocRecordUnset getRecordUnset();
+
   @NotNull
   PsiElement getLowerIdent();
 

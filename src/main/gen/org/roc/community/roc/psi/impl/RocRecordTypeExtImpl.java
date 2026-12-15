@@ -29,6 +29,12 @@ public class RocRecordTypeExtImpl extends ASTWrapperPsiElement implements RocRec
 
   @Override
   @Nullable
+  public RocTypeArguments getTypeArguments() {
+    return findChildByClass(RocTypeArguments.class);
+  }
+
+  @Override
+  @Nullable
   public PsiElement getLowerIdent() {
     return findChildByType(LOWER_IDENT);
   }

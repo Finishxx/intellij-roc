@@ -24,8 +24,6 @@ FILE
           PsiWhiteSpace(' ')
           RocIdentExprImpl(IDENT_EXPR)
             PsiElement(LOWER_IDENT)('a')
-      PsiErrorElement:Expected ',' in the record
-        <empty list>
       PsiWhiteSpace(' ')
       RocRecordExprFieldImpl(RECORD_EXPR_FIELD)
         PsiElement(LOWER_IDENT)('f')
@@ -69,8 +67,6 @@ FILE
                 PsiElement(LOWER_IDENT)('a')
               PsiElement(CLOSE_STRING_INTERPOLATION)('}')
             PsiElement(STRING_END)('"')
-      PsiErrorElement:Expected ',' in the record
-        <empty list>
       PsiWhiteSpace(' ')
       RocRecordExprFieldImpl(RECORD_EXPR_FIELD)
         PsiElement(LOWER_IDENT)('f')

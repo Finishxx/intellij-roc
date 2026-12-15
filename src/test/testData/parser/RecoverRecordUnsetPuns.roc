@@ -1,0 +1,14 @@
+x = { first: _ second }
+y = 1
+x = { first: _ second, third: 3 }
+y = 1
+x = Box.{ first: _ second }
+y = 1
+x = { a: _ + 1 b }
+y = 1
+x = { a: _ + f() b }
+y = 1
+x = { a: _ + x }
+y = 1
+x = { a: _ f(), b: 2 }
+y = 1

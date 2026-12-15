@@ -323,11 +323,19 @@ public class RocVisitor extends PsiElementVisitor {
     visitPsiElement(o);
   }
 
+  public void visitRecordTypeDefault(@NotNull RocRecordTypeDefault o) {
+    visitPsiElement(o);
+  }
+
   public void visitRecordTypeExt(@NotNull RocRecordTypeExt o) {
     visitPsiElement(o);
   }
 
   public void visitRecordTypeField(@NotNull RocRecordTypeField o) {
+    visitPsiElement(o);
+  }
+
+  public void visitRecordUnset(@NotNull RocRecordUnset o) {
     visitPsiElement(o);
   }
 
