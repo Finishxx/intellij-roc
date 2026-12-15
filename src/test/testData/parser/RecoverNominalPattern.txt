@@ -21,7 +21,7 @@ FILE
               RocTagPatternImpl(TAG_PATTERN)
                 PsiElement(UPPER_IDENT)('A')
             PsiWhiteSpace(' ')
-            PsiErrorElement:',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, as or '}' expected, got '|'
+            PsiErrorElement:',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or as expected, got '|'
               PsiElement(|)('|')
             PsiWhiteSpace(' ')
             PsiElement(UPPER_IDENT)('B')
@@ -113,7 +113,7 @@ FILE
           RocTagPatternImpl(TAG_PATTERN)
             PsiElement(UPPER_IDENT)('A')
         PsiWhiteSpace(' ')
-        PsiErrorElement:',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT, as or '}' expected, got '|'
+        PsiErrorElement:',', NO_SPACE_DOT_LOWER_IDENT, NO_SPACE_DOT_UPPER_IDENT or as expected, got '|'
           PsiElement(|)('|')
         PsiWhiteSpace(' ')
         PsiElement(UPPER_IDENT)('B')

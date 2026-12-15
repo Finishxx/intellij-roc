@@ -8,6 +8,9 @@ import com.intellij.psi.PsiElement;
 public interface RocTagUnionExt extends PsiElement {
 
   @Nullable
+  RocTypeArguments getTypeArguments();
+
+  @Nullable
   PsiElement getLowerIdent();
 
   @Nullable

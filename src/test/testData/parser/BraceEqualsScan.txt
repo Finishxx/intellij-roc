@@ -78,8 +78,6 @@ FILE
               PsiElement())(')')
             PsiElement(CLOSE_STRING_INTERPOLATION)('}')
           PsiElement(STRING_END)('"')
-      PsiErrorElement:Expected ',' in the record
-        <empty list>
       PsiWhiteSpace(' ')
       RocRecordExprFieldImpl(RECORD_EXPR_FIELD)
         PsiElement(LOWER_IDENT)('h')

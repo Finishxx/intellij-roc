@@ -15,8 +15,6 @@ FILE
         PsiWhiteSpace(' ')
         RocTagExprImpl(TAG_EXPR)
           PsiElement(UPPER_IDENT)('T')
-      PsiErrorElement:Expected ',' in the record
-        <empty list>
       PsiWhiteSpace('\n')
       RocRecordExprFieldImpl(RECORD_EXPR_FIELD)
         PsiElement(LOWER_IDENT)('a')

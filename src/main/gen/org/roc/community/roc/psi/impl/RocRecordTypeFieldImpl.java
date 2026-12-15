@@ -53,6 +53,12 @@ public class RocRecordTypeFieldImpl extends ASTWrapperPsiElement implements RocR
 
   @Override
   @Nullable
+  public RocRecordTypeDefault getRecordTypeDefault() {
+    return findChildByClass(RocRecordTypeDefault.class);
+  }
+
+  @Override
+  @Nullable
   public RocTagUnionType getTagUnionType() {
     return findChildByClass(RocTagUnionType.class);
   }
@@ -70,9 +76,21 @@ public class RocRecordTypeFieldImpl extends ASTWrapperPsiElement implements RocR
   }
 
   @Override
-  @NotNull
+  @Nullable
   public PsiElement getLowerIdent() {
-    return findNotNullChildByType(LOWER_IDENT);
+    return findChildByType(LOWER_IDENT);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getNamedUnderscore() {
+    return findChildByType(NAMED_UNDERSCORE);
+  }
+
+  @Override
+  @Nullable
+  public PsiElement getNoSpaceOpQuestion() {
+    return findChildByType(NO_SPACE_OP_QUESTION);
   }
 
 }

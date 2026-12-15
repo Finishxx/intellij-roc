@@ -11,6 +11,51 @@ class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     override fun getTestDataPath(): String = parserTestDataPath().toString()
 
     @Test
+    fun testRecordTypeFields() = doTest(true, true)
+
+    @Test
+    fun testRecoverRecordTypeFields() = doTest(true)
+
+    @Test
+    fun testRecoverRecordTypeExtensions() = doTest(true)
+
+    @Test
+    fun testTagUnionExtensions() = doTest(true, true)
+
+    @Test
+    fun testRecoverTagUnionExtensions() = doTest(true)
+
+    @Test
+    fun testRecordValueFields() = doTest(true, true)
+
+    @Test
+    fun testRecoverRecordValueFields() = doTest(true)
+
+    @Test
+    fun testRecoverRecordUnsetPuns() = doTest(true)
+
+    @Test
+    fun testRecoverRecordUnsetStatements() = doTest(true)
+
+    @Test
+    fun testRecoverRecordValueBeforeMissingTypes() = doTest(true)
+
+    @Test
+    fun testRecordPatternFields() = doTest(true, true)
+
+    @Test
+    fun testRecoverRecordPatternSeparators() = doTest(true)
+
+    @Test
+    fun testRecoverRecordTypeBoundaries() = doTest(true)
+
+    @Test
+    fun testRecoverDeclarationTypes() = doTest(true)
+
+    @Test
+    fun testRecoverRequiresTypes() = doTest(true)
+
+    @Test
     fun testAppHeaderMinimal() = doTest(true, true)
 
     @Test

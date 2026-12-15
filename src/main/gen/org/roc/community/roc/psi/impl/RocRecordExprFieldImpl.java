@@ -28,6 +28,12 @@ public class RocRecordExprFieldImpl extends ASTWrapperPsiElement implements RocR
   }
 
   @Override
+  @Nullable
+  public RocRecordUnset getRecordUnset() {
+    return findChildByClass(RocRecordUnset.class);
+  }
+
+  @Override
   @NotNull
   public PsiElement getLowerIdent() {
     return findNotNullChildByType(LOWER_IDENT);

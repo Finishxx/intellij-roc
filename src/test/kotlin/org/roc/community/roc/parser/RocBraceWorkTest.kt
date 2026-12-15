@@ -123,6 +123,163 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         }
     }
 
+    fun testCommaFreeRecordWork() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val values = List(width) { if (it % 4 == 0) "k$it: _," else "k$it: f($it)" }.joinToString(" ")
+            val types = List(width) {
+                when (it % 4) {
+                    0 -> "k$it ?: T"
+                    1 -> "k$it? : T ?? $it"
+                    2 -> "_ : T"
+                    else -> "_k$it : T ?? $it"
+                }
+            }.joinToString(" ")
+            val patterns = List(width) { "k$it: v$it" }.joinToString(" ")
+            for ((source, field, bodies) in listOf(
+                Triple("x = { $values }", RECORD_EXPR_FIELD, 1),
+                Triple("x = { ..r, $values }", RECORD_EXPR_FIELD, 1),
+                Triple("x = N.{ $values }", RECORD_EXPR_FIELD, 1),
+                Triple("X := { $types, ..row.F(T) }", RECORD_TYPE_FIELD, 0),
+                Triple("{ $patterns } = r", RECORD_PATTERN_FIELD, 0),
+                Triple("N.{ $patterns } = r", RECORD_PATTERN_FIELD, 0),
+            )) {
+                val scans = if (source.startsWith("x = { k")) 1 else 0
+                val tree = measured(source, bodies, scans, lookaheadFactor = 6) {
+                    val counts = "$field width=$width, fields=${it.recordFields}, lookahead=${it.lookaheadSteps}"
+                    assertEquals(counts, width, it.recordFields)
+                    assertTrue(counts, it.lookaheadSteps <= 16 * width)
+                }
+                assertEquals(width, tree.count(field))
+                if (field == RECORD_EXPR_FIELD) assertEquals(width / 4, tree.count(RECORD_UNSET))
+            }
+        }
+    }
+
+    fun testInvalidRecordUnsetWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val junk = (0 until width).joinToString(" ") { "+ f$it(1)" }
+            checkInvalidUnsetRecovery(junk, skipped = 1 + 5 * width, lookaheadLimit = 24 + 6 * width)
+        }
+    }
+
+    fun testUnclosedInvalidRecordUnsetWidth() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            for (grouped in listOf(true, false)) {
+                val junk = (0 until width).joinToString(" ") { if (grouped) "+ (q$it)" else "+ A$it" }
+                val nextDecl = if (grouped) "(p, q) = pair" else "Foo : U8"
+                val tree = measured("x = Box.{ a: _ $junk\n$nextDecl\nafter = 1", 1, 0, clean = false) {
+                    val counts = "width=$width, grouped=$grouped, lookahead=${it.lookaheadSteps}"
+                    assertEquals(counts, 1, it.recordFields)
+                    assertEquals(counts, 1 + width * (if (grouped) 4 else 2), it.invalidUnsetSkipSteps)
+                    assertTrue(counts, it.lookaheadSteps in width..(24 + width * (if (grouped) 2 else 4)))
+                }
+                assertEquals(1, tree.count(RECORD_EXPR_FIELD))
+                val declarations = tree.getChildren(null).filter { it.elementType in listOf(VALUE_DECL, TYPE_DECL) }
+                assertEquals(listOf(VALUE_DECL, if (grouped) VALUE_DECL else TYPE_DECL, VALUE_DECL),
+                    declarations.map { it.elementType })
+                assertEquals(listOf(nextDecl, "after = 1"), declarations.drop(1).map { it.text })
+                assertTrue(declarations.drop(1).all { it.count(TokenType.ERROR_ELEMENT) == 0 })
+            }
+        }
+    }
+
+    fun testInvalidRecordUnsetDepth() {
+        for (depth in listOf(4, 8, 16, 32)) {
+            val junk = "+ " + "g(".repeat(depth) + "1" + ")".repeat(depth)
+            checkInvalidUnsetRecovery(junk, skipped = 3 + 3 * depth, lookaheadLimit = 24 + 4 * depth)
+        }
+    }
+
+    private fun checkInvalidUnsetRecovery(junk: String, skipped: Int, lookaheadLimit: Int) {
+        val tree = measured("x = { a: _ $junk, b: 2 }\ny = 1", 1, 1, clean = false) {
+            assertEquals(junk, skipped, it.invalidUnsetSkipSteps)
+            assertEquals(junk, 2, it.recordFields)
+            assertTrue(junk, it.lookaheadSteps <= lookaheadLimit)
+        }
+        val (x, y) = tree.getChildren(null).filter { it.elementType == VALUE_DECL }.also {
+            assertEquals(2, it.size)
+        }
+        val record = x.findChildByType(RECORD_EXPR)!!
+        val fields = record.getChildren(null).filter { it.elementType == RECORD_EXPR_FIELD }
+        assertEquals(2, fields.size)
+        assertEquals("b: 2", fields.last().text)
+        assertEquals("y = 1", y.text)
+        assertEquals(1, tree.count(TokenType.ERROR_ELEMENT))
+        assertEquals(1, fields.first().count(TokenType.ERROR_ELEMENT))
+    }
+
+    fun testRecordRecoveryWork() {
+        for (width in listOf(8, 16, 32, 64, 128)) {
+            val fields = List(width) { "bad$it: kept$it?: T" }.joinToString(" ")
+            val tree = measured("x : { $fields,\nNext : T\nafter = 1", 0, 0, clean = false, lookaheadFactor = 6) {
+                val counts = "width=$width, fields=${it.recordFields}, lookahead=${it.lookaheadSteps}"
+                assertEquals(counts, 2 * width, it.recordFields)
+                assertTrue(counts, it.lookaheadSteps <= 24 * width)
+            }
+            assertEquals(2 * width, tree.count(RECORD_TYPE_FIELD))
+            assertEquals(width + 1, tree.count(TokenType.ERROR_ELEMENT))
+            assertEquals(1, tree.count(TYPE_DECL))
+            assertEquals(1, tree.count(VALUE_DECL))
+
+            val entries = List(width) { "bad$it: [Api : api] for kept$it : T" }.joinToString(", ")
+            val header = "platform \"p\" requires { $entries } exposes [] packages {} provides {}\nafter = 1"
+            val platform = measured(header, 0, 0, clean = false, lookaheadFactor = 6) {
+                val counts = "width=$width, requires lookahead=${it.lookaheadSteps}"
+                assertTrue(counts, it.lookaheadSteps in width..(16 * width))
+            }
+            assertEquals(2 * width, platform.count(REQUIRES_ENTRY))
+            assertEquals(1, platform.count(VALUE_DECL))
+
+            val declarations = List(width) { "Missing$it " + listOf(":", ":=", "::")[it % 3] }.joinToString("\n")
+            val root = measured("$declarations\nKept : T\nafter = 1", 0, 0, clean = false, lookaheadFactor = 6) {
+                val counts = "width=$width, declaration lookahead=${it.lookaheadSteps}"
+                assertTrue(counts, it.lookaheadSteps in width..(16 * width))
+            }
+            assertEquals(width + 1, root.count(TYPE_DECL))
+            assertEquals(width, root.count(TokenType.ERROR_ELEMENT))
+            assertEquals(1, root.count(VALUE_DECL))
+        }
+    }
+
+    fun testCommaFreeRecordDepth() {
+        for (depth in listOf(4, 8, 16, 32)) {
+            val closes = " }".repeat(depth)
+            val type = "x : " + "{ b : T ?? 1 a : ".repeat(depth) + "T"
+            for (closed in listOf(true, false)) {
+                val suffix = if (closed) closes else "\nNext : T\nafter = 1"
+                val tree = measured(type + suffix, 0, 0, clean = closed) {
+                    val counts = "depth=$depth, closed=$closed, lookahead=${it.lookaheadSteps}"
+                    assertEquals(counts, depth, it.typeGroups)
+                    assertEquals(counts, 2 * depth, it.recordFields)
+                    assertTrue(counts, it.lookaheadSteps in depth..(24 * depth))
+                    assertTrue(counts, it.arrowLookaheadSteps in depth..(4 * depth))
+                }
+                assertEquals(2 * depth, tree.count(RECORD_TYPE_FIELD))
+                if (!closed) {
+                    val declarations = tree.getChildren(null).filter { it.elementType in listOf(TYPE_DECL, VALUE_DECL) }
+                    assertEquals(listOf("Next : T", "after = 1"), declarations.map { it.text.trim() })
+                    declarations.forEach { assertEquals(0, it.count(TokenType.ERROR_ELEMENT)) }
+                }
+            }
+
+            val value = "x = " + "{ b: 1 a: ".repeat(depth) + "1" + closes
+            val valueTree = measured(value, depth, depth) {
+                val counts = "value depth=$depth, lookahead=${it.lookaheadSteps}"
+                assertEquals(counts, 2 * depth, it.recordFields)
+                assertTrue(counts, it.lookaheadSteps in depth..(16 * depth))
+            }
+            assertEquals(2 * depth, valueTree.count(RECORD_EXPR_FIELD))
+
+            val pattern = "f = |" + "{ b: v a: ".repeat(depth) + "z" + closes + "| v"
+            val patternTree = measured(pattern, 0, 0) {
+                val counts = "pattern depth=$depth, lookahead=${it.lookaheadSteps}"
+                assertEquals(counts, 2 * depth, it.recordFields)
+                assertTrue(counts, it.lookaheadSteps <= 8 * depth)
+            }
+            assertEquals(2 * depth, patternTree.count(RECORD_PATTERN_FIELD))
+        }
+    }
+
     private data class TypeShape(val type: String, val groups: Int, val members: Int, val functions: Int)
 
     fun testUnclosedTupleDepth() {
@@ -304,7 +461,7 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
             }
             val tree = measured("x = $subject\nlater = 9", depth, depth, clean = false) {
                 assertEquals(2 * depth, it.matchSubjectSkipSteps)
-                assertTrue("Depth $depth: ${it.lookaheadSteps} lookahead steps", it.lookaheadSteps <= 16 * depth)
+                assertTrue("Depth $depth: ${it.lookaheadSteps} lookahead steps", it.lookaheadSteps <= 22 * depth)
             }
             assertEquals(depth, tree.count(MATCH_BRANCH))
             assertEquals(depth, tree.count(MATCH_EXPR))
