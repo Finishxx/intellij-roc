@@ -69,36 +69,6 @@ val rocParser = tasks.named<GenerateParserTask>("generateParser") {
     }
     doLast {
         check(parserFile.isFile && psiRoot.resolve("RocTypes.java").isFile) { "Missing generated parser or PSI output" }
-        // Guard the right operands in the Grammar-Kit expression engine without changing priority.
-        val source = parserFile.readText()
-        val rhs = Regex("""result_ = (expr\(builder_, level_, [0-7]\);)\n(        exit_section_\(builder_, level_, marker_, BINARY_EXPR, result_, true, null\);)""")
-        check(rhs.findAll(source).map { it.groupValues[1] }.toList() ==
-            listOf(0, 0, 1, 3, 4, 5, 6, 7).map { "expr(builder_, level_, $it);" }) {
-            "Unexpected Grammar-Kit binary operand sites in $parserFile"
-        }
-        val guardedOperands = rhs.replace(source) {
-            """boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || ${it.groupValues[1]}
-${it.groupValues[2]}
-        if (!operandAllowed_) break;"""
-        }
-        // Keep the pinned section recovery unless an operand stop ends the header.
-        val headerTail = """    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_EXPOSES)) && result_;
-    result_ = pinned_ && report_error_(builder_, exposes(builder_, level_ + 1)) && result_;
-    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_PACKAGES)) && result_;
-    result_ = pinned_ && report_error_(builder_, platformPackages(builder_, level_ + 1)) && result_;
-    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_PROVIDES)) && result_;
-    result_ = pinned_ && report_error_(builder_, platformProvides(builder_, level_ + 1)) && result_;
-    result_ = pinned_ && report_error_(builder_, platformHeader_10(builder_, level_ + 1)) && result_;
-    result_ = pinned_ && platformHeader_11(builder_, level_ + 1) && result_;"""
-        val tailStart = guardedOperands.indexOf(headerTail)
-        check(tailStart >= 0 && tailStart == guardedOperands.lastIndexOf(headerTail)) {
-            "Unexpected Grammar-Kit platform header tail in $parserFile"
-        }
-        val guardedTail = """    if (pinned_ && !missingOperandPart(builder_, level_, "exposes, packages, and provides sections")) {
-${headerTail.prependIndent("  ")}
-    }"""
-        parserFile.writeText(guardedOperands.replaceRange(tailStart, tailStart + headerTail.length, guardedTail))
         // Grammar-Kit's PrintWriter can suppress write errors. Check for the top-level closing brace.
         val javaFiles = psiRoot.walkTopDown().filter { it.isFile && it.extension == "java" } + parserFile
         for (file in javaFiles) {

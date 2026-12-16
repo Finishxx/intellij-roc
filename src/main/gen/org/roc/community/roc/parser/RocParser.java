@@ -1367,7 +1367,7 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
-  // appHeader | moduleHeader | packageHeader | hostedHeader | platformHeader
+  // appHeader | moduleHeader | packageHeader | hostedHeader | parsePlatformHeader
   public static boolean header(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "header")) return false;
     boolean result_;
@@ -1376,7 +1376,7 @@ public class RocParser implements PsiParser, LightPsiParser {
     if (!result_) result_ = moduleHeader(builder_, level_ + 1);
     if (!result_) result_ = packageHeader(builder_, level_ + 1);
     if (!result_) result_ = hostedHeader(builder_, level_ + 1);
-    if (!result_) result_ = platformHeader(builder_, level_ + 1);
+    if (!result_) result_ = parsePlatformHeader(builder_, level_ + 1);
     exit_section_(builder_, level_, marker_, result_, false, null);
     return result_;
   }
@@ -2785,6 +2785,49 @@ public class RocParser implements PsiParser, LightPsiParser {
   }
 
   /* ********************************************************** */
+  // KW_PLATFORM plainString
+  //                    KW_REQUIRES platformRequires
+  //                    <<platformFirstPart KW_EXPOSES>> <<platformPart exposes>>
+  //                    <<platformPart KW_PACKAGES>> <<platformPart platformPackages>>
+  //                    <<platformPart KW_PROVIDES>> <<platformPart platformProvides>>
+  //                    <<platformPart (platformHosted?)>> <<platformPart (platformTargets?)>>
+  public static boolean parsePlatformHeader(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "parsePlatformHeader")) return false;
+    if (!nextTokenIs(builder_, KW_PLATFORM)) return false;
+    boolean result_, pinned_;
+    Marker marker_ = enter_section_(builder_, level_, _NONE_, PLATFORM_HEADER, null);
+    result_ = consumeToken(builder_, KW_PLATFORM);
+    pinned_ = result_; // pin = 1
+    result_ = result_ && report_error_(builder_, plainString(builder_, level_ + 1));
+    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_REQUIRES)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformRequires(builder_, level_ + 1)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformFirstPart(builder_, level_ + 1, KW_EXPOSES_parser_)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, RocParser::exposes)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, KW_PACKAGES_parser_)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, RocParser::platformPackages)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, KW_PROVIDES_parser_)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, RocParser::platformProvides)) && result_;
+    result_ = pinned_ && report_error_(builder_, platformPart(builder_, level_ + 1, RocParser::parsePlatformHeader_10_0)) && result_;
+    result_ = pinned_ && platformPart(builder_, level_ + 1, RocParser::parsePlatformHeader_11_0) && result_;
+    exit_section_(builder_, level_, marker_, result_, pinned_, null);
+    return result_ || pinned_;
+  }
+
+  // platformHosted?
+  private static boolean parsePlatformHeader_10_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "parsePlatformHeader_10_0")) return false;
+    platformHosted(builder_, level_ + 1);
+    return true;
+  }
+
+  // platformTargets?
+  private static boolean parsePlatformHeader_11_0(PsiBuilder builder_, int level_) {
+    if (!recursion_guard_(builder_, level_, "parsePlatformHeader_11_0")) return false;
+    platformTargets(builder_, level_ + 1);
+    return true;
+  }
+
+  /* ********************************************************** */
   // KW_WHERE LBRACK <<whereConstraints whereClauseElems>> operandRBrack
   public static boolean parseWhereClause(PsiBuilder builder_, int level_) {
     if (!recursion_guard_(builder_, level_, "parseWhereClause")) return false;
@@ -3159,51 +3202,6 @@ public class RocParser implements PsiParser, LightPsiParser {
     result_ = plainString(builder_, level_ + 1);
     if (!result_) result_ = consumeToken(builder_, "glue");
     return result_;
-  }
-
-  /* ********************************************************** */
-  // KW_PLATFORM plainString
-  //                    KW_REQUIRES platformRequires
-  //                    KW_EXPOSES  exposes
-  //                    KW_PACKAGES platformPackages
-  //                    KW_PROVIDES platformProvides
-  //                    platformHosted? platformTargets?
-  public static boolean platformHeader(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "platformHeader")) return false;
-    if (!nextTokenIs(builder_, KW_PLATFORM)) return false;
-    boolean result_, pinned_;
-    Marker marker_ = enter_section_(builder_, level_, _NONE_, PLATFORM_HEADER, null);
-    result_ = consumeToken(builder_, KW_PLATFORM);
-    pinned_ = result_; // pin = 1
-    result_ = result_ && report_error_(builder_, plainString(builder_, level_ + 1));
-    result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_REQUIRES)) && result_;
-    result_ = pinned_ && report_error_(builder_, platformRequires(builder_, level_ + 1)) && result_;
-    if (pinned_ && !missingOperandPart(builder_, level_, "exposes, packages, and provides sections")) {
-      result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_EXPOSES)) && result_;
-      result_ = pinned_ && report_error_(builder_, exposes(builder_, level_ + 1)) && result_;
-      result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_PACKAGES)) && result_;
-      result_ = pinned_ && report_error_(builder_, platformPackages(builder_, level_ + 1)) && result_;
-      result_ = pinned_ && report_error_(builder_, consumeToken(builder_, KW_PROVIDES)) && result_;
-      result_ = pinned_ && report_error_(builder_, platformProvides(builder_, level_ + 1)) && result_;
-      result_ = pinned_ && report_error_(builder_, platformHeader_10(builder_, level_ + 1)) && result_;
-      result_ = pinned_ && platformHeader_11(builder_, level_ + 1) && result_;
-    }
-    exit_section_(builder_, level_, marker_, result_, pinned_, null);
-    return result_ || pinned_;
-  }
-
-  // platformHosted?
-  private static boolean platformHeader_10(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "platformHeader_10")) return false;
-    platformHosted(builder_, level_ + 1);
-    return true;
-  }
-
-  // platformTargets?
-  private static boolean platformHeader_11(PsiBuilder builder_, int level_) {
-    if (!recursion_guard_(builder_, level_, "platformHeader_11")) return false;
-    platformTargets(builder_, level_ + 1);
-    return true;
   }
 
   /* ********************************************************** */
@@ -8389,16 +8387,16 @@ public class RocParser implements PsiParser, LightPsiParser {
   /* ********************************************************** */
   // Expression root: expr
   // Operator priority table:
-  // 0: BINARY(rangeExpr)
-  // 1: BINARY(orExpr)
-  // 2: BINARY(andExpr)
-  // 3: BINARY(comparisonExpr)
-  // 4: BINARY(binQuestionExpr)
-  // 5: BINARY(coalesceExpr)
-  // 6: BINARY(addExpr)
-  // 7: BINARY(mulExpr)
+  // 0: POSTFIX(rangeStopExpr) BINARY(rangeExpr)
+  // 1: POSTFIX(orStopExpr) BINARY(orExpr)
+  // 2: POSTFIX(andStopExpr) BINARY(andExpr)
+  // 3: POSTFIX(comparisonStopExpr) BINARY(comparisonExpr)
+  // 4: POSTFIX(binQuestionStopExpr) BINARY(binQuestionExpr)
+  // 5: POSTFIX(coalesceStopExpr) BINARY(coalesceExpr)
+  // 6: POSTFIX(addStopExpr) BINARY(addExpr)
+  // 7: POSTFIX(mulStopExpr) BINARY(mulExpr)
   // 8: PREFIX(unaryExpr)
-  // 9: POSTFIX(callExpr)
+  // 9: POSTFIX(guardedCallExpr)
   // 10: POSTFIX(methodCallExpr)
   // 11: POSTFIX(optionalFieldAccessExpr)
   // 12: POSTFIX(fieldAccessExpr)
@@ -8469,55 +8467,71 @@ public class RocParser implements PsiParser, LightPsiParser {
     boolean result_ = true;
     while (true) {
       Marker marker_ = enter_section_(builder_, level_, _LEFT_, null);
-      if (priority_ < 0 && rangeOp(builder_, level_ + 1)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 0);
+      if (priority_ < 0 && binaryOperandStopped(builder_, level_ + 1, rangeStopOperators)) {
+        result_ = true;
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 0 && exprLoopPart(builder_, level_ + 1, RocParser::rangeOp)) {
+        result_ = expr(builder_, level_, 0);
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
+      }
+      else if (priority_ < 1 && binaryOperandStopped(builder_, level_ + 1, orStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 1 && consumeTokenSmart(builder_, KW_OR)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 0);
+        result_ = expr(builder_, level_, 0);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 2 && binaryOperandStopped(builder_, level_ + 1, andStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 2 && consumeTokenSmart(builder_, KW_AND)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 1);
+        result_ = expr(builder_, level_, 1);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 3 && binaryOperandStopped(builder_, level_ + 1, comparisonStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 3 && comparisonExpr_0(builder_, level_ + 1)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 3);
+        result_ = expr(builder_, level_, 3);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 4 && binaryOperandStopped(builder_, level_ + 1, binQuestionStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 4 && consumeTokenSmart(builder_, OP_QUESTION)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 4);
+        result_ = expr(builder_, level_, 4);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 5 && binaryOperandStopped(builder_, level_ + 1, coalesceStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 5 && consumeTokenSmart(builder_, OP_DOUBLE_QUESTION)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 5);
+        result_ = expr(builder_, level_, 5);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
+      }
+      else if (priority_ < 6 && binaryOperandStopped(builder_, level_ + 1, addStopOperators)) {
+        result_ = true;
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
       }
       else if (priority_ < 6 && addExpr_0(builder_, level_ + 1)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 6);
+        result_ = expr(builder_, level_, 6);
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
       }
-      else if (priority_ < 7 && mulOp(builder_, level_ + 1)) {
-        boolean operandAllowed_ = binaryOperandAllowed(builder_);
-        result_ = !operandAllowed_ || expr(builder_, level_, 7);
+      else if (priority_ < 7 && binaryOperandStopped(builder_, level_ + 1, mulStopOperators)) {
+        result_ = true;
         exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
-        if (!operandAllowed_) break;
       }
-      else if (priority_ < 9 && callArgs(builder_, level_ + 1)) {
+      else if (priority_ < 7 && exprLoopPart(builder_, level_ + 1, RocParser::mulOp)) {
+        result_ = expr(builder_, level_, 7);
+        exit_section_(builder_, level_, marker_, BINARY_EXPR, result_, true, null);
+      }
+      else if (priority_ < 9 && exprLoopPart(builder_, level_ + 1, RocParser::callArgs)) {
         result_ = true;
         exit_section_(builder_, level_, marker_, CALL_EXPR, result_, true, null);
       }
@@ -9174,5 +9188,8 @@ public class RocParser implements PsiParser, LightPsiParser {
     return result_ || pinned_;
   }
 
+  static final Parser KW_EXPOSES_parser_ = (builder_, level_) -> consumeToken(builder_, KW_EXPOSES);
+  static final Parser KW_PACKAGES_parser_ = (builder_, level_) -> consumeToken(builder_, KW_PACKAGES);
+  static final Parser KW_PROVIDES_parser_ = (builder_, level_) -> consumeToken(builder_, KW_PROVIDES);
   static final Parser expr_parser_ = (builder_, level_) -> expr(builder_, level_ + 1, -1);
 }

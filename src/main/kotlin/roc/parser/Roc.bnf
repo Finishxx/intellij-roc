@@ -239,7 +239,7 @@ private associatedItemRecover  ::= !(RBRACE | <<operandGroupEnd>> | KW_VAR | KW_
 // Dispatched on a distinct leading keyword (app/module/package/hosted/platform),
 // so the alternatives are first-token-disjoint and order is irrelevant.
 // platformHeader is large — defined at the bottom of this file.
-header ::= appHeader | moduleHeader | packageHeader | hostedHeader | platformHeader
+header ::= appHeader | moduleHeader | packageHeader | hostedHeader | parsePlatformHeader
 
 // pin=1 (after the disjoint lead keyword, failure-only): a half-typed header keeps a partial
 // header node with the error nested, so the root loop starts after the partial header.
@@ -565,16 +565,16 @@ inferredTypeVar ::= NAMED_UNDERSCORE  // _name
 // node of its own; the matched alternative produces its node. Alternatives run LOOSEST→TIGHTEST
 // (top→bottom) = precedence (binary ladder loosest → unary → postfix suffixes → primary atoms).
 // Binary precedence/associativity mirror getTokenBP (Parser.zig 4321); see the ladder below.
-expr ::= rangeExpr
-       | orExpr
-       | andExpr
-       | comparisonExpr
-       | binQuestionExpr      // binary `?`
-       | coalesceExpr         // `??`
-       | addExpr              // `+` `-`
-       | mulExpr              // `*` `/` `//` `%`
+expr ::= rangeTier
+       | orTier
+       | andTier
+       | comparisonTier
+       | binQuestionTier      // binary `?`
+       | coalesceTier         // `??`
+       | addTier              // `+` `-`
+       | mulTier              // `*` `/` `//` `%`
        | unaryExpr            // prefix `-` `!`
-       | callExpr
+       | guardedCallExpr
        | methodCallExpr
        | optionalFieldAccessExpr
        | fieldAccessExpr
@@ -602,7 +602,33 @@ private binaryOp ::= mulOp | OP_PLUS
 private rangeOp ::= OP_DOUBLE_DOT_LESS_THAN | OP_DOUBLE_DOT_EQUALS
 private mulOp ::= OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT
 
-rangeExpr       ::= expr rangeOp expr { extends=binaryExpr elementType=binaryExpr }
+// A stop is a suffix at the same priority as its binary operator. The suffix leaves the
+// declaration head in place and does not start a recursive expression.
+private rangeTier ::= rangeStopExpr | rangeExpr
+rangeStopExpr ::= expr <<binaryOperandStopped 'rangeStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private orTier ::= orStopExpr | orExpr
+orStopExpr ::= expr <<binaryOperandStopped 'orStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private andTier ::= andStopExpr | andExpr
+andStopExpr ::= expr <<binaryOperandStopped 'andStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private comparisonTier ::= comparisonStopExpr | comparisonExpr
+comparisonStopExpr ::= expr <<binaryOperandStopped 'comparisonStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private binQuestionTier ::= binQuestionStopExpr | binQuestionExpr
+binQuestionStopExpr ::= expr <<binaryOperandStopped 'binQuestionStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private coalesceTier ::= coalesceStopExpr | coalesceExpr
+coalesceStopExpr ::= expr <<binaryOperandStopped 'coalesceStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private addTier ::= addStopExpr | addExpr
+addStopExpr ::= expr <<binaryOperandStopped 'addStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private mulTier ::= mulStopExpr | mulExpr
+mulStopExpr ::= expr <<binaryOperandStopped 'mulStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+rangeExpr       ::= expr <<exprLoopPart rangeOp>> expr { extends=binaryExpr elementType=binaryExpr }
 orExpr          ::= expr KW_OR  expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 andExpr         ::= expr KW_AND expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 // Comparisons collapse into ONE non-associative tier: the reference's 6 distinct levels only
@@ -613,7 +639,7 @@ comparisonExpr  ::= expr (OP_EQUALS | OP_NOT_EQUALS | OP_LESS_THAN | OP_GREATER_
 binQuestionExpr ::= expr OP_QUESTION         expr { extends=binaryExpr elementType=binaryExpr }
 coalesceExpr    ::= expr OP_DOUBLE_QUESTION  expr { extends=binaryExpr elementType=binaryExpr }
 addExpr         ::= expr (OP_PLUS | OP_BINARY_MINUS) expr { extends=binaryExpr elementType=binaryExpr }
-mulExpr         ::= expr mulOp               expr { extends=binaryExpr elementType=binaryExpr }
+mulExpr         ::= expr <<exprLoopPart mulOp>> expr { extends=binaryExpr elementType=binaryExpr }
 
 // Prefix unary — distinct tokens (OP_UNARY_MINUS / OP_BANG, not the binary OP_BINARY_MINUS),
 // one UNARY_EXPR node. Binds tighter than all binary, looser than the suffixes (`-a.b` = `-(a.b)`).
@@ -621,7 +647,9 @@ unaryExpr ::= (OP_UNARY_MINUS | OP_BANG) expr
 
 // Postfix application/access suffixes. The dot before field/method/tuple access may be spaced, so
 // method chains can break across lines (reference suffix loop accepts both dot forms, Parser.zig 3146).
-callExpr        ::= expr callArgs
+// Describe the call PSI children even when the parser checks the operand stop.
+fake callExpr   ::= expr callArgs
+guardedCallExpr ::= expr <<exprLoopPart callArgs>> { extends=callExpr elementType=callExpr }
 // UFCS method call (`x.f(a)` passes `x` as an arg) — a distinct node from call-of-field-access,
 // faithful to the reference's dedicated `method_call` (Parser.zig 3223). Must precede
 // fieldAccessExpr: they share the `expr .lowerIdent` prefix, this one also requires the `(`.
@@ -785,13 +813,22 @@ private blockStmtElem ::= !(RBRACE | <<operandGroupEnd>>) blockStmt { pin=1 reco
 private blockStmt ::= keywordStmt | valueAnnotation | whereAliasDecl | blockTypeDecl | varDecl | valueDecl | <<braceEntry expr>>
 
 // == platform header ========================================
-// Keep the sections in one pinned rule so each section can recover without its keyword.
-platformHeader ::= KW_PLATFORM plainString
+// Describe the PSI children separately from the guarded parser.
+fake platformHeader ::= KW_PLATFORM plainString
                    KW_REQUIRES platformRequires
                    KW_EXPOSES  exposes
                    KW_PACKAGES platformPackages
                    KW_PROVIDES platformProvides
                    platformHosted? platformTargets? { pin=1 }
+
+// Pin the header so each section can recover without its keyword.
+// Skip the parts after requires when that section stopped at a declaration.
+parsePlatformHeader ::= KW_PLATFORM plainString
+                   KW_REQUIRES platformRequires
+                   <<platformFirstPart KW_EXPOSES>> <<platformPart exposes>>
+                   <<platformPart KW_PACKAGES>> <<platformPart platformPackages>>
+                   <<platformPart KW_PROVIDES>> <<platformPart platformProvides>>
+                   <<platformPart (platformHosted?)>> <<platformPart (platformTargets?)>> { pin=1 elementType=platformHeader }
 
 platformPackages ::= LBRACE platformPackagesElem* RBRACE { pin=1 }
 private platformPackagesElem ::= !headerBraceEnd platformPackageEntry (COMMA | &RBRACE) { pin=1 recoverWhile=braceLowerIdentRecover }

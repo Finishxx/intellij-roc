@@ -45,6 +45,8 @@ class RocParserUtil : GeneratedParserUtilBase() {
         lateinit var scans: IntArray
     }
 
+    private class OperandStop(val marker: SyntaxTreeBuilder.Production, val loopLevel: Int)
+
     private class RecordRecovery(var stop: Int = -1)
 
     private enum class Owner { GROUP, BLOCK, ASSOCIATED, RECORD, RECORD_TYPE, REQUIRES }
@@ -97,7 +99,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var recordRecovery: RecordRecovery? = null
         var recordHasCloser = false
         var inRecordDefault = false
-        val operandStops = HashMap<Int, SyntaxTreeBuilder.Production>()
+        val operandStops = HashMap<Int, OperandStop>()
         var operandGroup: OperandGroup? = null
         lateinit var lines: IntArray
         var inMatchGuard = false
@@ -220,7 +222,37 @@ class RocParserUtil : GeneratedParserUtilBase() {
             }
         }
 
-        @JvmStatic fun binaryOperandAllowed(b: PsiBuilder): Boolean {
+        @JvmField val rangeStopOperators = TokenSet.create(OP_DOUBLE_DOT_LESS_THAN, OP_DOUBLE_DOT_EQUALS)
+        @JvmField val orStopOperators = TokenSet.create(KW_OR)
+        @JvmField val andStopOperators = TokenSet.create(KW_AND)
+        @JvmField val comparisonStopOperators = TokenSet.create(OP_EQUALS, OP_NOT_EQUALS, OP_LESS_THAN, OP_GREATER_THAN, OP_LESS_THAN_OR_EQ, OP_GREATER_THAN_OR_EQ)
+        @JvmField val binQuestionStopOperators = TokenSet.create(OP_QUESTION)
+        @JvmField val coalesceStopOperators = TokenSet.create(OP_DOUBLE_QUESTION)
+        @JvmField val addStopOperators = TokenSet.create(OP_PLUS, OP_BINARY_MINUS)
+        @JvmField val mulStopOperators = TokenSet.create(OP_STAR, OP_SLASH, OP_DOUBLE_SLASH, OP_PERCENT)
+
+        @JvmStatic fun binaryOperandStopped(b: PsiBuilder, level: Int, operators: TokenSet): Boolean {
+            // Inspect the raw token at the loop marker without checking an interpolation boundary.
+            // Check the visible token before consuming a matching operator.
+            val token = (if (b is InterpolationBuilder) b.delegate else b).rawLookup(0)
+            if (!operators.contains(token) || b.tokenType != token) return false
+            val operator = b.mark()
+            b.advanceLexer()
+            if (binaryOperandAllowed(b, level)) {
+                operator.rollbackTo()
+                return false
+            }
+            operator.drop()
+            return true
+        }
+
+        @JvmStatic fun exprLoopPart(b: PsiBuilder, level: Int, part: Parser): Boolean {
+            // These operators add expected tokens. Skip their probes only in the loop that stopped.
+            val stop = state(b).operandStops[b.rawTokenIndex()]
+            return (stop?.loopLevel != level || !atOperandStop(b, level)) && part.parse(b, level)
+        }
+
+        private fun binaryOperandAllowed(b: PsiBuilder, level: Int): Boolean {
             val s = state(b)
             s.work.operandChecks++
             val head = b.tokenType ?: return true
@@ -247,7 +279,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             s.work.operandStopWrites++
             val mark = b.mark()
             mark.error(OPERAND_ERROR)
-            s.operandStops[start] = mark as SyntaxTreeBuilder.Production
+            s.operandStops[start] = OperandStop(mark as SyntaxTreeBuilder.Production, level)
             return false
         }
 
@@ -257,7 +289,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         @JvmStatic fun atOperandStop(b: PsiBuilder, level: Int): Boolean {
             val index = b.rawTokenIndex()
             val stop = state(b).operandStops[index] ?: return false
-            return stop.startIndex == index && stop.errorMessage == OPERAND_ERROR
+            return stop.marker.startIndex == index && stop.marker.errorMessage == OPERAND_ERROR
         }
 
         @JvmStatic fun operandContinuation(b: PsiBuilder, level: Int, expr: Parser): Boolean =
@@ -277,6 +309,12 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun operandRequires(b: PsiBuilder, level: Int, contents: Parser) =
             operandGroup(b, level, contents, Owner.REQUIRES)
+
+        @JvmStatic fun platformFirstPart(b: PsiBuilder, level: Int, part: Parser): Boolean =
+            missingOperandPart(b, level, "exposes, packages, and provides sections") || part.parse(b, level)
+
+        @JvmStatic fun platformPart(b: PsiBuilder, level: Int, part: Parser): Boolean =
+            atOperandStop(b, level) || part.parse(b, level)
 
         @JvmStatic fun missingOperandPart(b: PsiBuilder, level: Int, part: String): Boolean {
             if (!atOperandStop(b, level)) return false
