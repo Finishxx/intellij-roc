@@ -266,8 +266,10 @@ FILE
               PsiElement(INT)('1')
             PsiWhiteSpace(' ')
             PsiElement(+)('+')
-            PsiErrorElement:<expr> expected, got 'FooDefault'
+            PsiErrorElement:Expected a right operand
               <empty list>
+      PsiErrorElement:Expected a closing brace
+        <empty list>
   PsiWhiteSpace('\n')
   RocTypeDeclImpl(TYPE_DECL)
     RocTypeHeaderImpl(TYPE_HEADER)
@@ -312,8 +314,10 @@ FILE
               PsiElement(INT)('1')
             PsiWhiteSpace(' ')
             PsiElement(+)('+')
-            PsiErrorElement:<expr> expected, got 'Next'
+            PsiErrorElement:Expected a right operand
               <empty list>
+      PsiErrorElement:Expected a closing brace
+        <empty list>
   PsiWhiteSpace('\n')
   RocTypeDeclImpl(TYPE_DECL)
     RocTypeHeaderImpl(TYPE_HEADER)

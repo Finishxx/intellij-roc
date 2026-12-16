@@ -1,6 +1,8 @@
 package org.roc.community.roc.parser
 
+import com.intellij.psi.impl.DebugUtil
 import com.intellij.testFramework.ParsingTestCase
+import java.nio.file.Path
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.JUnit4
@@ -9,6 +11,57 @@ import org.roc.community.roc.parserTestDataPath
 @RunWith(JUnit4::class)
 class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
     override fun getTestDataPath(): String = parserTestDataPath().toString()
+
+    @Test
+    fun testOperandContinuation() = doTest(true, true)
+
+    @Test
+    fun testRecoverOperandDeclaration() = doTest(true)
+
+    @Test
+    fun testRecoverOperandRequires() = doTest(true)
+
+    @Test
+    fun testRecoverOperandInterpolation() = doTest(true)
+
+    @Test
+    fun testRecoverOperandBlockList() = doTest(true)
+
+    @Test
+    fun testPlatformHeadersWithoutOperandStops() {
+        val headers = listOf(
+            "platform \"p\" requires { [M : m] for } exposes [] packages {} provides {}",
+            "platform \"p\" requires { [M : m] } exposes [] packages {} provides {}",
+            "platform \"p\" requires { [M : m] main! : T } exposes [] packages {} provides {}",
+            "platform \"p\" requires { [M : m] for main! : T } exposes [] packages {} provides {}",
+            "platform \"p\" requires { main! : T } exposes [] packages {} provides {}",
+            "platform \"p\" requires {} { main! : T } exposes [] packages {} provides {}",
+            "platform \"p\" requires {} exposes [] provides {}",
+            "platform \"p\" requires {} packages {} provides {}",
+            "platform \"p\" requires {} exposes [] packages {}",
+            "platform \"p\" requires {} packages {} exposes [] provides {}",
+            "platform \"p\" exposes [] packages {} requires {} provides {}",
+            "platform \"p\" requires { [M : m",
+            "platform \"p\" requires {} exposes [A",
+            "platform \"p\" requires {} exposes [] packages { dep:",
+            "platform \"p\" requires {} exposes [] packages {} provides { \"main!\":",
+        )
+        val actual = headers.joinToString("\n") { DebugUtil.psiToString(createPsiFile("probe.roc", it), true) }
+        assertSameLinesWithFile(Path.of(testDataPath, "PlatformHeadersWithoutOperandStops.txt").toString(), actual)
+    }
+
+    @Test
+    fun testRecoverOperandOpenersAtEof() {
+        val openers = listOf(
+            "x = f(", "x = a.f(", "x = [", "x = (", "x = {", "x = { ..", "x = Box.{",
+            "x = Box.(", "x = a -> (", "x = a |> (", "x : Wrap(", "x : (", "x : {",
+            "x : [", "x = match n {", "Box := T .{", "x : T where [",
+            "x = \"${'$'}{", "platform \"p\" requires {", "platform \"p\" requires {} {",
+        )
+        val actual = openers.flatMap { opener -> listOf("", " \t\n", " # comment").map { opener + it } }
+            .joinToString("") { DebugUtil.psiToString(createPsiFile("probe.roc", it), true) }
+        assertSameLinesWithFile(Path.of(testDataPath, "RecoverOperandOpeners.txt").toString(), actual)
+    }
 
     @Test
     fun testRecordTypeFields() = doTest(true, true)

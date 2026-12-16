@@ -33,10 +33,28 @@ class RocParserUtil : GeneratedParserUtilBase() {
         var interpolationSkipSteps = 0
         var interpolationBoundaryChecks = 0
         var matchSubjectSkipSteps = 0
+        var operandChecks = 0
+        var operandHeadReads = 0
+        var lineCharacters = 0
+        var lineReads = 0
+        var operandStopWrites = 0
+        var operandOwners = 0
+        var operandOwnerReads = 0
+        var operandGroupEntries = 0
+        var operandGroupLinks = 0
         lateinit var scans: IntArray
     }
 
     private class RecordRecovery(var stop: Int = -1)
+
+    private enum class Owner { GROUP, BLOCK, ASSOCIATED, RECORD, RECORD_TYPE, REQUIRES }
+
+    private class OperandGroup(val closed: Boolean, val owner: Owner, private val parent: OperandGroup?) {
+        fun enclosing(work: Work): OperandGroup? {
+            work.operandGroupLinks++
+            return parent
+        }
+    }
 
     // Present the indexed closer as EOF to the payload, including Grammar-Kit's recovery loops.
     // Use the original delegate so nested interpolations do not stack boundary checks.
@@ -61,15 +79,27 @@ class RocParserUtil : GeneratedParserUtilBase() {
     private class State(val beforeBrace: ((PsiBuilder) -> Unit)?) {
         val work = Work()
         private val tokens = ArrayList<IElementType>()
-        lateinit var next: IntArray
+        private lateinit var nextIndex: IntArray
+        private lateinit var closerIndex: IntArray
+        var readingOperandHead = false
+        var readingOperandOwner = false
+        val next get() = nextIndex.also { countOperandRead() }
+        val closer get() = closerIndex.also { countOperandRead() }
+
+        private fun countOperandRead() {
+            if (readingOperandHead) work.operandHeadReads++
+            if (readingOperandOwner) work.operandOwnerReads++
+        }
         lateinit var previousSignificant: IntArray
-        lateinit var closer: IntArray
         lateinit var opener: IntArray
         lateinit var decisions: Array<Boolean?>
         var specialEntry = -1
         var recordRecovery: RecordRecovery? = null
         var recordHasCloser = false
         var inRecordDefault = false
+        val operandStops = HashMap<Int, SyntaxTreeBuilder.Production>()
+        var operandGroup: OperandGroup? = null
+        lateinit var lines: IntArray
         var inMatchGuard = false
         var patternAlternativeScopes = 0
         var whereConstraintsStart = -1
@@ -81,14 +111,21 @@ class RocParserUtil : GeneratedParserUtilBase() {
         val matchBranchHeads = HashMap<Int, Boolean>()
 
         fun index(builder: PsiBuilder) {
+            val source = builder.originalText
+            lines = IntArray(source.length + 1)
+            for (i in source.indices) {
+                if (work.lineCharacters++ % 128 == 0) ProgressManager.checkCanceled()
+                val c = source[i]
+                lines[i + 1] = lines[i] + if (c == '\n' || c == '\r') 1 else 0
+            }
             val start = builder.rawTokenIndex()
             while (true) {
                 if (work.indexReads++ % 128 == 0) ProgressManager.checkCanceled()
                 tokens.add(builder.rawLookup(tokens.size - start) ?: break)
             }
-            next = IntArray(tokens.size)
+            nextIndex = IntArray(tokens.size)
             previousSignificant = IntArray(tokens.size) { -1 }
-            closer = IntArray(tokens.size)
+            closerIndex = IntArray(tokens.size)
             opener = IntArray(tokens.size) { -1 }
             decisions = arrayOfNulls(tokens.size)
             work.scans = IntArray(tokens.size)
@@ -126,6 +163,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         fun afterGroup(i: Int): Int = if (closer[i] < 0) tokens.size else next[closer[i]]
         fun token(i: Int): IElementType? {
             work.lookaheadSteps++
+            countOperandRead()
             return tokens.getOrNull(i)
         }
 
@@ -180,6 +218,117 @@ class RocParserUtil : GeneratedParserUtilBase() {
             } finally {
                 builder.putUserData(key, previous)
             }
+        }
+
+        @JvmStatic fun binaryOperandAllowed(b: PsiBuilder): Boolean {
+            val s = state(b)
+            s.work.operandChecks++
+            val head = b.tokenType ?: return true
+            val start = b.rawTokenIndex()
+            val operator = s.previousSignificant[start]
+            fun line(offset: Int): Int {
+                s.work.lineReads++
+                return s.lines[offset]
+            }
+            if (line(b.currentOffset) == line(b.rawTokenTypeStart(operator - start))) return true
+            s.readingOperandHead = true
+            val declaration = try {
+                when (head) {
+                    LOWER_IDENT, NAMED_UNDERSCORE ->
+                        s.token(s.next[start]) == OP_COLON || s.valueAhead(head, start, root = false) ||
+                            head == LOWER_IDENT && s.whereAliasDeclarationAhead(start)
+                    UPPER_IDENT -> s.typeHeaderAhead(start, requireTypeStart = false) || s.appliedDeclarationAhead(start)
+                    else -> s.valueAhead(head, start, root = false)
+                } || s.inRecordDefault && s.recordTypeFieldAhead(head, start, paddingQuestion = false)
+            } finally {
+                s.readingOperandHead = false
+            }
+            if (!declaration) return true
+            s.work.operandStopWrites++
+            val mark = b.mark()
+            mark.error(OPERAND_ERROR)
+            s.operandStops[start] = mark as SyntaxTreeBuilder.Production
+            return false
+        }
+
+        private const val OPERAND_ERROR = "Expected a right operand"
+
+        // A rollback clears the marker. A reused marker only counts if it has this error at the head.
+        @JvmStatic fun atOperandStop(b: PsiBuilder, level: Int): Boolean {
+            val index = b.rawTokenIndex()
+            val stop = state(b).operandStops[index] ?: return false
+            return stop.startIndex == index && stop.errorMessage == OPERAND_ERROR
+        }
+
+        @JvmStatic fun operandContinuation(b: PsiBuilder, level: Int, expr: Parser): Boolean =
+            !atOperandStop(b, level) && expr.parse(b, level)
+
+        @JvmStatic fun operandGroup(b: PsiBuilder, level: Int, contents: Parser) =
+            operandGroup(b, level, contents, Owner.GROUP)
+
+        @JvmStatic fun operandBlock(b: PsiBuilder, level: Int, contents: Parser) =
+            operandGroup(b, level, contents, Owner.BLOCK)
+
+        @JvmStatic fun operandAssociated(b: PsiBuilder, level: Int, contents: Parser) =
+            operandGroup(b, level, contents, Owner.ASSOCIATED)
+
+        @JvmStatic fun operandRecordType(b: PsiBuilder, level: Int, contents: Parser) =
+            operandGroup(b, level, contents, Owner.RECORD_TYPE)
+
+        @JvmStatic fun operandRequires(b: PsiBuilder, level: Int, contents: Parser) =
+            operandGroup(b, level, contents, Owner.REQUIRES)
+
+        @JvmStatic fun missingOperandPart(b: PsiBuilder, level: Int, part: String): Boolean {
+            if (!atOperandStop(b, level)) return false
+            // Give each unfinished construct its own diagnostic at the shared boundary.
+            b.mark().error("Expected $part")
+            return true
+        }
+
+        private fun operandGroup(
+            b: PsiBuilder, level: Int, contents: Parser, owner: Owner, start: Int = state(b).run {
+                b.tokenType
+                previousSignificant.getOrElse(b.rawTokenIndex()) { -1 }
+            },
+        ): Boolean {
+            val s = state(b)
+            val closed = start >= 0 && s.closer[start] >= 0
+            s.work.operandGroupEntries++
+            val group = OperandGroup(closed, owner, s.operandGroup)
+            s.operandGroup = group
+            return try {
+                contents.parse(b, level).also {
+                    if (it && closed && atOperandStop(b, level)) s.operandStops.remove(b.rawTokenIndex())
+                }
+            } finally {
+                s.operandGroup = group.enclosing(s.work)
+            }
+        }
+
+        @JvmStatic fun operandGroupEnd(b: PsiBuilder, level: Int): Boolean {
+            if (!atOperandStop(b, level)) return false
+            val s = state(b)
+            val group = s.operandGroup ?: return false
+            s.work.operandOwners++
+            if (group.closed || group.owner == Owner.GROUP) return !group.closed
+            s.readingOperandOwner = true
+            return try {
+                !s.acceptsOperandHead(group.owner, b.tokenType, b.rawTokenIndex())
+            } finally {
+                s.readingOperandOwner = false
+            }
+        }
+
+        private fun State.acceptsOperandHead(owner: Owner, head: IElementType?, start: Int): Boolean = when (owner) {
+            Owner.RECORD, Owner.REQUIRES -> namedFieldAhead(head, start)
+            Owner.RECORD_TYPE -> recordTypeFieldAhead(head, start, paddingQuestion = false)
+            Owner.BLOCK, Owner.ASSOCIATED -> when (head) {
+                LOWER_IDENT, NAMED_UNDERSCORE ->
+                    token(next[start]) == OP_COLON || dotDeclAhead(head, start, annotations = false)
+                UPPER_IDENT -> typeHeaderAhead(start, requireTypeStart = owner == Owner.BLOCK) || appliedDeclarationAhead(start)
+                else -> valueAhead(head, start, root = false)
+            }
+            Owner.GROUP -> false
         }
 
         private fun round(t: IElementType?) = t == LPAREN || t == NO_SPACE_LPAREN
@@ -285,7 +434,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
                 else -> null
             }
             return try {
-                body.parse(b, level)
+                operandGroup(b, level, body, Owner.RECORD, b.rawTokenIndex())
             } finally {
                 s.recordRecovery = previous
                 s.recordHasCloser = previousHasCloser
@@ -623,7 +772,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
         }
 
         @JvmStatic fun skipMatchSubjectJunk(b: PsiBuilder, level: Int, stop: Parser): Boolean {
-            if (b.eof() || stop.parse(b, level)) return true
+            if (b.eof() || atOperandStop(b, level) || stop.parse(b, level)) return true
             val junk = b.mark()
             val s = state(b)
             do {
@@ -758,7 +907,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             val s = state(b)
             val previous = s.typeElementsStart
             s.typeElementsStart = b.rawTokenIndex()
-            return try { elements.parse(b, level) } finally { s.typeElementsStart = previous }
+            return try { operandGroup(b, level, elements) } finally { s.typeElementsStart = previous }
         }
 
         @JvmStatic fun outerTypeCloser(b: PsiBuilder, level: Int): Boolean {
@@ -779,7 +928,7 @@ class RocParserUtil : GeneratedParserUtilBase() {
             s.work.predicates++
             val previous = s.whereConstraintsStart
             s.whereConstraintsStart = b.rawTokenIndex()
-            return try { elements.parse(b, level) } finally { s.whereConstraintsStart = previous }
+            return try { operandGroup(b, level, elements) } finally { s.whereConstraintsStart = previous }
         }
 
         @JvmStatic fun outerWhereCloser(b: PsiBuilder, level: Int): Boolean {
@@ -969,11 +1118,15 @@ class RocParserUtil : GeneratedParserUtilBase() {
 
         @JvmStatic fun recordTypeFieldAhead(b: PsiBuilder, level: Int): Boolean {
             val head = b.tokenType
+            return state(b).recordTypeFieldAhead(head, b.rawTokenIndex())
+        }
+
+        private fun State.recordTypeFieldAhead(head: IElementType?, start: Int, paddingQuestion: Boolean = true): Boolean {
             if (head != LOWER_IDENT && head != UNDERSCORE && head != NAMED_UNDERSCORE) return false
-            val s = state(b)
-            val mark = s.next[b.rawTokenIndex()]
-            val token = s.token(mark)
-            return token == OP_COLON || (isFieldQuestion(token) && s.token(s.next[mark]) == OP_COLON)
+            val mark = next[start]
+            val token = token(mark)
+            return token == OP_COLON || (isFieldQuestion(token) && (paddingQuestion || head == LOWER_IDENT) &&
+                token(next[mark]) == OP_COLON)
         }
 
         private fun isFieldQuestion(token: IElementType?) = token == OP_QUESTION || token == NO_SPACE_OP_QUESTION

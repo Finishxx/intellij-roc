@@ -3,6 +3,7 @@ package org.roc.community.roc.parser
 import com.intellij.lang.ASTNode
 import com.intellij.lang.PsiBuilder
 import com.intellij.lang.PsiBuilderFactory
+import com.intellij.lang.parser.GeneratedParserUtilBase.*
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.psi.PsiErrorElement
 import com.intellij.psi.TokenType
@@ -63,6 +64,115 @@ class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
         assertEquals(source, clean, tree.count(TokenType.ERROR_ELEMENT) == 0)
         checkWork(work)
         return tree
+    }
+
+    fun testBinaryOperandWork() {
+        for (n in listOf(8, 16, 32, 64, 128)) {
+            checkOperands("v = " + "1 +\n".repeat(n) + "0", n, 0)
+            for (gap in listOf(" ".repeat(n * 8), " ".repeat(n * 8) + "# c\r\n")) {
+                checkOperands("v = 1 +${gap}item", 1, 0)
+            }
+            if (n > 32) continue
+            checkOperands("v = " + "1 +\n[".repeat(n) + "0" + "]".repeat(n), n, 0)
+            val group = "[".repeat(n) + "q" + "]".repeat(n)
+            val qualified = "N" + ".X".repeat(n)
+            checkOperands("v = " + "f(".repeat(n) + "1 +\n($group) = q", 1, 1, maxHeadReads = 4)
+            checkOperands("v = " + "f(".repeat(n) + "1 +\n$qualified.(p) = q", 1, 1)
+            checkOperands("v = 1 +\n$qualified.(p)", 1, 0)
+            checkOperands("v = f(" + "1 +\n z = 2,".repeat(n) + "0)", n, n)
+            for (closers in listOf("", ")".repeat(n / 2), ")".repeat(n))) {
+                val fields = List(n + 1) { "a$it: " + if (it == n) "0" else "1 +" }.joinToString("\n")
+                checkOperands("v = " + "f(".repeat(n) + "{ $fields }" + closers, n, n)
+            }
+        }
+    }
+
+    fun testRecordOperandOwnerWork() = checkOperandOwner("v = ", "Box.{ k: 1 +\nnested: ") { n ->
+        "Box.{ " + "k: 1 +\n".repeat(n) + "last: 0 +\nOutside : T"
+    }
+
+    fun testRecordTypeOperandOwnerWork() = checkOperandOwner("T : ", "{ k : U8 ?? 1 +\nnested : ") { n ->
+        "{ " + "k : U8 ?? 1 +\n".repeat(n) + "last : U8 ?? 0 +\nOutside : T"
+    }
+
+    fun testBlockOperandOwnerWork() = checkOperandOwner("v = ", "{ k = 1 +\nnested = ") { n ->
+        "{ " + "k = 1 +\n".repeat(n) + "last = 0 +\nOutside :"
+    }
+
+    fun testAssociatedOperandOwnerWork() = checkOperandOwner("", "T := U8 .{ k = 1 +\n", tailStops = 0) { n ->
+        "T := U8 .{ " + "k = 1 +\n".repeat(n) + "last = 0"
+    }
+
+    private fun checkOperandOwner(prefix: String, level: String, tailStops: Int = 1, leaf: (Int) -> String) {
+        for (n in listOf(4, 8, 16, 32)) {
+            val source = prefix + level.repeat(n) + leaf(n)
+            val stops = 2 * n + tailStops
+            checkOperands(source, stops, stops, minOwnerReads = 2 * n, maxOwnerReads = 40 * n)
+        }
+    }
+
+    fun testOperandStopInAssociatedBlock() {
+        val tree = parse("Box := U8 .{\nx = 1 +\nFoo :")
+        assertEquals(1, tree.getChildren(null).count { it.elementType == TYPE_DECL })
+        assertEquals(2, tree.count(TYPE_DECL))
+    }
+
+    fun testOperandStopRollbackAndRetry() {
+        for ((depth, tail) in listOf(0 to "", 0 to " = 2", 8 to " = 2")) {
+            val b = builder("f(".repeat(depth) + "1 +\nN" + ".X".repeat(32) + ".(p)" + tail)
+            RocParserUtil.withState(b, null) {
+                val parser = RocParser()
+                val adapted = adapt_builder_(RocParserDefinition.FILE, b, parser, RocParser.EXTENDS_SETS_)
+                val work = RocParserUtil.work(b)!!
+                var reads = 0
+                repeat(2) { attempt ->
+                    val marker = enter_section_(adapted, 0, _NONE_)
+                    val before = work.operandHeadReads
+                    assertTrue(RocParser.expr(adapted, 0, -1))
+                    assertEquals(tail.isNotEmpty(), RocParserUtil.atOperandStop(adapted, 0))
+                    if (attempt == 0) reads = work.operandHeadReads - before else {
+                        assertTrue(reads >= 32)
+                        assertTrue(work.operandHeadReads - before <= 6)
+                    }
+                    exit_section_(adapted, 0, marker, false, false, null)
+                    val probe = adapted.mark()
+                    repeat(2 * depth + 2) {
+                        adapted.tokenType
+                        adapted.advanceLexer()
+                    }
+                    adapted.tokenType
+                    assertFalse(RocParserUtil.atOperandStop(adapted, 0))
+                    probe.rollbackTo()
+                }
+                val groupsPerParse = if (tail.isEmpty()) 1 else depth
+                assertEquals(2 * groupsPerParse, work.operandGroupEntries)
+                assertEquals(work.operandGroupEntries, work.operandGroupLinks)
+            }
+        }
+    }
+
+    private fun checkOperands(
+        source: String, checks: Int, stops: Int, maxHeadReads: Int = Int.MAX_VALUE,
+        minOwnerReads: Int = 0, maxOwnerReads: Int = Int.MAX_VALUE,
+    ) {
+        val b = builder(source)
+        RocParserUtil.withState(b, null) {
+            val w = RocParserUtil.work(b)!!
+            RocParser().parse(RocParserDefinition.FILE, b)
+            assertEquals(source, checks, w.operandChecks)
+            assertEquals(source, stops, w.operandStopWrites)
+            assertEquals(source.length, w.lineCharacters)
+            assertEquals(source, 2 * checks, w.lineReads)
+            assertTrue("head reads=${w.operandHeadReads}, tokens=${w.indexReads}: $source", w.operandHeadReads <= 12 + 4 * checks + 2 * w.indexReads)
+            assertTrue("head reads=${w.operandHeadReads}: $source", w.operandHeadReads <= maxHeadReads)
+            assertTrue("owner reads=${w.operandOwnerReads}: $source", w.operandOwnerReads in minOwnerReads..maxOwnerReads)
+            // Include reads outside the owner-specific counter.
+            assertTrue("lookahead steps=${w.lookaheadSteps}, tokens=${w.indexReads}: $source",
+                w.lookaheadSteps <= 8 * w.indexReads)
+            assertTrue(source, w.operandOwners <= 3 * w.indexReads)
+            // Closing a scope reads its link once. Recording a stop reads no links.
+            assertEquals(source, w.operandGroupEntries, w.operandGroupLinks)
+        }
     }
 
     fun testLinearTypeDepth() {
