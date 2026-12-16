@@ -1,0 +1,873 @@
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocCallExprImpl(CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocCallExprImpl(CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocCallExprImpl(CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMethodCallExprImpl(METHOD_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiElement(NO_SPACE_DOT_LOWER_IDENT)('.f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMethodCallExprImpl(METHOD_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiElement(NO_SPACE_DOT_LOWER_IDENT)('.f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMethodCallExprImpl(METHOD_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiElement(NO_SPACE_DOT_LOWER_IDENT)('.f')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocListExprImpl(LIST_EXPR)
+      PsiElement([)('[')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocListExprImpl(LIST_EXPR)
+      PsiElement([)('[')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocListExprImpl(LIST_EXPR)
+      PsiElement([)('[')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleExprImpl(TUPLE_EXPR)
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleExprImpl(TUPLE_EXPR)
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleExprImpl(TUPLE_EXPR)
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocBlockExprImpl(BLOCK_EXPR)
+      PsiElement({)('{')
+      PsiErrorElement:<expr>, <for stmt>, <value annotation>, LOWER_IDENT, break, crash, dbg, expect, return, var or while expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocBlockExprImpl(BLOCK_EXPR)
+      PsiElement({)('{')
+      PsiErrorElement:<expr>, <for stmt>, <value annotation>, LOWER_IDENT, break, crash, dbg, expect, return, var or while expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocBlockExprImpl(BLOCK_EXPR)
+      PsiElement({)('{')
+      PsiErrorElement:<expr>, <for stmt>, <value annotation>, LOWER_IDENT, break, crash, dbg, expect, return, var or while expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordExprImpl(RECORD_EXPR)
+      PsiElement({)('{')
+      PsiWhiteSpace(' ')
+      RocRecordExprExtImpl(RECORD_EXPR_EXT)
+        PsiElement(..)('..')
+        PsiErrorElement:<expr> expected
+          <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordExprImpl(RECORD_EXPR)
+      PsiElement({)('{')
+      PsiWhiteSpace(' ')
+      RocRecordExprExtImpl(RECORD_EXPR_EXT)
+        PsiElement(..)('..')
+        PsiErrorElement:<expr> expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordExprImpl(RECORD_EXPR)
+      PsiElement({)('{')
+      PsiWhiteSpace(' ')
+      RocRecordExprExtImpl(RECORD_EXPR_EXT)
+        PsiElement(..)('..')
+        PsiErrorElement:<expr> expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordConstructionExprImpl(RECORD_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      RocRecordExprImpl(RECORD_EXPR)
+        PsiElement({)('{')
+        PsiErrorElement:'..', LOWER_IDENT or '}' expected
+          <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordConstructionExprImpl(RECORD_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      RocRecordExprImpl(RECORD_EXPR)
+        PsiElement({)('{')
+        PsiErrorElement:'..', LOWER_IDENT or '}' expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocRecordConstructionExprImpl(RECORD_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      RocRecordExprImpl(RECORD_EXPR)
+        PsiElement({)('{')
+        PsiErrorElement:'..', LOWER_IDENT or '}' expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleConstructionExprImpl(TUPLE_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleConstructionExprImpl(TUPLE_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocTupleConstructionExprImpl(TUPLE_CONSTRUCTION_EXPR)
+      RocTagExprImpl(TAG_EXPR)
+        PsiElement(UPPER_IDENT)('Box')
+      PsiElement(.)('.')
+      PsiElement(NO_SPACE_LPAREN)('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocArrowCallExprImpl(ARROW_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(->)('->')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocArrowCallExprImpl(ARROW_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(->)('->')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocArrowCallExprImpl(ARROW_CALL_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(->)('->')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocPipeExprImpl(PIPE_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(|>)('|>')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocPipeExprImpl(PIPE_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(|>)('|>')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocPipeExprImpl(PIPE_EXPR)
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('a')
+      PsiWhiteSpace(' ')
+      PsiElement(|>)('|>')
+      PsiWhiteSpace(' ')
+      PsiElement(()('(')
+      PsiErrorElement:<expr> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('Wrap')
+      RocTypeArgumentsImpl(TYPE_ARGUMENTS)
+        PsiElement(NO_SPACE_LPAREN)('(')
+        PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
+          <empty list>
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('Wrap')
+      RocTypeArgumentsImpl(TYPE_ARGUMENTS)
+        PsiElement(NO_SPACE_LPAREN)('(')
+        PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('Wrap')
+      RocTypeArgumentsImpl(TYPE_ARGUMENTS)
+        PsiElement(NO_SPACE_LPAREN)('(')
+        PsiErrorElement:<tuple type>, <type reference>, NAMED_UNDERSCORE, '[', _ or '{' expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTupleTypeImpl(TUPLE_TYPE)
+      PsiElement(()('(')
+      PsiErrorElement:'->', <tuple type>, <type reference>, '=>', NAMED_UNDERSCORE, '[', _ or '{' expected
+        <empty list>
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTupleTypeImpl(TUPLE_TYPE)
+      PsiElement(()('(')
+      PsiErrorElement:'->', <tuple type>, <type reference>, '=>', NAMED_UNDERSCORE, '[', _ or '{' expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTupleTypeImpl(TUPLE_TYPE)
+      PsiElement(()('(')
+      PsiErrorElement:'->', <tuple type>, <type reference>, '=>', NAMED_UNDERSCORE, '[', _ or '{' expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocRecordTypeImpl(RECORD_TYPE)
+      PsiElement({)('{')
+      PsiErrorElement:<record type field> expected
+        <empty list>
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocRecordTypeImpl(RECORD_TYPE)
+      PsiElement({)('{')
+      PsiErrorElement:<record type field> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocRecordTypeImpl(RECORD_TYPE)
+      PsiElement({)('{')
+      PsiErrorElement:<record type field> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTagUnionTypeImpl(TAG_UNION_TYPE)
+      PsiElement([)('[')
+      PsiErrorElement:<tag union member> expected
+        <empty list>
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTagUnionTypeImpl(TAG_UNION_TYPE)
+      PsiElement([)('[')
+      PsiErrorElement:<tag union member> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTagUnionTypeImpl(TAG_UNION_TYPE)
+      PsiElement([)('[')
+      PsiErrorElement:<tag union member> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMatchExprImpl(MATCH_EXPR)
+      PsiElement(match)('match')
+      PsiWhiteSpace(' ')
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('n')
+      PsiWhiteSpace(' ')
+      PsiElement({)('{')
+      PsiErrorElement:<match branch> expected
+        <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMatchExprImpl(MATCH_EXPR)
+      PsiElement(match)('match')
+      PsiWhiteSpace(' ')
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('n')
+      PsiWhiteSpace(' ')
+      PsiElement({)('{')
+      PsiErrorElement:<match branch> expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocMatchExprImpl(MATCH_EXPR)
+      PsiElement(match)('match')
+      PsiWhiteSpace(' ')
+      RocIdentExprImpl(IDENT_EXPR)
+        PsiElement(LOWER_IDENT)('n')
+      PsiWhiteSpace(' ')
+      PsiElement({)('{')
+      PsiErrorElement:<match branch> expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocTypeDeclImpl(TYPE_DECL)
+    RocTypeHeaderImpl(TYPE_HEADER)
+      PsiElement(UPPER_IDENT)('Box')
+    PsiWhiteSpace(' ')
+    PsiElement(:=)(':=')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocAssociatedBlockImpl(ASSOCIATED_BLOCK)
+      PsiElement(.)('.')
+      PsiElement({)('{')
+      PsiErrorElement:<value annotation>, LOWER_IDENT or expect expected
+        <empty list>
+FILE
+  RocTypeDeclImpl(TYPE_DECL)
+    RocTypeHeaderImpl(TYPE_HEADER)
+      PsiElement(UPPER_IDENT)('Box')
+    PsiWhiteSpace(' ')
+    PsiElement(:=)(':=')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocAssociatedBlockImpl(ASSOCIATED_BLOCK)
+      PsiElement(.)('.')
+      PsiElement({)('{')
+      PsiErrorElement:<value annotation>, LOWER_IDENT or expect expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocTypeDeclImpl(TYPE_DECL)
+    RocTypeHeaderImpl(TYPE_HEADER)
+      PsiElement(UPPER_IDENT)('Box')
+    PsiWhiteSpace(' ')
+    PsiElement(:=)(':=')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocAssociatedBlockImpl(ASSOCIATED_BLOCK)
+      PsiElement(.)('.')
+      PsiElement({)('{')
+      PsiErrorElement:<value annotation>, LOWER_IDENT or expect expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocWhereClauseImpl(WHERE_CLAUSE)
+      PsiElement(where)('where')
+      PsiWhiteSpace(' ')
+      PsiElement([)('[')
+      PsiErrorElement:LOWER_IDENT expected
+        <empty list>
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocWhereClauseImpl(WHERE_CLAUSE)
+      PsiElement(where)('where')
+      PsiWhiteSpace(' ')
+      PsiElement([)('[')
+      PsiErrorElement:LOWER_IDENT expected
+        <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueAnnotationImpl(VALUE_ANNOTATION)
+    PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(:)(':')
+    PsiWhiteSpace(' ')
+    RocTypeReferenceImpl(TYPE_REFERENCE)
+      PsiElement(UPPER_IDENT)('T')
+    PsiWhiteSpace(' ')
+    RocWhereClauseImpl(WHERE_CLAUSE)
+      PsiElement(where)('where')
+      PsiWhiteSpace(' ')
+      PsiElement([)('[')
+      PsiErrorElement:LOWER_IDENT expected
+        <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocStringImpl(STRING)
+      PsiElement(STRING_START)('"')
+      RocStringInterpolationImpl(STRING_INTERPOLATION)
+        PsiElement(OPEN_STRING_INTERPOLATION)('${')
+        PsiErrorElement:<expr> expected
+          <empty list>
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocStringImpl(STRING)
+      PsiElement(STRING_START)('"')
+      RocStringInterpolationImpl(STRING_INTERPOLATION)
+        PsiElement(OPEN_STRING_INTERPOLATION)('${')
+        PsiErrorElement:<expr> expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocValueDeclImpl(VALUE_DECL)
+    RocIdentPatternImpl(IDENT_PATTERN)
+      PsiElement(LOWER_IDENT)('x')
+    PsiWhiteSpace(' ')
+    PsiElement(=)('=')
+    PsiWhiteSpace(' ')
+    RocStringImpl(STRING)
+      PsiElement(STRING_START)('"')
+      RocStringInterpolationImpl(STRING_INTERPOLATION)
+        PsiElement(OPEN_STRING_INTERPOLATION)('${')
+        PsiErrorElement:<expr> expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> or '}' expected
+          <empty list>
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> or '}' expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> or '}' expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiElement(})('}')
+        PsiWhiteSpace(' ')
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> expected
+          <empty list>
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiElement(})('}')
+        PsiWhiteSpace(' ')
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> expected
+          <empty list>
+  PsiWhiteSpace(' \t\n')
+FILE
+  RocHeaderImpl(HEADER)
+    RocPlatformHeaderImpl(PLATFORM_HEADER)
+      PsiElement(platform)('platform')
+      PsiWhiteSpace(' ')
+      RocPlainStringImpl(PLAIN_STRING)
+        PsiElement(STRING_START)('"')
+        PsiElement(STRING_PART)('p')
+        PsiElement(STRING_END)('"')
+      PsiWhiteSpace(' ')
+      PsiElement(requires)('requires')
+      PsiWhiteSpace(' ')
+      RocPlatformRequiresImpl(PLATFORM_REQUIRES)
+        PsiElement({)('{')
+        PsiElement(})('}')
+        PsiWhiteSpace(' ')
+        PsiElement({)('{')
+        PsiErrorElement:<requires entry> expected
+          <empty list>
+  PsiWhiteSpace(' ')
+  PsiComment(COMMENT)('# comment')

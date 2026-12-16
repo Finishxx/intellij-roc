@@ -178,13 +178,18 @@ private typeAnnoFirst ::= UPPER_IDENT | LOWER_IDENT | UNDERSCORE | NAMED_UNDERSC
                         | LBRACE | LBRACK | NO_SPACE_LPAREN | LPAREN
 private typeParamFirst ::= LOWER_IDENT | NAMED_UNDERSCORE | UNDERSCORE
 
+// Report missing parts even when an inner rule already reported an error at the head.
+private operandRParen ::= RPAREN | <<missingOperandPart '"a closing parenthesis"'>>
+private operandRBrack ::= RBRACK | <<missingOperandPart '"a closing bracket"'>>
+private operandRBrace ::= RBRACE | <<missingOperandPart '"a closing brace"'>>
+
 // Recover predicates, named (element)(closer)Recover; shared where element+closer match.
-private exprBracketRecover    ::= !(RBRACK | exprFirst)
-private exprParenRecover      ::= !(RPAREN | exprFirst)
+private exprBracketRecover    ::= !(RBRACK | <<operandGroupEnd>> | exprFirst)
+private exprParenRecover      ::= !(RPAREN | <<operandGroupEnd>> | exprFirst)
 private exposedItemRecover    ::= !(exposedListEnd | exposedItemFirst)
 private patternBracketRecover ::= !(RBRACK | patternElementFirst)
 private patternParenRecover   ::= !(RPAREN | patternElementFirst)
-private matchBranchRecover    ::= !(RBRACE | patternElementFirst)
+private matchBranchRecover    ::= !(RBRACE | <<operandGroupEnd>> | patternElementFirst)
 private lambdaParamRecover    ::= !(OP_BAR | patternElementFirst)
 private typeGroupRecover      ::= !(typeGroupEnd | COMMA | typeAnnoFirst)
 private typeParamParenRecover ::= !(RPAREN | typeParamFirst)
@@ -202,7 +207,7 @@ private headerDeclarationStart ::= statementKeyword | annotationStart | typeHead
 private exposedListEnd         ::= RBRACK | LBRACE | headerListEnd | headerDeclarationStart
 private headerBraceEnd         ::= RBRACE | headerListEnd
 private braceLowerIdentRecover ::= !(headerBraceEnd | LOWER_IDENT)
-private requiresRecover        ::= !(headerBraceEnd | LBRACK | LOWER_IDENT)
+private requiresRecover        ::= !(requiresBraceEnd | LBRACK | LOWER_IDENT)
 private requiresForEnd         ::= RBRACK | RBRACE | KW_FOR | headerListEnd
 private requiresForRecover     ::= !(requiresForEnd | UPPER_IDENT)
 private symbolMapRecover       ::= !(headerBraceEnd | STRING_START)
@@ -224,9 +229,9 @@ private rootStmtFirst ::= statementKeyword | rootDeclarationFirst
 private blockStmtFirst ::= KW_VAR | KW_EXPECT | KW_WHILE | UNDERSCORE | exprFirst
 // Only blocks stop on `}`. A stray `}` at root is junk to skip.
 private rootStmtRecover        ::= !rootStmtFirst
-private blockStmtRecover       ::= !(RBRACE | blockStmtFirst)
+private blockStmtRecover       ::= !(RBRACE | <<operandGroupEnd>> | blockStmtFirst)
 // Associated blocks have no general expression arm. Keep var as a stop for annotations.
-private associatedItemRecover  ::= !(RBRACE | KW_VAR | KW_EXPECT | patternFirst)
+private associatedItemRecover  ::= !(RBRACE | <<operandGroupEnd>> | KW_VAR | KW_EXPECT | patternFirst)
 
 
 // == headers ================================================
@@ -234,7 +239,7 @@ private associatedItemRecover  ::= !(RBRACE | KW_VAR | KW_EXPECT | patternFirst)
 // Dispatched on a distinct leading keyword (app/module/package/hosted/platform),
 // so the alternatives are first-token-disjoint and order is irrelevant.
 // platformHeader is large — defined at the bottom of this file.
-header ::= appHeader | moduleHeader | packageHeader | hostedHeader | platformHeader
+header ::= appHeader | moduleHeader | packageHeader | hostedHeader | parsePlatformHeader
 
 // pin=1 (after the disjoint lead keyword, failure-only): a half-typed header keeps a partial
 // header node with the error nested, so the root loop starts after the partial header.
@@ -271,7 +276,8 @@ private noStringInterpolation ::= STRING_PART { name="a plain string (interpolat
 private plainStringRecover ::= !(STRING_PART | STRING_END | KW_AS | OP_COLON | RBRACE | headerListEnd)
 
 string ::= stringText literalTypeSuffix?
-private stringText ::= STRING_START <<countStringEntry>> stringElement* STRING_END { pin=1 }
+private stringText ::= STRING_START <<countStringEntry>> stringElement* stringEnd { pin=1 }
+private stringEnd ::= STRING_END | <<missingOperandPart '"a closing quote"'>>
 patternString ::= STRING_START <<countPatternPrimary>> <<countStringEntry>> patternStringElement* STRING_END { pin=1 elementType=string }
 private patternStringElement ::= STRING_PART | patternInterpolation
 patternInterpolation ::= <<patternCapture>> CLOSE_STRING_INTERPOLATION {
@@ -280,9 +286,10 @@ patternInterpolation ::= <<patternCapture>> CLOSE_STRING_INTERPOLATION {
 private stringElement ::= STRING_PART | recoveredStringInterpolation
 fake stringInterpolation ::= OPEN_STRING_INTERPOLATION expr? CLOSE_STRING_INTERPOLATION?
 // Commit to the interpolation even when its expression or closing brace is missing.
-recoveredStringInterpolation ::= <<recoverInterpolation interpolationBody>> CLOSE_STRING_INTERPOLATION {
+recoveredStringInterpolation ::= <<recoverInterpolation interpolationBody>> interpolationEnd {
   pin=1 elementType=stringInterpolation
 }
+private interpolationEnd ::= CLOSE_STRING_INTERPOLATION | <<missingOperandPart '"a closing brace for the string interpolation"'>>
 private interpolationBody ::= OPEN_STRING_INTERPOLATION expr { pin=1 }
 
 // Line-oriented multiline string (Parser.zig parseMultiLineStringExpr 3437). One MULTILINE_STRING_START
@@ -338,8 +345,10 @@ private blockTypeDecl ::= <<blockTypeAhead>> typeDecl { pin=1 }
 // combined token; the `.` is plain DOT because `{` isn't an ident char). Items are private so each
 // VALUE_ANNOTATION/VALUE_DECL/TYPE_DECL attaches directly under ASSOCIATED_BLOCK (like blockStmt).
 // Associated blocks contain declarations, not bare expressions.
-associatedBlock ::= DOT LBRACE associatedItemElem* RBRACE { pin=2 }
-private associatedItemElem ::= !RBRACE associatedItem { pin=1 recoverWhile=associatedItemRecover }
+associatedBlock ::= DOT LBRACE scopedAssociatedItems operandRBrace { pin=2 }
+private scopedAssociatedItems ::= <<operandAssociated associatedItems>> | (!() associatedItems)
+private associatedItems ::= associatedItemElem*
+private associatedItemElem ::= !(RBRACE | <<operandGroupEnd>>) associatedItem { pin=1 recoverWhile=associatedItemRecover }
 private associatedItem ::= expectStmt | valueAnnotation | whereAliasDecl | rootTypeDecl | valueDecl
 
 typeHeader     ::= UPPER_IDENT typeHeaderArgs?
@@ -356,10 +365,10 @@ private dottedUpper ::= NO_SPACE_DOT_UPPER_IDENT | DOT_UPPER_IDENT
 
 // The PSI shape exposes the constraints parsed inside the recovery scope.
 fake whereClause ::= whereClauseElems
-parseWhereClause ::= KW_WHERE LBRACK <<whereConstraints whereClauseElems>> RBRACK { pin=2 elementType=whereClause }
+parseWhereClause ::= KW_WHERE LBRACK <<whereConstraints whereClauseElems>> operandRBrack { pin=2 elementType=whereClause }
 private whereClauseElems ::= whereClauseElem+
-private whereClauseEnd ::= <<outerWhereCloser>> | typeStatementStart
-private whereClauseElem ::= !whereClauseEnd whereConstraint (COMMA | &RBRACK) { pin=1 recoverWhile=whereClauseRecover }
+private whereClauseEnd ::= <<operandGroupEnd>> | <<outerWhereCloser>> | typeStatementStart
+private whereClauseElem ::= !whereClauseEnd whereConstraint (COMMA | &RBRACK | <<operandGroupEnd>>) { pin=1 recoverWhile=whereClauseRecover }
 private whereConstraint ::= &LOWER_IDENT <<countWhereConstraint>> (whereMethod | whereAlias)
 whereMethod ::= <<whereMethodAhead>> LOWER_IDENT (NO_SPACE_DOT_LOWER_IDENT | DOT_LOWER_IDENT) OP_COLON whereMethodType whereFunctionType? { pin=3 }
 private whereMethodType ::= <<missingAnnotationType typeOperandAllowed>> | primaryType
@@ -367,8 +376,9 @@ whereAlias ::= LOWER_IDENT dottedUpper+ typeArguments? { pin=2 }
 
 // A comma can start the method argument list. Once the arrow is read, the
 // result does not consume any top-level commas.
-left whereFunctionType ::= (whereFnHead | typeArrow) functionResult { pin=1 elementType=functionType }
-private whereFnHead ::= whereFnArg+ typeArrow { pin=1 }
+left whereFunctionType ::= (whereFnHead | typeArrow) whereFunctionResult { pin=1 elementType=functionType }
+private whereFnHead ::= whereFnArg+ (typeArrow | <<missingOperandPart '"a function type arrow"'>>) { pin=1 }
+private whereFunctionResult ::= <<missingOperandPart '"a function result type"'>> | functionResult
 private whereFnArg ::= &COMMA <<whereFnComma>> COMMA primaryType { pin=3 }
 
 // == declarations ===========================================
@@ -396,7 +406,8 @@ private keywordStmt ::= expectStmt | crashStmt | returnStmt | whileStmt | breakS
 expectStmt ::= KW_EXPECT expr { pin=1 }
 crashStmt  ::= KW_CRASH  expr { pin=1 }
 returnStmt ::= KW_RETURN expr { pin=1 }
-whileStmt  ::= KW_WHILE  expr expr { pin=1 }  // cond, body
+whileStmt  ::= KW_WHILE  expr whileBody { pin=1 }
+private whileBody ::= <<missingOperandPart '"a while body"'>> | requiredExpr
 breakStmt  ::= KW_BREAK
 dbgStmt    ::= KW_DBG expr { pin=1 }
 forStmt    ::= forKeyword forOperands { pin=1 }
@@ -495,29 +506,31 @@ typeReference ::= UPPER_IDENT qualifierSegment* typeArguments?
                 | LOWER_IDENT qualifiedTypeTail?
 private qualifiedTypeTail ::= qualifierSegment+ typeArguments?
 private qualifierSegment ::= NO_SPACE_DOT_UPPER_IDENT | NO_SPACE_DOT_LOWER_IDENT
-typeArguments ::= NO_SPACE_LPAREN <<countTypeGroup>> scopedTypeArgumentList RPAREN { pin=1 }
+typeArguments ::= NO_SPACE_LPAREN <<countTypeGroup>> scopedTypeArgumentList operandRParen { pin=1 }
 // Unreachable arms expose the children of scoped lists to PSI generation.
 private scopedTypeArgumentList ::= <<typeElements typeArgumentList>> | (!() typeArgumentList)
 private typeArgumentList ::= typeArgument*
 private typeStatementStart ::= statementKeyword | <<typeDeclAhead>>
-private typeGroupEnd ::= <<outerTypeCloser>> | KW_WHERE | typeStatementStart | <<whereMethodConstraintAhead>>
-private typeArgument ::= !typeGroupEnd singleType (COMMA | &RPAREN) { pin=1 recoverWhile=typeGroupRecover }
+private typeGroupEnd ::= <<operandGroupEnd>> | <<outerTypeCloser>> | KW_WHERE | typeStatementStart | <<whereMethodConstraintAhead>>
+private typeArgument ::= !typeGroupEnd singleType (COMMA | &RPAREN | <<operandGroupEnd>>) { pin=1 recoverWhile=typeGroupRecover }
 
 // The round group owns the comma list. An arrow turns the list into one
 // function inside the group, whose result must be followed by the closer.
-tupleType ::= typeRound <<countTypeGroup>> scopedTupleTypeElems RPAREN { pin=1 }
+tupleType ::= typeRound <<countTypeGroup>> scopedTupleTypeElems operandRParen { pin=1 }
 private scopedTupleTypeElems ::= <<typeElements tupleTypeElems>> | (!() tupleTypeElems)
 private tupleTypeElems ::= (tupleEmptyFunctionTail COMMA?)? tupleTypeElem*
 private tupleEmptyFunctionTail ::= tupleEmptyFunction &RPAREN { pin=1 }
 tupleEmptyFunction ::= typeArrow functionResult { pin=1 elementType=functionType }
-private tupleTypeElem ::= !typeGroupEnd primaryType (tupleFunctionTail COMMA? | COMMA | &RPAREN) { pin=1 recoverWhile=typeGroupRecover }
+private tupleTypeElem ::= !typeGroupEnd primaryType (tupleFunctionTail COMMA? | COMMA | &RPAREN | <<operandGroupEnd>>) { pin=1 recoverWhile=typeGroupRecover }
 private tupleFunctionTail ::= tupleFunctionType &RPAREN { pin=1 }
 left tupleFunctionType ::= (tupleFnArgs | typeArrow) functionResult { pin=1 elementType=functionType }
 private tupleFnArgs ::= &COMMA <<tupleFnCommasAhead>> (COMMA primaryType)* COMMA? typeArrow { pin=2 }
 
 // Fields own recovery. The type extension is last.
-recordType ::= LBRACE <<countTypeGroup>> recordTypeElem* (recordTypeExt COMMA?)? RBRACE { pin=1 }
-private recordTypeEnd ::= RBRACE | RBRACK | RPAREN | DOUBLE_DOT | statementKeyword | recordTypeDeclarationStart
+recordType ::= LBRACE <<countTypeGroup>> scopedRecordTypeFields operandRBrace { pin=1 }
+private scopedRecordTypeFields ::= <<operandRecordType recordTypeFields>> | (!() recordTypeFields)
+private recordTypeFields ::= recordTypeElem* (recordTypeExt COMMA?)?
+private recordTypeEnd ::= <<operandGroupEnd>> | RBRACE | RBRACK | RPAREN | DOUBLE_DOT | statementKeyword | recordTypeDeclarationStart
 private recordTypeDeclarationStart ::= <<blockValueAhead>> | <<rootTypeAhead>> | whereAliasStart
 private recordTypeElem ::= !recordTypeEnd recordTypeField COMMA? { pin=1 recoverWhile=recordTypeFieldRecover }
 private recordTypeFieldFirst ::= LOWER_IDENT | UNDERSCORE | NAMED_UNDERSCORE
@@ -536,7 +549,7 @@ private namedTypeExtension ::= LOWER_IDENT qualifiedTypeTail? | NAMED_UNDERSCORE
 
 // Members use the application argument's arrow mode, but commas are optional.
 // The open-union extension ends the member list.
-tagUnionType ::= LBRACK <<countTypeGroup>> scopedTagUnionElems (tagUnionExt COMMA?)? RBRACK { pin=1 }
+tagUnionType ::= LBRACK <<countTypeGroup>> scopedTagUnionElems (tagUnionExt COMMA?)? operandRBrack { pin=1 }
 private scopedTagUnionElems ::= <<typeElements tagUnionElems>> | (!() tagUnionElems)
 private tagUnionElems ::= tagUnionElem*
 private tagUnionEnd ::= DOUBLE_DOT | typeGroupEnd
@@ -552,16 +565,16 @@ inferredTypeVar ::= NAMED_UNDERSCORE  // _name
 // node of its own; the matched alternative produces its node. Alternatives run LOOSEST→TIGHTEST
 // (top→bottom) = precedence (binary ladder loosest → unary → postfix suffixes → primary atoms).
 // Binary precedence/associativity mirror getTokenBP (Parser.zig 4321); see the ladder below.
-expr ::= rangeExpr
-       | orExpr
-       | andExpr
-       | comparisonExpr
-       | binQuestionExpr      // binary `?`
-       | coalesceExpr         // `??`
-       | addExpr              // `+` `-`
-       | mulExpr              // `*` `/` `//` `%`
+expr ::= rangeTier
+       | orTier
+       | andTier
+       | comparisonTier
+       | binQuestionTier      // binary `?`
+       | coalesceTier         // `??`
+       | addTier              // `+` `-`
+       | mulTier              // `*` `/` `//` `%`
        | unaryExpr            // prefix `-` `!`
-       | callExpr
+       | guardedCallExpr
        | methodCallExpr
        | optionalFieldAccessExpr
        | fieldAccessExpr
@@ -589,7 +602,33 @@ private binaryOp ::= mulOp | OP_PLUS
 private rangeOp ::= OP_DOUBLE_DOT_LESS_THAN | OP_DOUBLE_DOT_EQUALS
 private mulOp ::= OP_STAR | OP_SLASH | OP_DOUBLE_SLASH | OP_PERCENT
 
-rangeExpr       ::= expr rangeOp expr { extends=binaryExpr elementType=binaryExpr }
+// A stop is a suffix at the same priority as its binary operator. The suffix leaves the
+// declaration head in place and does not start a recursive expression.
+private rangeTier ::= rangeStopExpr | rangeExpr
+rangeStopExpr ::= expr <<binaryOperandStopped 'rangeStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private orTier ::= orStopExpr | orExpr
+orStopExpr ::= expr <<binaryOperandStopped 'orStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private andTier ::= andStopExpr | andExpr
+andStopExpr ::= expr <<binaryOperandStopped 'andStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private comparisonTier ::= comparisonStopExpr | comparisonExpr
+comparisonStopExpr ::= expr <<binaryOperandStopped 'comparisonStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private binQuestionTier ::= binQuestionStopExpr | binQuestionExpr
+binQuestionStopExpr ::= expr <<binaryOperandStopped 'binQuestionStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private coalesceTier ::= coalesceStopExpr | coalesceExpr
+coalesceStopExpr ::= expr <<binaryOperandStopped 'coalesceStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private addTier ::= addStopExpr | addExpr
+addStopExpr ::= expr <<binaryOperandStopped 'addStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+private mulTier ::= mulStopExpr | mulExpr
+mulStopExpr ::= expr <<binaryOperandStopped 'mulStopOperators'>> { extends=binaryExpr elementType=binaryExpr }
+
+rangeExpr       ::= expr <<exprLoopPart rangeOp>> expr { extends=binaryExpr elementType=binaryExpr }
 orExpr          ::= expr KW_OR  expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 andExpr         ::= expr KW_AND expr { extends=binaryExpr elementType=binaryExpr rightAssociative=true }
 // Comparisons collapse into ONE non-associative tier: the reference's 6 distinct levels only
@@ -600,7 +639,7 @@ comparisonExpr  ::= expr (OP_EQUALS | OP_NOT_EQUALS | OP_LESS_THAN | OP_GREATER_
 binQuestionExpr ::= expr OP_QUESTION         expr { extends=binaryExpr elementType=binaryExpr }
 coalesceExpr    ::= expr OP_DOUBLE_QUESTION  expr { extends=binaryExpr elementType=binaryExpr }
 addExpr         ::= expr (OP_PLUS | OP_BINARY_MINUS) expr { extends=binaryExpr elementType=binaryExpr }
-mulExpr         ::= expr mulOp               expr { extends=binaryExpr elementType=binaryExpr }
+mulExpr         ::= expr <<exprLoopPart mulOp>> expr { extends=binaryExpr elementType=binaryExpr }
 
 // Prefix unary — distinct tokens (OP_UNARY_MINUS / OP_BANG, not the binary OP_BINARY_MINUS),
 // one UNARY_EXPR node. Binds tighter than all binary, looser than the suffixes (`-a.b` = `-(a.b)`).
@@ -608,7 +647,9 @@ unaryExpr ::= (OP_UNARY_MINUS | OP_BANG) expr
 
 // Postfix application/access suffixes. The dot before field/method/tuple access may be spaced, so
 // method chains can break across lines (reference suffix loop accepts both dot forms, Parser.zig 3146).
-callExpr        ::= expr callArgs
+// Describe the call PSI children even when the parser checks the operand stop.
+fake callExpr   ::= expr callArgs
+guardedCallExpr ::= expr <<exprLoopPart callArgs>> { extends=callExpr elementType=callExpr }
 // UFCS method call (`x.f(a)` passes `x` as an arg) — a distinct node from call-of-field-access,
 // faithful to the reference's dedicated `method_call` (Parser.zig 3223). Must precede
 // fieldAccessExpr: they share the `expr .lowerIdent` prefix, this one also requires the `(`.
@@ -628,9 +669,11 @@ recordBuilderExpr ::= expr <<recordBuilderAhead>> NO_SPACE_DOT_UPPER_IDENT+
 // Consume an invalid .( tail as one suffix so its opener cannot start a new statement.
 invalidDotTupleExpr ::= expr invalidDotTupleTail
 private invalidDotTupleTail ::= <<rejectDotTuple>> DOT constructionArgs
-private constructionArgs ::= (NO_SPACE_LPAREN | LPAREN) constructionArg* RPAREN { pin=1 }
-private constructionArg ::= !constructionArgEnd expr (COMMA | &RPAREN) { pin=1 recoverWhile=constructionArgRecover }
-private constructionArgEnd ::= RPAREN | RBRACE | RBRACK | <<dotDeclAhead>>
+private constructionArgs ::= (NO_SPACE_LPAREN | LPAREN) scopedConstructionArgs operandRParen { pin=1 }
+private scopedConstructionArgs ::= <<operandGroup constructionArgList>> | (!() constructionArgList)
+private constructionArgList ::= constructionArg*
+private constructionArg ::= !constructionArgEnd expr (COMMA | &RPAREN | <<operandGroupEnd>>) { pin=1 recoverWhile=constructionArgRecover }
+private constructionArgEnd ::= RPAREN | RBRACE | RBRACK | <<operandGroupEnd>> | <<dotDeclAhead>>
 private constructionArgRecover ::= !(constructionArgEnd | exprFirst)
 // Postfix `?` (try-propagation) — the NO-space token; suffix tier, left-recursive like the
 // access suffixes above. Distinct from the spaced binary `?`/`??` (OP_QUESTION/OP_DOUBLE_QUESTION).
@@ -643,7 +686,7 @@ private targetName ::= targetQualifiedName | tagExpr | (&LOWER_IDENT identExpr)
 targetQualifiedName ::= <<qualifiedTargetAhead>> (UPPER_IDENT | LOWER_IDENT)
                         (NO_SPACE_DOT_UPPER_IDENT+ NO_SPACE_DOT_LOWER_IDENT? | NO_SPACE_DOT_LOWER_IDENT)
                         { elementType=qualifiedNameExpr }
-private targetGroup ::= (NO_SPACE_LPAREN | LPAREN) expr RPAREN { pin=1 }
+private targetGroup ::= (NO_SPACE_LPAREN | LPAREN) <<operandGroup expr>> operandRParen { pin=1 }
 
 // The pipe target owns its adjacent suffixes. It is not a binary operand.
 fake pipeExpr ::= expr OP_PIZZA expr { methods=[ left="expr[0]" right="expr[1]" ] }
@@ -651,8 +694,10 @@ pipeSuffixExpr ::= expr OP_PIZZA <<pipeTarget pipePrimary callArgs recordBacking
                    { extends=pipeExpr elementType=pipeExpr }
 private pipePrimary ::= !<<dotDeclAhead>> (targetName | targetGroup | listExpr | plainRecordExpr | blockExpr
                        | intLiteral | floatLiteral | charLiteral | string | multilineStringExpr)
-private callArgs ::= NO_SPACE_LPAREN callArg* RPAREN { pin=1 }
-private callArg ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
+private callArgs ::= NO_SPACE_LPAREN scopedCallArgs operandRParen { pin=1 }
+private scopedCallArgs ::= <<operandGroup callArgList>> | (!() callArgList)
+private callArgList ::= callArg*
+private callArg ::= !(RPAREN | <<operandGroupEnd>>) expr (COMMA | &RPAREN | <<operandGroupEnd>>) { pin=1 recoverWhile=exprParenRecover }
 
 // A suffix attaches to the literal primary, not to an arbitrary expression.
 intLiteral   ::= INT literalTypeSuffix?
@@ -687,22 +732,28 @@ ellipsisExpr ::= TRIPLE_DOT
 // statement-form `if_without_else` (Parser.zig 3034); we accept it as an IF_EXPR with no else.
 // Commit to IF_EXPR at the keyword. Start the body only after the condition parses.
 ifExpr ::= KW_IF ifOperands { pin=1 }
-private ifOperands ::= <<countIfCondition>> expr <<countIfBody>> expr (KW_ELSE expr)? { pin=2 }
+private ifOperands ::= <<countIfCondition>> expr <<countIfBody>> ifBody (KW_ELSE expr)? { pin=2 }
+private ifBody ::= <<missingOperandPart '"an if body"'>> | requiredExpr
+private requiredExpr ::= <<operandContinuation expr>> | (!() expr) { name="expr" }
 
 // Parse the full subject before consuming the branch brace (Parser.zig 4012–4017, 4706–4721).
 // The subject can own brace operands. Keep the match even if there is no branch opener.
-matchExpr ::= KW_MATCH fullMatchSubject <<skipMatchSubjectJunk matchSubjectEnd>> matchBranches { pin=1 }
+matchExpr ::= KW_MATCH fullMatchSubject <<skipMatchSubjectJunk matchSubjectEnd>> matchBody { pin=1 }
+private matchBody ::= <<missingOperandPart '"match branches"'>> | matchBranches
 private fullMatchSubject ::= !<<matchDeclarationAhead>> expr
 private matchSubjectEnd ::= &(LBRACE | <<matchDeclarationAhead>> | matchSubjectBranchStart
                            | statementKeyword | RBRACE | RBRACK | RPAREN | CLOSE_STRING_INTERPOLATION | STRING_END
                            | KW_ELSE | COMMA | OP_ARROW | OP_FAT_ARROW)
 private matchSubjectBranchStart ::= &patternElementFirst <<matchBranchAhead>>
 // A matched brace followed by '=' belongs to declaration dispatch, not to the match.
-private matchBranches ::= &LBRACE !<<matchDeclarationAhead>> LBRACE matchBranchElem+ RBRACE { pin=3 }
-private matchBranchElem ::= !RBRACE matchBranch COMMA? { pin=1 recoverWhile=matchBranchRecover }
-matchBranch ::= scopedPattern matchGuard? matchSeparator expr { pin=1 }
+private matchBranches ::= &LBRACE !<<matchDeclarationAhead>> LBRACE scopedMatchBranches operandRBrace { pin=3 }
+private scopedMatchBranches ::= <<operandGroup matchBranchList>> | (!() matchBranchList)
+private matchBranchList ::= matchBranchElem+
+private matchBranchElem ::= !(RBRACE | <<operandGroupEnd>>) matchBranch COMMA? { pin=1 recoverWhile=matchBranchRecover }
+matchBranch ::= scopedPattern matchGuard? matchSeparator matchBranchBody { pin=1 }
 private matchGuard ::= KW_IF <<guardExpression expr>> { pin=1 }
-private matchSeparator ::= OP_FAT_ARROW | <<wrongMatchSeparator>>
+private matchSeparator ::= <<missingOperandPart '"a match branch separator (=>)"'>> | OP_FAT_ARROW | <<wrongMatchSeparator>>
+private matchBranchBody ::= <<missingOperandPart '"a match branch body"'>> | expr
 
 // Closure `|args| body` — patternNoAlts list (alternatives forbidden) between two bars; `||` (no
 // args) allowed (Parser.zig 3012). OP_BAR is a unique lead token (`|>` is the distinct OP_PIZZA,
@@ -713,34 +764,39 @@ private matchSeparator ::= OP_FAT_ARROW | <<wrongMatchSeparator>>
 // loop makes the no-arg `||` fall out with zero iterations (no `?` wrapper). Element is patternNoAlts
 // (NOT `pattern`): a top-level `|` alternative would collide with the bar. `pin` on lambdaExpr keeps
 // the node on a missing closing bar — safe since OP_BAR selects lambda uniquely among expr arms.
-lambdaExpr ::= OP_BAR lambdaParamElem* OP_BAR expr { pin=1 }
+lambdaExpr ::= OP_BAR lambdaParamElem* OP_BAR requiredExpr { pin=1 }
 private lambdaParamElem ::= !OP_BAR patternNoAlts (COMMA | &OP_BAR) { pin=1 recoverWhile=lambdaParamRecover }
 
 // Both loop positions share operands. The platform header uses its own `for` clause.
 private forKeyword ::= KW_FOR | KW_FOR_BANG
-private forOperands ::= patternNoAlts KW_IN expr expr { pin=1 }
+private forOperands ::= patternNoAlts KW_IN requiredExpr forBody { pin=1 }
+private forBody ::= <<missingOperandPart '"a for body"'>> | requiredExpr
 forExpr ::= forKeyword forOperands { pin=1 }
 dbgExpr ::= KW_DBG expr { pin=1 }
 returnExpr ::= KW_RETURN expr { pin=1 }
 crashExpr ::= KW_CRASH expr { pin=1 }
 breakExpr ::= KW_BREAK
 
-listExpr  ::= LBRACK listExprElem* RBRACK { pin=1 }
-private listExprElem ::= !RBRACK expr (COMMA | &RBRACK) { pin=1 recoverWhile=exprBracketRecover }
+listExpr ::= LBRACK scopedListItems operandRBrack { pin=1 }
+private scopedListItems ::= <<operandGroup listItems>> | (!() listItems)
+private listItems ::= listExprElem*
+private listExprElem ::= !(RBRACK | <<operandGroupEnd>>) expr (COMMA | &RBRACK | <<operandGroupEnd>>) { pin=1 recoverWhile=exprBracketRecover }
 
 // A single `(a)` is built as a 1-tuple, not a grouping node — faithful to parseExprWithBp
 // (`// TODO: Parenthesized expressions`) and consistent with tuplePattern.
-tupleExpr ::= (NO_SPACE_LPAREN | LPAREN) tupleExprElem* RPAREN { pin=1 }
-private tupleExprElem ::= !RPAREN expr (COMMA | &RPAREN) { pin=1 recoverWhile=exprParenRecover }
+tupleExpr ::= (NO_SPACE_LPAREN | LPAREN) scopedTupleItems operandRParen { pin=1 }
+private scopedTupleItems ::= <<operandGroup tupleItems>> | (!() tupleItems)
+private tupleItems ::= tupleExprElem*
+private tupleExprElem ::= !(RPAREN | <<operandGroupEnd>>) expr (COMMA | &RPAREN | <<operandGroupEnd>>) { pin=1 recoverWhile=exprParenRecover }
 
 // Both bodies commit at the opener. Construction recovery also applies inside
 // nested unclosed record values.
 fake recordExpr ::= recordFields
 plainRecordExpr ::= <<recordBody>> <<plainRecord recordFields>> { elementType=recordExpr }
 recordBacking ::= <<explicitRecordBody>> <<constructionRecord recordFields>> { elementType=recordExpr }
-private recordFields ::= LBRACE recordExtensionElem? recordExprElem* RBRACE { pin=1 }
-private recordExtensionElem ::= recordExprExt (COMMA | <<missingRecordComma>>)
-private recordExprElem ::= !<<recordDeclEnd>> recordExprField COMMA?
+private recordFields ::= LBRACE recordExtensionElem? recordExprElem* operandRBrace { pin=1 }
+private recordExtensionElem ::= recordExprExt (COMMA | <<operandGroupEnd>> | <<missingRecordComma>>)
+private recordExprElem ::= !(<<operandGroupEnd>> | <<recordDeclEnd>>) recordExprField COMMA?
 recordExprExt   ::= DOUBLE_DOT (<<missingRecordExtensionValue>> | <<rejectRecordUnderscore>> | expr) { pin=1 }
 recordExprField ::= LOWER_IDENT <<countRecordField>> (recordFieldValue | recordValueSeparator)
 private recordValueSeparator ::= !LOWER_IDENT | &<<recordDeclEnd>> | <<missingRecordComma>>
@@ -749,18 +805,30 @@ private recordFieldValue ::= (OP_COLON | <<wrongFieldSeparator>>)
 recordUnset ::= <<recordUnsetAhead>> UNDERSCORE
 private invalidRecordUnset ::= <<rejectInvalidRecordUnset>>
 
-blockExpr ::= <<blockBody>> LBRACE blockStmtElem+ RBRACE { pin=2 }
-private blockStmtElem ::= !RBRACE blockStmt { pin=1 recoverWhile=blockStmtRecover }
+blockExpr ::= <<blockBody>> LBRACE scopedBlockItems operandRBrace { pin=2 }
+private scopedBlockItems ::= <<operandBlock blockItems>> | (!() blockItems)
+private blockItems ::= blockStmtElem+
+private blockStmtElem ::= !(RBRACE | <<operandGroupEnd>>) blockStmt { pin=1 recoverWhile=blockStmtRecover }
 
 private blockStmt ::= keywordStmt | valueAnnotation | whereAliasDecl | blockTypeDecl | varDecl | valueDecl | <<braceEntry expr>>
 
 // == platform header ========================================
-platformHeader ::= KW_PLATFORM plainString
+// Describe the PSI children separately from the guarded parser.
+fake platformHeader ::= KW_PLATFORM plainString
                    KW_REQUIRES platformRequires
                    KW_EXPOSES  exposes
                    KW_PACKAGES platformPackages
                    KW_PROVIDES platformProvides
                    platformHosted? platformTargets? { pin=1 }
+
+// Pin the header so each section can recover without its keyword.
+// Skip the parts after requires when that section stopped at a declaration.
+parsePlatformHeader ::= KW_PLATFORM plainString
+                   KW_REQUIRES platformRequires
+                   <<platformFirstPart KW_EXPOSES>> <<platformPart exposes>>
+                   <<platformPart KW_PACKAGES>> <<platformPart platformPackages>>
+                   <<platformPart KW_PROVIDES>> <<platformPart platformProvides>>
+                   <<platformPart (platformHosted?)>> <<platformPart (platformTargets?)>> { pin=1 elementType=platformHeader }
 
 platformPackages ::= LBRACE platformPackagesElem* RBRACE { pin=1 }
 private platformPackagesElem ::= !headerBraceEnd platformPackageEntry (COMMA | &RBRACE) { pin=1 recoverWhile=braceLowerIdentRecover }
@@ -768,8 +836,11 @@ platformPackageEntry ::= LOWER_IDENT OP_COLON plainString { pin=2 }
 
 // `requires {} {entries}` (rigids form) or `requires {entries}`; the entries brace is shared.
 platformRequires ::= LBRACE RBRACE requiresBrace | requiresBrace
-private requiresBrace ::= LBRACE requiresElem* RBRACE { pin=1 }
-private requiresElem  ::= !headerBraceEnd requiresEntry (COMMA | &RBRACE) { pin=1 recoverWhile=requiresRecover }
+private requiresBrace ::= LBRACE scopedRequiresElems operandRBrace { pin=1 }
+private scopedRequiresElems ::= <<operandRequires requiresElems>> | (!() requiresElems)
+private requiresElems ::= requiresElem*
+private requiresBraceEnd ::= <<operandGroupEnd>> | headerBraceEnd
+private requiresElem ::= !requiresBraceEnd requiresEntry (COMMA | &RBRACE | <<operandGroupEnd>>) { pin=1 recoverWhile=requiresRecover }
 // `main! : Type`, optionally prefixed by a for-clause `[Model : model] for`.
 // pin=3 = after OP_COLON (elem 1 the optional for-clause, 2 ident, 3 OP_COLON). Keeps a partial
 // REQUIRES_ENTRY (typeAnno error nested) instead of requiresElem's recoverWhile eating it as junk.
