@@ -1,0 +1,190 @@
+package org.roc.community.roc.editing
+
+import com.intellij.application.options.CodeStyle
+import com.intellij.codeInsight.CodeInsightSettings
+import com.intellij.lang.LanguageBraceMatching
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.components.service
+import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
+import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import org.roc.community.roc.RocLanguage
+import org.roc.community.roc.settings.RocSettings
+
+class RocEditingTest : BasePlatformTestCase() {
+    override fun setUp() {
+        super.setUp()
+        val settings = project.service<RocSettings>()
+        val enabled = settings.lspEnabled
+        disposeOnTearDown(Disposable { settings.lspEnabled = enabled })
+        settings.lspEnabled = false
+    }
+
+    override fun tearDown() {
+        try {
+            super.tearDown()
+        } finally {
+            // A later ParsingTestCase in the same JVM would read the cached matcher and change parser error recovery.
+            LanguageBraceMatching.INSTANCE.clearCache(RocLanguage)
+        }
+    }
+
+    fun testEnterSplitsEmptyPairs() {
+        for ((open, close) in listOf("{" to "}", "[" to "]", "(" to ")", "f(" to ")")) {
+            enter("\tx = $open<caret>$close", "\tx = $open\n\t\t<caret>\n\t$close")
+        }
+        enter("x = [f( <caret> )]", "x = [f(\n\t<caret>\n)]")
+        enter("x = {{<caret>}", "x = {{\n\t<caret>\n}")
+    }
+
+    fun testEnterSplitsPairsWithInteriorSpacesAtEndOfFile() {
+        for ((open, close) in listOf("{" to "}", "[" to "]", "(" to ")", "f(" to ")")) {
+            for ((left, right) in listOf(1 to 3, 5 to 0, 8 to 2)) {
+                enter("x = $open${" ".repeat(left)}<caret>${" ".repeat(right)}$close", "x = $open\n\t<caret>\n$close")
+            }
+        }
+    }
+
+    fun testEnterInInterpolationAndString() {
+        enter("x = \"\${<caret>}\"", "x = \"\${\n\t<caret>\n}\"")
+        enter("x = \"\${{<caret>}}\"", "x = \"\${{\n\t<caret>\n}}\"")
+        enter("x = \"{<caret>}\"", "x = \"{\n<caret>}\"")
+    }
+
+    fun testEnterIndentsAfterSuffix() {
+        for (line in listOf("x =", "x! =", "X :=", "a ..=", "A ->", "A =>", "x = [", "x = (", "x = f(", "x = |a|", "else")) {
+            enter("\t$line<caret>", "\t$line\n\t\t<caret>")
+            enter("\t$line # comment<caret>", "\t$line # comment\n\t\t<caret>")
+        }
+        enter("x = { # comment<caret>", "x = { # comment\n\t<caret>")
+    }
+
+    fun testEnterIndentsAfterLambdaHeadsButNotPatternAlternatives() {
+        for (comment in listOf("", " # comment")) {
+            val heads = listOf("|x|", "fn = |a|", "fn = ||", "f(|x|", "list.map(|a, b|", "fn = |(Red | Green)|", "fn = |a| |b|")
+            for (head in heads) {
+                enter("\t$head$comment<caret>", "\t$head$comment\n\t\t<caret>")
+            }
+            val otherBars = listOf("match color { Red | Green |", "(Red | Green |", "[1 | 2 |", "[Some(1) | None |", "fn = |a| |")
+            for (line in otherBars) {
+                enter("\t$line$comment<caret>", "\t$line$comment\n\t<caret>")
+            }
+        }
+    }
+
+    fun testEnterDoesNotIndentAfterOtherTokens() {
+        for (line in listOf("x = y", "x = y # =", "x!=", "a ==", "a <=", "a >=", "a !=", "x = |x| x", "# x =", "x = \"=") +
+            listOf("==", "!=", "<=", ">=").map { "a $it b" }
+        ) {
+            enter("\t$line<caret>", "\t$line\n\t<caret>")
+        }
+        enter("x = [<caret>1, 2]", "x = [\n<caret>1, 2]")
+    }
+
+    fun testEnterWithPlatformBraceInsertion() = withEditorSettings { settings ->
+        settings.INSERT_BRACE_ON_ENTER = true
+        enter("\tx = {<caret>", "\tx = {\n\t\t<caret>\n\t}")
+        enter("x = {<caret>\n\t1\n}", "x = {\n\t<caret>\n\t1\n}")
+        settings.INSERT_BRACE_ON_ENTER = false
+        settings.AUTOINSERT_PAIR_BRACKET = false
+        enter("x = {<caret>", "x = {\n\t<caret>")
+        enter("x = {<caret>}", "x = {\n\t<caret>\n}")
+    }
+
+    fun testEnterWithSmartIndentOff() = withEditorSettings { settings ->
+        settings.SMART_INDENT_ON_ENTER = false
+        for (line in listOf("x = {", "x = [", "x = (", "x =", "## text")) {
+            val suffix = mapOf('{' to "}", '[' to "]", '(' to ")")[line.last()].orEmpty()
+            enter("\t$line<caret>$suffix", "\t$line\n\t<caret>$suffix")
+        }
+        settings.INSERT_BRACE_ON_ENTER = true
+        enter("x = {<caret>", "x = {\n<caret>\n}")
+    }
+
+    fun testEnterContinuesDocCommentsOnly() {
+        enter("\t##<caret>", "\t##\n\t## <caret>")
+        enter("\t## text<caret>", "\t## text\n\t## <caret>")
+        enter("\t## one <caret>two", "\t## one \n\t## <caret>two")
+        for (line in listOf("##title", "###", "# plain", "x = 1 ## comment", "x = \"## text")) {
+            enter("\t$line<caret>", "\t$line\n\t<caret>")
+        }
+    }
+
+    fun testTypingClosingBrackets() {
+        for ((open, close) in listOf("{" to '}', "[" to ']', "(" to ')', "f(" to ')')) {
+            type("\tx = $open\n\t\ty\n\t\t<caret>", "$close", "\tx = $open\n\t\ty\n\t$close<caret>")
+        }
+        type("x = [\n\t[1], # ]\n\t\t<caret>", "]", "x = [\n\t[1], # ]\n]<caret>")
+        type("x = \"\${\n\t<caret>\"", "}", "x = \"\${\n}<caret>\"")
+        type("\t<caret>", "}", "\t}<caret>")
+        type("x = [\n\ty<caret>", "]", "x = [\n\ty]<caret>")
+        type("x = {\n\t\\\\ <caret>", "}", "x = {\n\t\\\\ }<caret>")
+    }
+
+    fun testTypingClosingBracketSkipsStrayOpeners() {
+        type("x = [\n\t(\n\t<caret>", "]", "x = [\n\t(\n]<caret>")
+        type("x = [\n\t(1 { 2),\n\t<caret>", "]", "x = [\n\t(1 { 2),\n]<caret>")
+        type("x = (\"[\" # [\n\t<caret>", "]", "x = (\"[\" # [\n\t]<caret>")
+    }
+
+    fun testTypingOverExistingCloserOutdentsIt() = withEditorSettings { settings ->
+        settings.AUTOINSERT_PAIR_BRACKET = true
+        type("x = [\n\t<caret>]", "]", "x = [\n]<caret>")
+    }
+
+    fun testTypingElseOutdentsOneLevel() {
+        type("\t\t<caret>", "else", "\telse<caret>")
+        type("\t<caret>where", "else", "\telse<caret>where")
+        type("\tx = <caret>", "else", "\tx = else<caret>")
+        type("\tx = \"\${\n\t\t<caret>}\"", "else", "\tx = \"\${\n\telse<caret>}\"")
+    }
+
+    fun testRocCodeStyleSettings() {
+        myFixture.configureByText("typing.roc", "<caret>")
+        val provider = LanguageCodeStyleSettingsProvider.forLanguage(RocLanguage)!!
+        assertNotNull(provider.getIndentOptionsEditor())
+        assertTrue(provider in LanguageCodeStyleSettingsProvider.getSettingsPagesProviders())
+        val defaults = CodeStyle.getIndentOptions(myFixture.file)
+        assertTrue(defaults.USE_TAB_CHARACTER)
+        assertEquals(4, defaults.TAB_SIZE)
+        assertEquals(4, defaults.INDENT_SIZE)
+
+        CodeStyle.doWithTemporarySettings(project, CodeStyle.getSettings(project)) { custom ->
+            custom.getCommonSettings(RocLanguage).indentOptions!!.apply {
+                USE_TAB_CHARACTER = false
+                TAB_SIZE = 8
+                INDENT_SIZE = 2
+            }
+            enter("  x = [<caret>]", "  x = [\n    <caret>\n  ]")
+            type("\tx = [\n            <caret>", "]", "\tx = [\n        ]<caret>")
+            type("    <caret>", "else", "  else<caret>")
+        }
+    }
+
+    private fun enter(before: String, after: String) {
+        myFixture.configureByText("typing.roc", before)
+        myFixture.performEditorAction(IdeActions.ACTION_EDITOR_ENTER)
+        assertEquals(after.replace("<caret>", ""), myFixture.editor.document.text)
+        myFixture.checkResult(after, false)
+    }
+
+    private fun type(before: String, keys: String, after: String) {
+        myFixture.configureByText("typing.roc", before)
+        myFixture.type(keys)
+        myFixture.checkResult(after, false)
+    }
+
+    private fun withEditorSettings(test: (CodeInsightSettings) -> Unit) {
+        val settings = CodeInsightSettings.getInstance()
+        val smart = settings.SMART_INDENT_ON_ENTER
+        val enterBrace = settings.INSERT_BRACE_ON_ENTER
+        val pair = settings.AUTOINSERT_PAIR_BRACKET
+        try {
+            test(settings)
+        } finally {
+            settings.SMART_INDENT_ON_ENTER = smart
+            settings.INSERT_BRACE_ON_ENTER = enterBrace
+            settings.AUTOINSERT_PAIR_BRACKET = pair
+        }
+    }
+}
