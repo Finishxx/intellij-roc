@@ -38,6 +38,8 @@ class RocLspServerSupportProvider : LspServerSupportProvider {
 
 // TODO: We should stop the server somehow?
 private class RocServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Roc") {
+    override val lspCustomization = RocLspCustomization
+
     val settings: RocSettings
         get() = project.service<RocSettings>()
 
