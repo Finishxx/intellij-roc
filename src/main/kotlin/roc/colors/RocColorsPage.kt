@@ -16,7 +16,7 @@ class RocColorsPage : ColorSettingsPage {
     override fun getIcon(): Icon = RocIcons.RocIcon
     override fun getHighlighter(): SyntaxHighlighter = RocHighlighter()
     override fun getDemoText(): @NonNls String = DEMO_TEXT
-    override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String?, TextAttributesKey?>? = null
+    override fun getAdditionalHighlightingTagToDescriptorMap(): Map<String, TextAttributesKey> = SEMANTIC_TAGS
     override fun getAttributeDescriptors(): Array<out AttributesDescriptor?> = ATTRS
     override fun getColorDescriptors(): Array<out ColorDescriptor?> = ColorDescriptor.EMPTY_ARRAY
     override fun getDisplayName(): @NlsContexts.ConfigurableName String =
@@ -24,6 +24,8 @@ class RocColorsPage : ColorSettingsPage {
 }
 
 private val ATTRS: Array<AttributesDescriptor> = RocColor.entries.map { it.attributesDescriptor }.toTypedArray()
+private val SEMANTIC_TAGS = RocColor.entries.filter { it.name.startsWith("SEMANTIC_") }
+    .associate { it.name.lowercase() to it.textAttributesKey }
 private val DEMO_TEXT: String by lazy {
     // TODO: The annotations in this file should be generable, and would be more accurate for it.
     val stream = RocColorsPage::class.java.classLoader

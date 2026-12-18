@@ -359,7 +359,7 @@ main! = |_args| {
 	echo!(match_tag_union_advanced(Ok({})))
 
 	echo!(multiline_str(3))
-	echo!("Unicode escape sequence: \u(00A0)")
+	echo!("Valid and invalid Unicode escapes: \u(00A0) \u(D800)")
 
 	effect_demo!("This is an effectful function!")
 
@@ -446,3 +446,10 @@ expect {
 optional_name = user.?name
 positions = [0..<5, 6..=9]
 for! place in positions dbg place
+
+# Semantic colors
+import <semantic_module>pf</semantic_module>.Stdout
+<semantic_type>Message</semantic_type>(<semantic_type_variable>a</semantic_type_variable>) : [<semantic_tag>Text</semantic_tag>({ <semantic_field>value</semantic_field>: a })]
+<semantic_function>unwrap</semantic_function> = |<semantic_parameter>message</semantic_parameter>| match message {
+	Text({ value: <semantic_variable>result</semantic_variable> }) => result
+}

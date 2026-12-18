@@ -33,6 +33,18 @@ enum class RocColor(humanName: Supplier<@AttributeDescriptor String>, default: T
     BRACKETS(OptionsBundle.messagePointer("options.language.defaults.brackets"), Default.BRACKETS),
     COMMA(OptionsBundle.messagePointer("options.language.defaults.comma"), Default.COMMA),
     DOT(OptionsBundle.messagePointer("options.language.defaults.dot"), Default.DOT),
+
+    SEMANTIC_FUNCTION(RocMessageBundle.lazyMessage("settings.color.semantic.function"), Default.FUNCTION_DECLARATION),
+    SEMANTIC_PARAMETER(RocMessageBundle.lazyMessage("settings.color.semantic.parameter"), Default.PARAMETER),
+    SEMANTIC_VARIABLE(RocMessageBundle.lazyMessage("settings.color.semantic.variable"), Default.LOCAL_VARIABLE),
+    SEMANTIC_FIELD(RocMessageBundle.lazyMessage("settings.color.semantic.field"), Default.INSTANCE_FIELD),
+    SEMANTIC_TAG(RocMessageBundle.lazyMessage("settings.color.semantic.tag"), Default.CONSTANT),
+    SEMANTIC_MODULE(RocMessageBundle.lazyMessage("settings.color.semantic.module"), Default.IDENTIFIER),
+    SEMANTIC_TYPE(RocMessageBundle.lazyMessage("settings.color.semantic.type"), Default.CLASS_NAME),
+    SEMANTIC_TYPE_VARIABLE(RocMessageBundle.lazyMessage("settings.color.semantic.type.variable"), Default.IDENTIFIER),
+    DOC_COMMENT(RocMessageBundle.lazyMessage("settings.color.doc.comment"), Default.DOC_COMMENT),
+    VALID_ESCAPE(RocMessageBundle.lazyMessage("settings.color.valid.escape"), Default.VALID_STRING_ESCAPE),
+    INVALID_ESCAPE(RocMessageBundle.lazyMessage("settings.color.invalid.escape"), Default.INVALID_STRING_ESCAPE),
     ;
 
     val textAttributesKey: TextAttributesKey = TextAttributesKey.createTextAttributesKey("org.roc.$name", default)

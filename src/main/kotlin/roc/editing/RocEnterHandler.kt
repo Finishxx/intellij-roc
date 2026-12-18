@@ -17,6 +17,7 @@ import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import com.intellij.util.text.CharArrayUtil
 import org.roc.community.roc.RocLanguage
+import org.roc.community.roc.lexer.RocHighlightTokens.isComment
 import org.roc.community.roc.psi.RocTypes.*
 
 class RocEnterHandler : EnterHandlerDelegate {
@@ -44,7 +45,7 @@ class RocEnterHandler : EnterHandlerDelegate {
         val end = document.getLineEndOffset(document.getLineNumber(offset))
         val highlighter = editor.highlighter
         val firstToken = highlighter.createIterator(first)
-        if (firstToken.tokenType == COMMENT && firstToken.start == first &&
+        if (isComment(firstToken.tokenType) && firstToken.start == first &&
             offset >= first + 2 && text[first + 1] == '#' &&
             (first + 2 == end || text[first + 2].isWhitespace())
         ) {
@@ -94,7 +95,7 @@ class RocEnterHandler : EnterHandlerDelegate {
     }
 
     private fun increasesIndent(it: HighlighterIterator, first: Int, left: Int, text: CharSequence): Boolean {
-        if (it.tokenType == COMMENT) {
+        if (isComment(it.tokenType)) {
             it.retreat()
             if (!it.atEnd() && it.tokenType == TokenType.WHITE_SPACE) it.retreat()
         } else if (it.end != left + 1) {

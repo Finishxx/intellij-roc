@@ -2,14 +2,49 @@ package org.roc.community.roc.lsp
 
 import com.intellij.markdown.utils.doc.DocMarkdownToHtmlConverter
 import com.intellij.openapi.application.runReadActionBlocking
+import com.intellij.openapi.fileTypes.PlainTextFileType
+import com.intellij.psi.PsiFileFactory
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.eclipse.lsp4j.CompletionItem
 import org.eclipse.lsp4j.Diagnostic
 import org.eclipse.lsp4j.MarkupContent
 import org.eclipse.lsp4j.MarkupKind
 import org.eclipse.lsp4j.Range
+import org.roc.community.roc.RocFileType
+import org.roc.community.roc.colors.RocColor
+import com.intellij.openapi.editor.DefaultLanguageHighlighterColors as Default
 
 class RocLspCustomizationTest : BasePlatformTestCase() {
+    fun testSemanticTokensOnlyForRocFiles() {
+        val files = PsiFileFactory.getInstance(project)
+        val support = RocLspCustomization.semanticTokensCustomizer
+        assertTrue(support.shouldAskServerForSemanticTokens(files.createFileFromText("test.roc", RocFileType, "")))
+        assertFalse(support.shouldAskServerForSemanticTokens(files.createFileFromText("test.txt", PlainTextFileType.INSTANCE, "")))
+    }
+
+    fun testSemanticTokenColors() {
+        val support = RocLspCustomization.semanticTokensCustomizer
+        val mappings = listOf(
+            Triple("function", RocColor.SEMANTIC_FUNCTION, Default.FUNCTION_DECLARATION),
+            Triple("parameter", RocColor.SEMANTIC_PARAMETER, Default.PARAMETER),
+            Triple("variable", RocColor.SEMANTIC_VARIABLE, Default.LOCAL_VARIABLE),
+            Triple("property", RocColor.SEMANTIC_FIELD, Default.INSTANCE_FIELD),
+            Triple("enumMember", RocColor.SEMANTIC_TAG, Default.CONSTANT),
+            Triple("namespace", RocColor.SEMANTIC_MODULE, Default.IDENTIFIER),
+            Triple("type", RocColor.SEMANTIC_TYPE, Default.CLASS_NAME),
+            Triple("typeParameter", RocColor.SEMANTIC_TYPE_VARIABLE, Default.IDENTIFIER),
+        )
+        for (modifiers in listOf(emptyList(), listOf("declaration"))) {
+            for ((kind, color, fallback) in mappings) {
+                assertSame(kind, color.textAttributesKey, support.getTextAttributesKey(kind, modifiers))
+                assertSame(kind, fallback, color.textAttributesKey.fallbackAttributeKey)
+            }
+            for (kind in listOf("keyword", "string", "number", "operator", "comment", "unknown")) {
+                assertNull(kind, support.getTextAttributesKey(kind, modifiers))
+            }
+        }
+    }
+
     fun testStringDocumentationBecomesMarkdown() {
         val item = CompletionItem("all").apply { setDocumentation("A `Bool` value") }
         useMarkdownDocumentation(item)

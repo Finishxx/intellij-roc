@@ -6,9 +6,15 @@ import com.intellij.lang.LanguageBraceMatching
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.components.service
+import com.intellij.openapi.editor.colors.EditorColorsManager
+import com.intellij.openapi.editor.ex.EditorEx
+import com.intellij.openapi.editor.ex.util.LexerEditorHighlighter
+import com.intellij.openapi.fileTypes.SyntaxHighlighterBase
 import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
+import com.intellij.psi.tree.IElementType
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.roc.community.roc.RocLanguage
+import org.roc.community.roc.lexer.RocLexerAdapter
 import org.roc.community.roc.settings.RocSettings
 
 class RocEditingTest : BasePlatformTestCase() {
@@ -137,6 +143,31 @@ class RocEditingTest : BasePlatformTestCase() {
         type("\t<caret>where", "else", "\telse<caret>where")
         type("\tx = <caret>", "else", "\tx = else<caret>")
         type("\tx = \"\${\n\t\t<caret>}\"", "else", "\tx = \"\${\n\telse<caret>}\"")
+    }
+
+    fun testMalformedCharacterEscapeKeepsDelimiterEditing() {
+        val baseSyntax = object : SyntaxHighlighterBase() {
+            override fun getHighlightingLexer() = RocLexerAdapter()
+            override fun getTokenHighlights(tokenType: IElementType) = pack(null)
+        }
+        for (useBase in listOf(true, false)) {
+            fun configure(text: String) {
+                myFixture.configureByText("typing.roc", text)
+                if (useBase) {
+                    val editor = myFixture.editor as EditorEx
+                    editor.highlighter = LexerEditorHighlighter(baseSyntax, EditorColorsManager.getInstance().globalScheme)
+                        .apply { setText(editor.document.text) }
+                }
+            }
+
+            configure("x = |'\\u(1.0)'|<caret>")
+            myFixture.performEditorAction(IdeActions.ACTION_EDITOR_ENTER)
+            myFixture.checkResult("x = |'\\u(1.0)'|\n\t<caret>", false)
+
+            configure("call(\n  '\\u(1.0)'\n  <caret>")
+            myFixture.type(')')
+            myFixture.checkResult("call(\n  '\\u(1.0)'\n)<caret>", false)
+        }
     }
 
     fun testRocCodeStyleSettings() {

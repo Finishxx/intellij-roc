@@ -4,7 +4,8 @@ import com.intellij.lexer.Lexer
 import com.intellij.openapi.editor.colors.TextAttributesKey
 import com.intellij.openapi.fileTypes.SyntaxHighlighterBase
 import com.intellij.psi.tree.IElementType
-import org.roc.community.roc.lexer.RocLexerAdapter
+import org.roc.community.roc.lexer.RocHighlightTokens
+import org.roc.community.roc.lexer.RocLexerHighlighterAdapter
 import org.roc.community.roc.parser.RocTokenSets
 import org.roc.community.roc.psi.RocTypes
 
@@ -14,7 +15,7 @@ class RocHighlighter : SyntaxHighlighterBase() {
         RocColor.VARIABLE
     }
 
-    override fun getHighlightingLexer(): Lexer = RocLexerAdapter()
+    override fun getHighlightingLexer(): Lexer = RocLexerHighlighterAdapter()
 
     override fun getTokenHighlights(tokenType: IElementType): Array<TextAttributesKey> =
         pack(Helper.map(tokenType)?.textAttributesKey)
@@ -27,12 +28,16 @@ class RocHighlighter : SyntaxHighlighterBase() {
 
             in RocTokenSets.NUMBERS -> RocColor.NUMBER
             in RocTokenSets.OPTIONAL_FIELDS -> RocColor.VARIABLE
-            RocTypes.SINGLE_QUOTE -> RocColor.CHAR
+            RocTypes.SINGLE_QUOTE, RocHighlightTokens.CHAR_OPEN,
+            RocHighlightTokens.CHAR_BODY, RocHighlightTokens.CHAR_CLOSE -> RocColor.CHAR
 
             RocTypes.OPEN_STRING_INTERPOLATION,
             RocTypes.CLOSE_STRING_INTERPOLATION -> RocColor.STRING_INTERPOLATION
 
             RocTypes.COMMENT -> RocColor.COMMENT
+            RocHighlightTokens.DOC_COMMENT -> RocColor.DOC_COMMENT
+            RocHighlightTokens.VALID_ESCAPE -> RocColor.VALID_ESCAPE
+            RocHighlightTokens.INVALID_ESCAPE -> RocColor.INVALID_ESCAPE
             RocTypes.LOWER_IDENT -> RocColor.VARIABLE
             RocTypes.UPPER_IDENT -> RocColor.TYPE
             RocTypes.OPAQUE_NAME -> RocColor.OPAQUE
