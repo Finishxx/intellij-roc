@@ -17,6 +17,11 @@ import org.roc.community.roc.parserTestDataPath
 import org.roc.community.roc.psi.RocTypes.*
 
 class RocBraceWorkTest : ParsingTestCase("", "roc", RocParserDefinition()) {
+    override fun setUp() {
+        super.setUp()
+        registerRocBraceMatcher(testRootDisposable)
+    }
+
     override fun getTestDataPath() = parserTestDataPath().toString()
 
     private fun builder(source: String) =

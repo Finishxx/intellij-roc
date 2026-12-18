@@ -10,6 +10,11 @@ import org.roc.community.roc.parserTestDataPath
 
 @RunWith(JUnit4::class)
 class RocParsingTest : ParsingTestCase("", "roc", RocParserDefinition()) {
+    override fun setUp() {
+        super.setUp()
+        registerRocBraceMatcher(testRootDisposable)
+    }
+
     override fun getTestDataPath(): String = parserTestDataPath().toString()
 
     @Test
