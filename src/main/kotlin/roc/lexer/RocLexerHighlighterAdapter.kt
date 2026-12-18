@@ -54,6 +54,7 @@ class RocLexerHighlighterAdapter : LexerBase() {
         val token = Span(type, base.tokenStart, base.tokenEnd, if (base.state == 0) 0 else 1)
         base.advance()
         when (type) {
+            NO_SPACE_LPAREN -> return token.copy(type = LPAREN)
             COMMENT -> if (isDocComment(token.start, token.end)) return token.copy(type = RocHighlightTokens.DOC_COMMENT)
             STRING_PART -> {
                 var end = token.end

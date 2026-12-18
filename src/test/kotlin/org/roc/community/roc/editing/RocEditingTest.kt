@@ -2,10 +2,12 @@ package org.roc.community.roc.editing
 
 import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.CodeInsightSettings
+import com.intellij.codeInsight.highlighting.BraceMatchingUtil
 import com.intellij.lang.LanguageBraceMatching
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.components.service
+import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.ex.EditorEx
 import com.intellij.openapi.editor.ex.util.LexerEditorHighlighter
@@ -189,6 +191,244 @@ class RocEditingTest : BasePlatformTestCase() {
             enter("  x = [<caret>]", "  x = [\n    <caret>\n  ]")
             type("\tx = [\n            <caret>", "]", "\tx = [\n        ]<caret>")
             type("    <caret>", "else", "  else<caret>")
+        }
+    }
+
+    fun testCallParenthesisAutoClose() = withEditorSettings { settings ->
+        settings.AUTOINSERT_PAIR_BRACKET = true
+        type("f<caret>", "(", "f(<caret>)")
+        type("(f<caret>)", "(", "(f(<caret>))")
+        settings.AUTOINSERT_PAIR_BRACKET = false
+        type("f<caret>", "(", "f(<caret>")
+        backspace("f(<caret>)", "f<caret>)")
+    }
+
+    fun testCallParenthesisOvertype() = withEditorSettings { settings ->
+        settings.AUTOINSERT_PAIR_BRACKET = true
+        type("(f(<caret>)", ")", "(f()<caret>)")
+        type("f(g(<caret>))", "))", "f(g())<caret>")
+        type("f(\n\t<caret>)", ")", "f(\n)<caret>")
+    }
+
+    fun testCallParenthesisBackspace() = withEditorSettings { settings ->
+        settings.AUTOINSERT_PAIR_BRACKET = true
+        backspace("f(<caret>)", "f<caret>")
+        backspace("(f(<caret>))", "(f<caret>)")
+        backspace("(f(<caret>)", "(f<caret>)")
+        backspace("f(g(<caret>)", "f(g<caret>)")
+    }
+
+    fun testCallParenthesisHighlighting() {
+        myFixture.configureByText("typing.roc", "f<caret>(x)")
+        val editor = myFixture.editor
+        val file = myFixture.file
+        val context = BraceMatchingUtil.computeHighlightingAndNavigationContext(editor, file)
+        assertNotNull("The call opener is a brace at the caret", context)
+        val opening = editor.highlighter.createIterator(context!!.currentBraceOffset)
+        assertEquals(1, opening.start)
+        assertTrue(BraceMatchingUtil.matchBrace(editor.document.charsSequence, file.fileType, opening, true))
+        assertEquals(3, opening.start)
+    }
+
+    fun testQuoteAutoCloseInCode() = withQuotePairing { settings ->
+        for (quote in listOf('"', '\'')) {
+            for (prefix in listOf("x = ", "x")) {
+                type("$prefix<caret>", "$quote", "$prefix$quote<caret>$quote")
+            }
+            for (next in listOf("name", "1", "_name")) {
+                type("x = <caret>$next", "$quote", "x = $quote<caret>$next")
+            }
+        }
+        settings.AUTOINSERT_PAIR_QUOTE = false
+        type("x = <caret>", "\"", "x = \"<caret>")
+        type("x = <caret>", "'", "x = '<caret>")
+        backspace("x = \"<caret>\"", "x = <caret>\"")
+        backspace("x = '<caret>'", "x = <caret>'")
+    }
+
+    fun testQuoteOvertypeUsesLiteralDelimiters() = withQuotePairing {
+        type("x = \"a<caret>\"", "\"", "x = \"a\"<caret>")
+        type("x = 'a<caret>'", "'", "x = 'a'<caret>")
+        type("x = '\\n<caret>'", "'", "x = '\\n'<caret>")
+        type("x = \"a<caret>bc\"", "\"", "x = \"a\"<caret>bc\"")
+        type("x = \"a<caret>bc\"", "'", "x = \"a'<caret>bc\"")
+        type("x = \"\\<caret>\"", "\"", "x = \"\\\"<caret>\"")
+    }
+
+    fun testQuotesInInterpolationCode() = withQuotePairing {
+        type("x = \"\${ f(<caret> }\"", "\"", "x = \"\${ f(\"<caret>\" }\"")
+        type("x = \"\${ f(\"<caret> }\"", "\"", "x = \"\${ f(\"\"<caret> }\"")
+        type("x = \\\\ \${f(<caret>)}", "\"", "x = \\\\ \${f(\"<caret>\")}")
+    }
+
+    fun testQuotesInCommentsAndMultilineText() = withQuotePairing {
+        for (prefix in listOf("# text ", "## text ", "x = \\\\ text ")) {
+            for (quote in listOf('"', '\'')) {
+                type("$prefix<caret>", "$quote", "$prefix$quote<caret>")
+                type("$prefix<caret>$quote", "$quote", "$prefix$quote<caret>$quote")
+            }
+        }
+    }
+
+    fun testQuotesInUnfinishedLiterals() = withQuotePairing {
+        type("x = '<caret>", "'", "x = ''<caret>")
+        type("x = '<caret>'", "'", "x = ''<caret>")
+        type("x = \"text<caret>\ny = 1", "\"", "x = \"text\"<caret>\ny = 1")
+        type("x = \"text\ny = <caret>", "\"", "x = \"text\ny = \"<caret>\"")
+    }
+
+    fun testQuoteBackspaceChecksOriginalPair() = withQuotePairing {
+        backspace("\"<caret>\"", "<caret>")
+        backspace("'<caret>'", "<caret>")
+        backspace("\"<caret>\"\"", "<caret>\"\"")
+        backspace("'<caret>'a'", "<caret>'a'")
+        backspace("x = \"\\\"<caret>\"", "x = \"\\<caret>\"")
+        backspace("x = \"\\<caret>\"", "x = \"<caret>\"")
+    }
+
+    fun testDoubleQuoteInsideCharacterLiteral() = withQuotePairing {
+        myFixture.configureByText("typing.roc", "x = 'a<caret>'")
+        myFixture.type('"')
+        assertEquals("x = 'a\"'", myFixture.editor.document.text)
+        myFixture.checkResult("x = 'a\"<caret>'", false)
+    }
+
+    fun testDoubleQuoteInsideUnfinishedCharacterLiteral() = withQuotePairing {
+        type("x = '<caret>", "\"", "x = '\"<caret>")
+    }
+
+    fun testDoubleQuoteInsideEmptyCharacterLiteral() = withQuotePairing {
+        type("x = <caret>", "'\"", "x = '\"<caret>'")
+    }
+
+    fun testApostropheInsideStringBody() = withQuotePairing {
+        type("x = \"text <caret> \"", "'", "x = \"text '<caret> \"")
+    }
+
+    fun testVirtualSpaceAfterUnfinishedOpeningQuote() = withQuotePairing {
+        typeQuoteInVirtualSpace("x = '", '"', "x = '  \"<caret>")
+    }
+
+    fun testDoubleQuoteInVirtualSpaceAfterUnfinishedString() = withQuotePairing {
+        typeQuoteInVirtualSpace("x = \"ab", '"', "x = \"ab  \"<caret>")
+    }
+
+    fun testApostropheInVirtualSpaceAfterUnfinishedString() = withQuotePairing {
+        typeQuoteInVirtualSpace("x = \"ab", '\'', "x = \"ab  '<caret>")
+    }
+
+    fun testQuoteInVirtualSpaceInCode() = withQuotePairing {
+        typeQuoteInVirtualSpace("x =", '"', "x =  \"<caret>\"")
+    }
+
+    fun testDoubleQuoteInOverwriteModeInsideCharacterLiterals() = withQuotePairing {
+        for ((before, after) in listOf(
+            "x = 'a<caret>'" to "x = 'a\"<caret>",
+            "x = '<caret>'" to "x = '\"<caret>",
+        )) {
+            myFixture.configureByText("typing.roc", before)
+            val editor = myFixture.editor as EditorEx
+            val insertMode = editor.isInsertMode
+            try {
+                editor.isInsertMode = false
+                myFixture.type('"')
+                myFixture.checkResult(after, false)
+            } finally {
+                editor.isInsertMode = insertMode
+            }
+        }
+    }
+
+    fun testDoubleQuoteAtCaretsInCharacterLiteralAndCode() = withQuotePairing {
+        type("x = 'a<caret>'\ny = <caret>", "\"", "x = 'a\"<caret>'\ny = \"<caret>\"")
+        type("x = <caret>\ny = 'a<caret>'", "\"", "x = \"<caret>\"\ny = 'a\"<caret>'")
+    }
+
+    fun testDoubleQuoteReplacesBlockSelectionInCharacterLiteralAndCode() = withQuotePairing { settings ->
+        myFixture.configureByText("typing.roc", "x = 'a?'\ny =   ?")
+        val editor = myFixture.editor as EditorEx
+        val columnMode = editor.isColumnMode
+        val surround = settings.SURROUND_SELECTION_ON_QUOTE_TYPED
+        try {
+            editor.isColumnMode = true
+            settings.SURROUND_SELECTION_ON_QUOTE_TYPED = false
+            editor.selectionModel.setBlockSelection(LogicalPosition(0, 6), LogicalPosition(1, 7))
+            assertEquals(2, editor.caretModel.allCarets.count { it.hasSelection() })
+            myFixture.type('"')
+            myFixture.checkResult("x = 'a\"<caret>'\ny =   \"<caret>\"", false)
+        } finally {
+            settings.SURROUND_SELECTION_ON_QUOTE_TYPED = surround
+            editor.isColumnMode = columnMode
+        }
+    }
+
+    fun testDeleteToWordStartKeepsQuotesOutsideOriginalPair() = withQuotePairing {
+        deleteToWordStart("\"<caret>\"\"", "<caret>\"\"")
+    }
+
+    fun testDeleteToWordStartRemovesOriginalEmptyPairs() = withQuotePairing { settings ->
+        deleteToWordStart("\"<caret>\"", "<caret>")
+        deleteToWordStart("'<caret>'", "<caret>")
+        settings.AUTOINSERT_PAIR_QUOTE = false
+        deleteToWordStart("\"<caret>\"", "<caret>\"")
+        deleteToWordStart("'<caret>'", "<caret>'")
+    }
+
+    fun testDeleteToWordStartKeepsFollowingCharacterLiteral() = withQuotePairing {
+        deleteToWordStart("'<caret>'a'", "<caret>'a'")
+    }
+
+    fun testHungryBackspaceChecksOriginalPair() = withQuotePairing {
+        for ((before, after) in listOf(
+            "\"<caret>\"\"" to "<caret>\"\"",
+            "\"<caret>\"" to "<caret>",
+            "'<caret>'" to "<caret>",
+            "'<caret>'a'" to "<caret>'a'",
+        )) {
+            myFixture.configureByText("typing.roc", before)
+            myFixture.performEditorAction("EditorHungryBackSpace")
+            myFixture.checkResult(after, false)
+        }
+    }
+
+    private fun typeQuoteInVirtualSpace(before: String, quote: Char, after: String) {
+        myFixture.configureByText("typing.roc", before)
+        val editor = myFixture.editor
+        val virtualSpace = editor.settings.isVirtualSpace
+        try {
+            editor.settings.isVirtualSpace = true
+            editor.caretModel.moveToLogicalPosition(LogicalPosition(0, before.length + 2))
+            assertEquals(before.length, editor.caretModel.offset)
+            assertEquals(before.length + 2, editor.caretModel.logicalPosition.column)
+            myFixture.type(quote)
+            assertEquals(after.replace("<caret>", ""), editor.document.text)
+            myFixture.checkResult(after, false)
+        } finally {
+            editor.settings.isVirtualSpace = virtualSpace
+        }
+    }
+
+    private fun deleteToWordStart(before: String, after: String) {
+        myFixture.configureByText("typing.roc", before)
+        myFixture.performEditorAction(IdeActions.ACTION_EDITOR_DELETE_TO_WORD_START)
+        assertEquals(after.replace("<caret>", ""), myFixture.editor.document.text)
+        myFixture.checkResult(after, false)
+    }
+
+    private fun backspace(before: String, after: String) {
+        myFixture.configureByText("typing.roc", before)
+        myFixture.performEditorAction(IdeActions.ACTION_EDITOR_BACKSPACE)
+        myFixture.checkResult(after, false)
+    }
+
+    private fun withQuotePairing(test: (CodeInsightSettings) -> Unit) {
+        val settings = CodeInsightSettings.getInstance()
+        val pair = settings.AUTOINSERT_PAIR_QUOTE
+        try {
+            settings.AUTOINSERT_PAIR_QUOTE = true
+            test(settings)
+        } finally {
+            settings.AUTOINSERT_PAIR_QUOTE = pair
         }
     }
 

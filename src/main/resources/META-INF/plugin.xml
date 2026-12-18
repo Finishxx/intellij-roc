@@ -32,6 +32,12 @@
         <enterHandlerDelegate implementation="org.roc.community.roc.editing.RocEnterHandler"
                               order="before afterUnmatchedBrace, before EnterBetweenBracesHandler"/>
         <typedHandler implementation="org.roc.community.roc.editing.RocTypedHandler"/>
+        <typedHandler implementation="org.roc.community.roc.editing.RocQuoteTyping"/>
+        <quoteHandler fileType="Roc" className="org.roc.community.roc.editing.RocQuoteHandler"/>
+        <backspaceHandlerDelegate implementation="org.roc.community.roc.editing.RocQuoteBackspace"/>
+        <editorActionHandler action="EditorDeleteToWordStart"
+                             implementationClass="org.roc.community.roc.editing.RocQuoteWordBackspace"
+                             order="before backspace.to.word.start"/>
         <langCodeStyleSettingsProvider implementation="org.roc.community.roc.editing.RocCodeStyleSettingsProvider"/>
 
         <lang.commenter language="Roc" implementationClass="org.roc.community.roc.editing.RocCommenter"/>
