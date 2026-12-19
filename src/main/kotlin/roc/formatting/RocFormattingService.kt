@@ -20,18 +20,20 @@ import org.roc.community.roc.settings.RocSettings
 import java.time.Duration
 import java.util.concurrent.CancellationException
 
+internal const val ROC_FORMAT_NOTIFICATION_GROUP = "Roc Formatter"
+
 internal fun canFormatRoc(file: PsiFile): Boolean = file.fileType == RocFileType && CodeStyle.isFormattingEnabled(file)
 
 class RocFormattingService internal constructor(
     private val processTimeout: Duration,
     private val resolveExecutable: (RocSettings) -> String = RocSettings::resolveRocExecutable,
 ) : AsyncDocumentFormattingService() {
-    constructor() : this(Duration.ofSeconds(10))
+    constructor() : this(ROC_FORMAT_TIMEOUT)
 
     override fun getFeatures(): Set<Feature> = emptySet()
     override fun canFormat(file: PsiFile): Boolean = canFormatRoc(file)
     override fun getName(): String = RocMessageBundle.message("roc.format.name")
-    override fun getNotificationGroupId(): String = "Roc Formatter"
+    override fun getNotificationGroupId(): String = ROC_FORMAT_NOTIFICATION_GROUP
     override fun prepareForFormatting(document: Document, formattingContext: FormattingContext) = Unit
 
     // The platform watchdog includes time spent waiting for the editor write.

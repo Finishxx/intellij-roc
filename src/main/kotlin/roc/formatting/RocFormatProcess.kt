@@ -1,5 +1,7 @@
 package org.roc.community.roc.formatting
 
+import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.util.concurrency.AppExecutorUtil
 import org.roc.community.roc.RocMessageBundle
@@ -12,9 +14,19 @@ import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
+internal val ROC_FORMAT_TIMEOUT: Duration = Duration.ofSeconds(10)
+
+internal class RocFormatExitException(val exitCode: Int, message: String, cause: IOException? = null) :
+    IOException(message, cause)
+
+@Service
+internal class RocFormatTaskFactory(val create: (() -> String) -> FutureTask<String>) {
+    constructor() : this({ FutureTask(it) })
+}
+
 internal class RocFormatProcess(executable: () -> String, input: String, private val timeout: Duration) {
     private val executor = AppExecutorUtil.getAppExecutorService()
-    private val worker = FutureTask { format(executable(), input) }
+    private val worker = service<RocFormatTaskFactory>().create { format(executable(), input) }
 
     fun await(): String {
         executor.execute(worker)
@@ -54,8 +66,12 @@ internal class RocFormatProcess(executable: () -> String, input: String, private
                 if (process.isAlive) stop(process)
             }
             if (exit != 0) {
-                val detail = Files.readString(stderr).trim()
-                throw IOException(RocMessageBundle.message("roc.format.exit", exit, detail))
+                val detail = try {
+                    Files.readString(stderr).trim()
+                } catch (e: IOException) {
+                    throw RocFormatExitException(exit, e.message ?: e.javaClass.simpleName, e)
+                }
+                throw RocFormatExitException(exit, RocMessageBundle.message("roc.format.exit", exit, detail))
             }
             return Files.readString(stdout).also {
                 if (it.isBlank() && input.isNotBlank()) throw IOException(RocMessageBundle.message("roc.format.empty"))
