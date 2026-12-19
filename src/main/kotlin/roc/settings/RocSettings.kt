@@ -1,5 +1,6 @@
 package org.roc.community.roc.settings
 
+import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.SimplePersistentStateComponent
 import com.intellij.openapi.components.Storage
@@ -26,6 +27,14 @@ class RocSettings(internal val project: Project) :
         set(value) {
             state.rocExecutablePath = value
         }
+
+    internal fun resolveRocExecutable(): String = when (rocExecutableDiscovery) {
+        RocExecutableDiscovery.PATH ->
+            PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS("roc")?.absolutePath
+                ?: error("roc not found on PATH")
+        RocExecutableDiscovery.SETTINGS ->
+            rocExecutablePath ?: error("Roc executable path is not configured")
+    }
 
     override fun noStateLoaded() {
         super.noStateLoaded()

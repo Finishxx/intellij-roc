@@ -7,6 +7,7 @@ import com.intellij.openapi.util.text.StringUtilRt
 import com.intellij.platform.lsp.api.customization.LspCompletionSupport
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
+import com.intellij.platform.lsp.api.customization.LspFormattingDisabled
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensSupport
 import com.intellij.psi.PsiFile
 import com.intellij.xml.util.XmlStringUtil
@@ -18,6 +19,8 @@ import org.roc.community.roc.RocLanguage
 import org.roc.community.roc.colors.RocColor
 
 internal object RocLspCustomization : LspCustomization() {
+    override val formattingCustomizer = LspFormattingDisabled
+
     override val semanticTokensCustomizer: LspSemanticTokensSupport = object : LspSemanticTokensSupport() {
         override fun shouldAskServerForSemanticTokens(psiFile: PsiFile): Boolean = psiFile.language == RocLanguage
 

@@ -40,6 +40,9 @@
                              order="before backspace.to.word.start"/>
         <langCodeStyleSettingsProvider implementation="org.roc.community.roc.editing.RocCodeStyleSettingsProvider"/>
 
+        <formattingService implementation="org.roc.community.roc.formatting.RocFormattingService"/>
+        <notificationGroup id="Roc Formatter" displayType="BALLOON"/>
+
         <lang.commenter language="Roc" implementationClass="org.roc.community.roc.editing.RocCommenter"/>
         <lang.braceMatcher language="Roc" implementationClass="org.roc.community.roc.editing.RocBraceMatcher"/>
     </extensions>

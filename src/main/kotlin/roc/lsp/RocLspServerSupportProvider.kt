@@ -1,7 +1,6 @@
 package org.roc.community.roc.lsp
 
 import com.intellij.execution.configurations.GeneralCommandLine
-import com.intellij.execution.configurations.PathEnvironmentVariableUtil
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
@@ -37,7 +36,7 @@ class RocLspServerSupportProvider : LspServerSupportProvider {
 }
 
 // TODO: We should stop the server somehow?
-private class RocServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Roc") {
+internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Roc") {
     override val lspCustomization = RocLspCustomization
 
     val settings: RocSettings
@@ -48,14 +47,6 @@ private class RocServerDescriptor(project: Project) : ProjectWideLspServerDescri
                 && settings.lspEnabled
                 && (settings.rocExecutableDiscovery == RocExecutableDiscovery.PATH || !settings.rocExecutablePath.isNullOrEmpty())
 
-    override fun createCommandLine(): GeneralCommandLine {
-        val executablePath = when (settings.rocExecutableDiscovery) {
-            RocExecutableDiscovery.PATH ->
-                PathEnvironmentVariableUtil.findExecutableInPathOnAnyOS("roc")?.absolutePath
-                    ?: error("roc not found on PATH")
-            RocExecutableDiscovery.SETTINGS ->
-                settings.rocExecutablePath ?: error("Roc executable path is not configured")
-        }
-        return GeneralCommandLine(executablePath, "experimental-lsp")
-    }
+    override fun createCommandLine(): GeneralCommandLine =
+        GeneralCommandLine(settings.resolveRocExecutable(), "experimental-lsp")
 }

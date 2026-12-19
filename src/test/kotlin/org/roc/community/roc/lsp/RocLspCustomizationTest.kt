@@ -3,6 +3,7 @@ package org.roc.community.roc.lsp
 import com.intellij.markdown.utils.doc.DocMarkdownToHtmlConverter
 import com.intellij.openapi.application.runReadActionBlocking
 import com.intellij.openapi.fileTypes.PlainTextFileType
+import com.intellij.platform.lsp.api.customization.LspFormattingDisabled
 import com.intellij.psi.PsiFileFactory
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.eclipse.lsp4j.CompletionItem
@@ -15,6 +16,10 @@ import org.roc.community.roc.colors.RocColor
 import com.intellij.openapi.editor.DefaultLanguageHighlighterColors as Default
 
 class RocLspCustomizationTest : BasePlatformTestCase() {
+    fun testServerFormattingIsDisabled() {
+        assertSame(LspFormattingDisabled, RocLspCustomization.formattingCustomizer)
+    }
+
     fun testSemanticTokensOnlyForRocFiles() {
         val files = PsiFileFactory.getInstance(project)
         val support = RocLspCustomization.semanticTokensCustomizer

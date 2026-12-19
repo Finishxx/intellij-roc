@@ -1,0 +1,100 @@
+package org.roc.community.roc.formatting
+
+import com.intellij.application.options.CodeStyle
+import com.intellij.formatting.FormattingContext
+import com.intellij.formatting.service.AsyncDocumentFormattingService
+import com.intellij.formatting.service.AsyncFormattingRequest
+import com.intellij.formatting.service.FormattingService.Feature
+import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.components.service
+import com.intellij.openapi.editor.Document
+import com.intellij.openapi.editor.ex.DocumentEx
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.util.text.StringUtilRt
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiFile
+import org.roc.community.roc.RocFileType
+import org.roc.community.roc.RocMessageBundle
+import org.roc.community.roc.settings.RocSettings
+import java.time.Duration
+import java.util.concurrent.CancellationException
+
+internal fun canFormatRoc(file: PsiFile): Boolean = file.fileType == RocFileType && CodeStyle.isFormattingEnabled(file)
+
+class RocFormattingService internal constructor(
+    private val processTimeout: Duration,
+    private val resolveExecutable: (RocSettings) -> String = RocSettings::resolveRocExecutable,
+) : AsyncDocumentFormattingService() {
+    constructor() : this(Duration.ofSeconds(10))
+
+    override fun getFeatures(): Set<Feature> = emptySet()
+    override fun canFormat(file: PsiFile): Boolean = canFormatRoc(file)
+    override fun getName(): String = RocMessageBundle.message("roc.format.name")
+    override fun getNotificationGroupId(): String = "Roc Formatter"
+    override fun prepareForFormatting(document: Document, formattingContext: FormattingContext) = Unit
+
+    // The platform watchdog includes time spent waiting for the editor write.
+    // Only the process deadline should report a timeout.
+    override fun getTimeout(): Duration = Duration.ofNanos(Long.MAX_VALUE)
+
+    override fun createFormattingTask(request: AsyncFormattingRequest): FormattingTask? =
+        ReadAction.computeBlocking<FormattingTask?, RuntimeException> {
+            val file = request.context.containingFile
+            val document = PsiDocumentManager.getInstance(file.project).getDocument(file) as? DocumentEx
+                ?: return@computeBlocking null
+            val input = document.text
+            if (request.isQuickFormat || request.formattingRanges != listOf(TextRange(0, input.length))) return@computeBlocking null
+            val sequence = document.modificationSequence
+            val binding = FileDocumentManager.getInstance().getFile(document)
+            val settings = file.project.service<RocSettings>()
+            val process = RocFormatProcess({ resolveExecutable(settings) }, input, processTimeout)
+            object : FormattingTask {
+                @Volatile
+                private var cancelled = false
+
+                override fun cancel(): Boolean {
+                    cancelled = true
+                    process.cancel()
+                    return true
+                }
+
+                override fun run() {
+                    var completed = false
+                    fun ready(text: String?) {
+                        completed = true
+                        request.onTextReady(text)
+                    }
+                    fun fail(message: String) {
+                        completed = true
+                        request.onError(name, message)
+                    }
+                    try {
+                        val output = StringUtilRt.convertLineSeparators(process.await())
+                        ReadAction.runBlocking<RuntimeException> {
+                            when {
+                                cancelled || !file.isValid || FileDocumentManager.getInstance().getFile(document) != binding ->
+                                    ready(null)
+                                !document.isWritable || document.guardedBlocks.isNotEmpty() ->
+                                    fail(RocMessageBundle.message("roc.format.read.only"))
+                                else -> ready(output.takeIf {
+                                    it != input && document.modificationSequence == sequence
+                                })
+                            }
+                        }
+                    } catch (_: CancellationException) {
+                        // A cancelled request does not report an error.
+                    } catch (_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                    } catch (e: Throwable) {
+                        if (!completed && !cancelled) {
+                            fail(RocMessageBundle.message("roc.format.failed", e.message ?: e.javaClass.simpleName))
+                        }
+                        if (e !is Exception) throw e
+                    } finally {
+                        if (!completed) ready(null)
+                    }
+                }
+            }
+        }
+}
