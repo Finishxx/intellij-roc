@@ -47,7 +47,8 @@ internal object RocLspCustomization : LspCustomization() {
 
     override val diagnosticsCustomizer: LspDiagnosticsSupport = object : LspDiagnosticsSupport() {
         override fun getTooltip(diagnostic: Diagnostic): String {
-            val text = StringUtilRt.convertLineSeparators(diagnostic.message)
+            // lsp4j 1.0 changed Diagnostic.getMessage() to return Either; the platform helper is stable across IDE versions.
+            val text = StringUtilRt.convertLineSeparators(getMessage(diagnostic))
             return "<html><pre>${XmlStringUtil.escapeString(text, true)}</pre></html>"
         }
     }
