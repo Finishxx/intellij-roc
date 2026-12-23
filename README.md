@@ -25,6 +25,23 @@ Search the server log for `roc-lsp logging to` to find the full path.
 
 Keep the logs private. The `--debug-transport` flag writes full file contents to the log.
 
+## Downloaded Roc releases
+
+IntelliJ stores its caches in the system directory.
+The plugin stores downloaded Roc releases in the `roc-installations` folder there.
+Use **Find Action** to open **Special Files and Folders**, which lists the system directory.
+
+Each update adds one release folder.
+The plugin never deletes old releases.
+You can delete old release folders by hand.
+Before you delete a release folder, stop Roc.
+In IntelliJ, close the projects that run Roc or close IntelliJ.
+If you run Roc from a terminal or another editor, stop Roc there too.
+
+If **Automatic** mode uses a downloaded release, an update changes which release it uses.
+An update does not change a **Fixed path** setting, which names a Roc executable.
+Check fixed paths before you delete a release folder.
+
 # Contributing
 
 If you are missing some feature or see a bug, feel free to create an issue!
