@@ -4,9 +4,7 @@ import com.intellij.application.options.CodeStyle
 import com.intellij.codeInsight.CodeInsightSettings
 import com.intellij.codeInsight.highlighting.BraceMatchingUtil
 import com.intellij.lang.LanguageBraceMatching
-import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.IdeActions
-import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.LogicalPosition
 import com.intellij.openapi.editor.colors.EditorColorsManager
 import com.intellij.openapi.editor.ex.EditorEx
@@ -15,17 +13,18 @@ import com.intellij.openapi.fileTypes.SyntaxHighlighterBase
 import com.intellij.psi.codeStyle.LanguageCodeStyleSettingsProvider
 import com.intellij.psi.tree.IElementType
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
+import com.intellij.testFramework.replaceService
 import org.roc.community.roc.RocLanguage
 import org.roc.community.roc.lexer.RocLexerAdapter
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.RocSettingsState
 
 class RocEditingTest : BasePlatformTestCase() {
     override fun setUp() {
         super.setUp()
-        val settings = project.service<RocSettings>()
-        val enabled = settings.lspEnabled
-        disposeOnTearDown(Disposable { settings.lspEnabled = enabled })
-        settings.lspEnabled = false
+        val settings = RocSettings(project)
+        settings.loadState(RocSettingsState().apply { lspEnabled = false })
+        project.replaceService(RocSettings::class.java, settings, testRootDisposable)
     }
 
     override fun tearDown() {

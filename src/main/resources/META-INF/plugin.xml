@@ -14,6 +14,11 @@
 
     <resource-bundle>messages.RocMessageBundle</resource-bundle>
 
+    <applicationListeners>
+        <listener class="org.roc.community.roc.lsp.RocServerTrustListener"
+                  topic="com.intellij.ide.trustedProjects.TrustedProjectsListener"/>
+    </applicationListeners>
+
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Roc" implementationClass="org.roc.community.roc.RocFileType" fieldName="INSTANCE" language="Roc" extensions="roc"/>
         <lang.parserDefinition language="Roc" implementationClass="org.roc.community.roc.parser.RocParserDefinition"/>
