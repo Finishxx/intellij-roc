@@ -11,6 +11,7 @@
         ]]></description>
 
     <depends>com.intellij.modules.lsp</depends>
+    <depends optional="true" config-file="roc-markdown.xml">org.intellij.plugins.markdown</depends>
 
     <resource-bundle>messages.RocMessageBundle</resource-bundle>
 

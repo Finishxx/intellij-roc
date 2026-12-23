@@ -9,6 +9,7 @@ import com.intellij.openapi.editor.ex.util.LexerEditorHighlighter
 import com.intellij.psi.tree.IElementType
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import org.roc.community.roc.colors.RocColor.*
+import org.roc.community.roc.lexer.RocHighlightTokens
 
 class RocHighlighterTest : BasePlatformTestCase() {
     private val syntax = RocHighlighter()
@@ -18,6 +19,46 @@ class RocHighlighterTest : BasePlatformTestCase() {
             "###" to COMMENT, "\n" to null, "x" to VARIABLE, " " to null, "# after code" to COMMENT,
             "\n" to null, "x" to VARIABLE, " " to null, "## inline" to COMMENT, "\n" to null,
             "\"" to STRING, "##" to STRING, "\"" to STRING, "\n" to null, "##" to DOC_COMMENT)
+    }
+
+    fun testRocDocumentationFenceColors() {
+        colors("##  ```` roc \t" to DOC_COMMENT, "\r\n\t" to null, "##" to DOC_COMMENT, " " to null,
+            "expect" to KEYWORD, " " to null, "1" to NUMBER, "\r\n" to null, "##" to DOC_COMMENT,
+            "\r\n" to null, "## ```" to DOC_COMMENT, "\n" to null, "## expect 2" to DOC_COMMENT)
+    }
+
+    fun testExampleBracesStayCommentTokens() {
+        val text = "## ```roc\n## x = {\n## ```"
+        val lexer = syntax.highlightingLexer
+        lexer.start(text)
+        val brace = text.indexOf('{')
+        while (lexer.tokenType != null && lexer.tokenEnd <= brace) lexer.advance()
+        val type = checkNotNull(lexer.tokenType)
+        assertEquals(brace, lexer.tokenStart)
+        assertTrue(RocHighlightTokens.isComment(type))
+        assertEquals(listOf(BRACES.textAttributesKey), syntax.getTokenHighlights(type).toList())
+    }
+
+    fun testOtherFencesStayComments() {
+        for (fence in listOf("```Roc", "```ROC", "~~~roc", "``roc", "```roc more")) {
+            colors("## $fence" to DOC_COMMENT, "\n" to null, "## expect 1" to DOC_COMMENT,
+                "\n" to null, "## ```" to DOC_COMMENT)
+        }
+        colors("# ```roc" to COMMENT, "\n" to null, "# expect 1" to COMMENT, "\n" to null, "# ```" to COMMENT)
+        colors("## ```roc" to DOC_COMMENT, "\n\n" to null, "## expect 1" to DOC_COMMENT)
+    }
+
+    fun testPlainFenceDoesNotOpenNestedRocFence() {
+        colors("## ```" to DOC_COMMENT, "\n" to null, "## ```roc" to DOC_COMMENT,
+            "\n" to null, "## x = 1" to DOC_COMMENT, "\n" to null, "## ```" to DOC_COMMENT)
+    }
+
+    fun testOnlySeparateRocFenceGetsRocColors() {
+        colors("## ````text" to DOC_COMMENT, "\n" to null, "## ```roc" to DOC_COMMENT,
+            "\n" to null, "## expect 1" to DOC_COMMENT, "\n" to null, "## ```" to DOC_COMMENT,
+            "\n" to null, "## ```roc" to DOC_COMMENT, "\n" to null, "##" to DOC_COMMENT,
+            " " to null, "expect" to KEYWORD, " " to null, "2" to NUMBER,
+            "\n" to null, "## ```" to DOC_COMMENT)
     }
 
     fun testEscapesAndInterpolation() {
@@ -156,6 +197,7 @@ class RocHighlighterTest : BasePlatformTestCase() {
         val samples = listOf(
             // Documentation comments
             "##title\r\n\t## spaced\n###\nx # after code\nx ## inline\n\"##\"\n##",
+            "## ```roc\n## expect 1\n## ```\n## 2",
             // Escapes and interpolation
             "\"a\\n\${x}b\"",
             "\"\${\"\${x}\"}\"",
@@ -266,6 +308,26 @@ class RocHighlighterTest : BasePlatformTestCase() {
             } finally {
                 factory.releaseEditor(editor)
             }
+        }
+    }
+
+    fun testFenceEditsUpdateColors() {
+        val initial = "## ```Roc\n## expect 1\n## ```\n## expect 2"
+        val factory = EditorFactory.getInstance()
+        val document = factory.createDocument(initial)
+        val editor = factory.createEditor(document) as EditorEx
+        try {
+            val live = fresh(initial)
+            editor.highlighter = live
+            for ((before, after) in listOf("Roc" to "roc", "1" to "10", "## ```\n" to "##\n", "roc" to "Roc")) {
+                val offset = document.text.indexOf(before)
+                WriteCommandAction.runWriteCommandAction(project) {
+                    document.replaceString(offset, offset + before.length, after)
+                }
+                assertEquals(document.text, segments(fresh(document.text)), segments(live))
+            }
+        } finally {
+            factory.releaseEditor(editor)
         }
     }
 

@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="org.intellij.markdown">
+        <fenceLanguageProvider implementation="org.roc.community.roc.markdown.RocFenceLanguageProvider"/>
+    </extensions>
+</idea-plugin>

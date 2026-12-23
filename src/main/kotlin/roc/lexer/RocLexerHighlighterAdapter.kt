@@ -4,6 +4,8 @@ import com.intellij.lexer.LexerBase
 import com.intellij.psi.TokenType
 import com.intellij.psi.tree.IElementType
 import org.roc.community.roc.RocLanguage
+import org.roc.community.roc.colors.RocColor
+import org.roc.community.roc.colors.RocHighlighter
 import org.roc.community.roc.psi.RocTypes.*
 
 internal object RocHighlightTokens {
@@ -15,10 +17,16 @@ internal object RocHighlightTokens {
     val CHAR_CLOSE = IElementType("CHAR_CLOSE", RocLanguage)
     val RECOVERED_CHAR_CLOSE = IElementType("RECOVERED_CHAR_CLOSE", RocLanguage)
 
-    fun isComment(type: IElementType?) = type == COMMENT || type == DOC_COMMENT
+    class DocCode(val color: RocColor?) : IElementType("DOC_CODE_${color?.name ?: "TEXT"}", RocLanguage)
+
+    private val docCode = (RocColor.entries + listOf(null)).associateWith { DocCode(it) }
+
+    fun docCodeType(type: IElementType): IElementType = docCode.getValue(RocHighlighter.Helper.map(type))
+
+    fun isComment(type: IElementType?) = type == COMMENT || type == DOC_COMMENT || type is DocCode
 }
 
-class RocLexerHighlighterAdapter : LexerBase() {
+class RocLexerHighlighterAdapter(private val highlightDocFences: Boolean = true) : LexerBase() {
     private data class Span(val type: IElementType, val start: Int, val end: Int, val state: Int = 1)
 
     private val base = RocLexerAdapter()
@@ -55,7 +63,15 @@ class RocLexerHighlighterAdapter : LexerBase() {
         base.advance()
         when (type) {
             NO_SPACE_LPAREN -> return token.copy(type = LPAREN)
-            COMMENT -> if (isDocComment(token.start, token.end)) return token.copy(type = RocHighlightTokens.DOC_COMMENT)
+            COMMENT -> if (isDocComment(token.start, token.end)) {
+                if (highlightDocFences) {
+                    val body = text.subSequence(token.start + 2, token.end)
+                    if (DOC_FENCE_OPEN.containsMatchIn(body)) {
+                        pending = docFenceBody(DOC_ROC_FENCE_OPEN.matches(body)).iterator()
+                    }
+                }
+                return token.copy(type = RocHighlightTokens.DOC_COMMENT)
+            }
             STRING_PART -> {
                 var end = token.end
                 // Unicode escapes can cross adjacent body tokens, but not a literal delimiter.
@@ -86,6 +102,63 @@ class RocLexerHighlighterAdapter : LexerBase() {
             }
         }
         return token
+    }
+
+    private data class DocLine(val gap: Span, val comment: Span, val codeStart: Int)
+
+    private fun docFenceBody(highlightRoc: Boolean): List<Span> = buildList {
+        val code = StringBuilder()
+        val lines = mutableListOf<DocLine>()
+        var trailingGap: Span? = null
+        var closingFence: Span? = null
+        while (base.tokenType == TokenType.WHITE_SPACE &&
+            DOC_LINE_GAP.matches(text.subSequence(base.tokenStart, base.tokenEnd))) {
+            val gap = Span(TokenType.WHITE_SPACE, base.tokenStart, base.tokenEnd)
+            base.advance()
+            if (base.tokenType != COMMENT || !isDocComment(base.tokenStart, base.tokenEnd)) {
+                trailingGap = gap
+                break
+            }
+
+            val comment = Span(RocHighlightTokens.DOC_COMMENT, base.tokenStart, base.tokenEnd)
+            base.advance()
+            if (DOC_FENCE_CLOSE.matches(text.subSequence(comment.start + 2, comment.end))) {
+                trailingGap = gap
+                closingFence = comment
+                break
+            }
+
+            if (highlightRoc) {
+                lines += DocLine(gap, comment, code.length)
+                code.append(text, comment.start + 2, comment.end).append('\n')
+            } else {
+                add(gap)
+                add(comment)
+            }
+        }
+
+        // Lex the example without comment prefixes so multiline Roc tokens keep their context.
+        val lexer = RocLexerHighlighterAdapter(highlightDocFences = false)
+        lexer.start(code)
+        for ((gap, comment, codeStart) in lines) {
+            add(gap)
+            val bodyStart = comment.start + 2
+            add(comment.copy(end = bodyStart))
+            val codeEnd = codeStart + comment.end - bodyStart
+            while (lexer.tokenStart < codeEnd) {
+                val type = lexer.tokenType ?: break
+                val start = maxOf(lexer.tokenStart, codeStart)
+                val end = minOf(lexer.tokenEnd, codeEnd)
+                if (start < end) {
+                    // Show Roc colors without exposing example tokens to the editing handlers.
+                    add(Span(RocHighlightTokens.docCodeType(type), bodyStart + start - codeStart, bodyStart + end - codeStart))
+                }
+                if (lexer.tokenEnd > codeEnd) break
+                lexer.advance()
+            }
+        }
+        trailingGap?.let { add(it) }
+        closingFence?.let { add(it) }
     }
 
     private fun resumeAfterRecoveredChar(part: RocLiteralBoundaries.Part) {
@@ -121,5 +194,12 @@ class RocLexerHighlighterAdapter : LexerBase() {
         var before = start - 1
         while (before >= 0 && text[before] in " \t") before--
         return before < 0 || text[before] in "\r\n"
+    }
+
+    private companion object {
+        val DOC_FENCE_OPEN = Regex("^[ \\t]*`{3,}")
+        val DOC_ROC_FENCE_OPEN = Regex("[ \\t]*`{3,}[ \\t]*roc[ \\t]*")
+        val DOC_FENCE_CLOSE = Regex("[ \\t]*`{3,}[ \\t]*")
+        val DOC_LINE_GAP = Regex("(?:\\r\\n|\\r|\\n)[ \\t]*")
     }
 }

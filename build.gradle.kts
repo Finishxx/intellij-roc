@@ -23,6 +23,7 @@ dependencies {
 
     intellijPlatform {
         intellijIdea("2026.1.3")
+        bundledPlugin("org.intellij.plugins.markdown")
         testFramework(TestFrameworkType.Platform)
     }
     testImplementation("junit:junit:4.13.2")

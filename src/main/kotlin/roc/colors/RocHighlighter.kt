@@ -36,6 +36,7 @@ class RocHighlighter : SyntaxHighlighterBase() {
 
             RocTypes.COMMENT -> RocColor.COMMENT
             RocHighlightTokens.DOC_COMMENT -> RocColor.DOC_COMMENT
+            is RocHighlightTokens.DocCode -> tokenType.color
             RocHighlightTokens.VALID_ESCAPE -> RocColor.VALID_ESCAPE
             RocHighlightTokens.INVALID_ESCAPE -> RocColor.INVALID_ESCAPE
             RocTypes.LOWER_IDENT -> RocColor.VARIABLE
