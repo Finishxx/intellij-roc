@@ -23,6 +23,18 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal data class DownloadedRoc(val tag: String, val publishedAt: Instant, val executable: Path)
 
+internal fun usableDownloadedRoc(
+    read: () -> DownloadedRoc?,
+    onUnusable: (Exception) -> Unit = {},
+): DownloadedRoc? = try {
+    read()?.also { check(Files.isRegularFile(it.executable) && Files.isExecutable(it.executable)) }
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    onUnusable(e)
+    null
+}
+
 @Service(Service.Level.APP)
 internal class RocInstaller(
     storage: Path?,

@@ -13,9 +13,8 @@ import com.intellij.util.messages.Topic
 import org.roc.community.roc.RocMessageBundle.message
 import org.roc.community.roc.install.DownloadedRoc
 import org.roc.community.roc.install.RocInstaller
+import org.roc.community.roc.install.usableDownloadedRoc
 import org.roc.community.roc.lsp.scheduleRocServerUpdate
-import java.nio.file.Files
-import java.util.concurrent.CancellationException
 
 @Service(Service.Level.PROJECT)
 @State(name = "RocSettings", storages = [(Storage("roc.xml"))])
@@ -64,13 +63,7 @@ class RocSettings internal constructor(
         }
     }
 
-    internal fun usableDownloadedRoc(): DownloadedRoc? = try {
-        downloadedRoc()?.also {
-            check(Files.isRegularFile(it.executable) && Files.isExecutable(it.executable))
-        }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
+    internal fun usableDownloadedRoc(): DownloadedRoc? = usableDownloadedRoc(downloadedRoc) { e ->
         Logger.getInstance(RocSettings::class.java).debug("Could not use the downloaded Roc.", e)
         error(message("roc.executable.downloaded.unusable"))
     }

@@ -36,6 +36,15 @@
                 bundle="messages.RocMessageBundle"
         />
 
+        <applicationConfigurable
+                parentId="tools"
+                instance="org.roc.community.roc.settings.RocUpdateConfigurable"
+                id="Settings.Roc.Updates"
+                key="roc.settings.name"
+                bundle="messages.RocMessageBundle"
+        />
+        <postStartupActivity implementation="org.roc.community.roc.install.RocUpdateActivity"/>
+
         <enterHandlerDelegate implementation="org.roc.community.roc.editing.RocEnterHandler"
                               order="before afterUnmatchedBrace, before EnterBetweenBracesHandler"/>
         <typedHandler implementation="org.roc.community.roc.editing.RocTypedHandler"/>
