@@ -1,11 +1,61 @@
-# Intellij-roc
+# Roc for IntelliJ
 
-At the moment in the early stages of development.
+An IntelliJ plugin for the [Roc](https://www.roc-lang.org) programming language.
 
-Supports:
+## About this project
 
-- syntax highlighting
-- Roc language server features through the Language Server Protocol (LSP).
+- **The plugin is mostly a language server client.**
+  Code intelligence comes from the language server inside the `roc` compiler.
+  The plugin talks to the server through the Language Server Protocol (LSP).
+- **The plugin has its own parser, but the parser is largely unused.**
+  Syntax highlighting, folding and typing help use only the tokens from the lexer.
+  Future language features can use the parser.
+- **Feature parity with the VS Code extension is the minimum.**
+  The plugin should support at least every feature of [roc-vscode](https://github.com/roc-lang/roc-vscode).
+- **The code is vibe coded.**
+  AI agents write it with [ytdb-slate](https://github.com/JetBrains/ytdb-slate), an extension for the [pi](https://pi.dev) coding agent.
+
+## Features
+
+### From the Roc language server
+
+- Errors and warnings in the editor
+- Code completion
+- Quick documentation
+- Go to definition and find usages
+- Rename
+- Highlighting of other uses of the name at the cursor
+- Semantic highlighting, for example for functions, parameters and tags
+- Inlay hints
+- Structure view, breadcrumbs and sticky lines
+- Extend selection
+- Intention actions: add the inferred type to a definition, or generate an `expect` test
+
+The server starts only in trusted projects.
+
+### From the plugin
+
+- Syntax highlighting with configurable colors, including Roc code in doc comments
+- Roc code blocks in Markdown files
+- Recognition of `.roc` files and of scripts with `roc` in the `#!` line
+- Automatic indentation, matching brackets and quotes, and `##` on the next doc comment line
+- Line comments and code folding
+- Formatting with `roc fmt`, also on save if you enable it in **Settings → Tools → Actions on Save**
+- Run configurations for `roc run`, `roc test`, `roc check` and `roc build`
+- **Run** and **Test Roc File** in the context menu of a Roc file
+- **Tools → Install or Update Roc**, which downloads an official Roc release
+- A weekly check for a newer release, if you installed Roc with the plugin
+- Settings for the Roc executable, the server arguments and the server debug flags
+
+## Getting started
+
+You need an IntelliJ-based IDE, version 2026.1 or later, with LSP support.
+Android Studio and open-source builds of IntelliJ IDEA do not have LSP support.
+
+1. Clone this repository.
+2. Run `./gradlew runIde` to start an IDE with the plugin.
+3. Open a project with a `.roc` file and trust the project.
+4. If `roc` is not on your `PATH`, select **Download Roc** in the notification.
 
 ## Language server logs
 
@@ -49,14 +99,12 @@ If Roc is missing or the fixed path is invalid, the plugin offers **Download Roc
 Each choice uses only its own source.
 Check fixed paths and `PATH` before you delete old release folders.
 
-# Contributing
+## Contributing
 
-If you are missing some feature or see a bug, feel free to create an issue!
+Contributions are welcome, including contributions written with AI tools.
 
-Code contributions are always welcome - just create a merge request. There is a
-lot of low-hanging fruit,
-see [Custom Language Support](https://plugins.jetbrains.com/docs/intellij/custom-language-support.html?from=jetbrains.org)
-and [Custom Language Support Tutorial](https://plugins.jetbrains.com/docs/intellij/custom-language-support-tutorial.html?from=jetbrains.org)
+- Found a bug or a missing feature? [Create an issue](https://github.com/Finishxx/intellij-roc/issues).
+- Want to change the code? Open a pull request. Run `./gradlew check` first.
 
-
-
+A good first task is a feature that `roc-vscode` has and this plugin does not have yet.
+The [IntelliJ custom language guide](https://plugins.jetbrains.com/docs/intellij/custom-language-support.html) explains how language plugins work.

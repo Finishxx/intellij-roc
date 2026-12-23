@@ -4,10 +4,10 @@
     <name>Roc</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
-    <vendor url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://github.com/Finishxx/intellij-roc">Roc Community</vendor>
 
     <description><![CDATA[
-        Adds support ofr the Roc programming language in IntelliJ IDEA.
+        Adds support for the Roc programming language in IntelliJ IDEA.
         ]]></description>
 
     <depends>com.intellij.modules.lsp</depends>
