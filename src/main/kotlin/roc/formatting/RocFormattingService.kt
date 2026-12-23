@@ -14,15 +14,16 @@ import com.intellij.openapi.util.TextRange
 import com.intellij.openapi.util.text.StringUtilRt
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
-import org.roc.community.roc.RocFileType
 import org.roc.community.roc.RocMessageBundle
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.util.RocFileUtil
 import java.time.Duration
 import java.util.concurrent.CancellationException
 
 internal const val ROC_FORMAT_NOTIFICATION_GROUP = "Roc Formatter"
 
-internal fun canFormatRoc(file: PsiFile): Boolean = file.fileType == RocFileType && CodeStyle.isFormattingEnabled(file)
+internal fun canFormatRoc(file: PsiFile): Boolean =
+    RocFileUtil.isRocFile(file.viewProvider.virtualFile) && CodeStyle.isFormattingEnabled(file)
 
 class RocFormattingService internal constructor(
     private val processTimeout: Duration,

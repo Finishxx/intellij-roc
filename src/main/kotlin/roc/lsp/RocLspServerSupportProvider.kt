@@ -45,6 +45,9 @@ internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescr
 
     override fun isSupportedFile(file: VirtualFile): Boolean = RocFileUtil.isRocFile(file)
 
+    override fun getLanguageId(file: VirtualFile): String =
+        if (isSupportedFile(file)) "roc" else super.getLanguageId(file)
+
     override fun startServerProcess(): OSProcessHandler {
         checkCanStart()
         val executable = settings.resolveRocExecutable()

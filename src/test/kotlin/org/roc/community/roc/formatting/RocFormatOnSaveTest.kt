@@ -109,6 +109,37 @@ class RocFormatOnSaveTest : BasePlatformTestCase() {
         assertEmpty(errors)
     }
 
+    fun testSelectedRocHashbangFileFormatsOnSave() {
+        val header = "#!/usr/bin/env roc\n"
+        configureFile("roc-script", header + "f=1", header + "f=2")
+        executable("printf '#!/usr/bin/env roc\\nf = 2'")
+        save()
+        assertSaved(header + "f = 2")
+        assertEquals(listOf("#!/usr/bin/env roc", "f=2"), inputs)
+        assertEmpty(errors)
+    }
+
+    fun testNonRocHashbangFileDoesNotFormatOnSave() {
+        val header = "#!/usr/bin/env bash\n"
+        configureFile("bash-script", header + "n=1", header + "n=2")
+        executable("exit 7")
+        save()
+        assertSaved(header + "n=2")
+        assertEmpty(inputs)
+        assertEmpty(errors)
+    }
+
+    fun testRocHashbangFileDoesNotFormatOnSaveWithoutRocSelection() {
+        configureOptions(rocSelected = false)
+        val header = "#!/usr/bin/env roc\n"
+        configureFile("roc-script", header + "f=1", header + "f=2")
+        executable("exit 7")
+        save()
+        assertSaved(header + "f=2")
+        assertEmpty(inputs)
+        assertEmpty(errors)
+    }
+
     fun testCheckboxOffDoesNotFormat() = disabledSave(enabled = false, rocSelected = true)
 
     fun testRocNotSelectedDoesNotFormat() = disabledSave(enabled = true, rocSelected = false)

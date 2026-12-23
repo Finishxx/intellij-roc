@@ -21,6 +21,7 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Roc" implementationClass="org.roc.community.roc.RocFileType" fieldName="INSTANCE" language="Roc" extensions="roc"/>
+        <fileTypeDetector implementation="org.roc.community.roc.RocHashbangFileTypeDetector"/>
         <lang.parserDefinition language="Roc" implementationClass="org.roc.community.roc.parser.RocParserDefinition"/>
         <lang.syntaxHighlighter language="Roc" implementationClass="org.roc.community.roc.colors.RocHighlighter"/>
         <colorSettingsPage implementation="org.roc.community.roc.colors.RocColorsPage"/>
