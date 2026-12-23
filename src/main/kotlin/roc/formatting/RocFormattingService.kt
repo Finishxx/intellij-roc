@@ -18,6 +18,7 @@ import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
 import org.roc.community.roc.RocMessageBundle
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.reportRocExecutableFailure
 import org.roc.community.roc.util.RocFileUtil
 import java.time.Duration
 import java.util.concurrent.CancellationException
@@ -101,6 +102,7 @@ class RocFormattingService internal constructor(
                     } catch (e: Throwable) {
                         if (!completed && !cancelled) {
                             fail(formatterError(e, headless))
+                            reportRocExecutableFailure(file.project, e)
                         }
                         if (e !is Exception) throw e
                     } finally {

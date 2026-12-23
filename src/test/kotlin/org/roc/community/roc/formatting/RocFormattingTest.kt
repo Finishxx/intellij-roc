@@ -34,6 +34,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import org.roc.community.roc.lsp.RocServerDescriptor
 import org.roc.community.roc.settings.RocExecutableDiscovery
+import org.roc.community.roc.settings.RocHelpTestProbe
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
 import java.io.ByteArrayOutputStream
@@ -96,8 +97,24 @@ class RocFormattingTest : BasePlatformTestCase() {
 
     fun testSyntaxError() = fails("expected expression") { script("echo 'expected expression' >&2\nexit 1") }
     fun testMissingExecutable() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
         fails("Fixed path does not name an executable file:") { settings.rocExecutablePath = scratch("missing").path }
+        await {
+            help.finish()
+            help.notifications.size == 1
+        }
     }
+    fun testFormatterLaunchFailureDoesNotOfferRocHelp() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
+        fails("Cannot run program") {
+            val script = script("exit 0")
+            script.writeText("#!/no-such-roc-test-interpreter\n")
+            assertEquals(script.path, settings.resolveRocExecutable())
+        }
+        help.finish()
+        assertEmpty(help.notifications)
+    }
+
     fun testNotRunnableExecutable() = fails("Fixed path does not name an executable file:") {
         val executable = script("exit 0").toPath()
         val permissions = Files.getPosixFilePermissions(executable)

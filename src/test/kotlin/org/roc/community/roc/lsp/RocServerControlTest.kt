@@ -32,6 +32,7 @@ import org.roc.community.roc.install.RocReleaseAsset
 import org.roc.community.roc.install.RocReleaseFailure
 import org.roc.community.roc.install.RocReleasePlatform
 import org.roc.community.roc.settings.RocExecutableDiscovery
+import org.roc.community.roc.settings.RocHelpTestProbe
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsConfigurable
 import org.roc.community.roc.settings.RocSettingsState
@@ -265,8 +266,11 @@ class RocServerControlTest : BasePlatformTestCase() {
     }
 
     fun testServerStartDoesNotFallBackToPath() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
         project.replaceService(RocSettings::class.java, downloadedSettings { null }, testRootDisposable)
         assertEquals("No downloaded Roc is installed.", resolutionFailure { RocServerDescriptor(project).startServerProcess() })
+        help.finish()
+        assertEquals("No downloaded Roc is installed.", help.notifications.single().content)
     }
 
     fun testServerUsesOneResolutionForVersionAndCommand() {
@@ -390,7 +394,7 @@ class RocServerControlTest : BasePlatformTestCase() {
                 val (release, _) = select()
                 DownloadedRoc(release.tag, release.publishedAt, Path.of("roc"))
             },
-            notify = {},
+            notify = { _, _ -> },
         )
 
         assertEquals(listOf("restart"), drainRequests())

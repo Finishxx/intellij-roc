@@ -15,6 +15,9 @@ import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
 import com.intellij.testFramework.replaceService
 import com.intellij.util.concurrency.AppExecutorUtil
 import org.roc.community.roc.settings.RocExecutableDiscovery
+import org.roc.community.roc.settings.RocExecutableDiscovery.DOWNLOADED
+import org.roc.community.roc.settings.RocExecutableDiscovery.PATH
+import org.roc.community.roc.settings.RocExecutableDiscovery.SETTINGS
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
 import org.roc.community.roc.settings.withControlledRocPath
@@ -244,6 +247,254 @@ class RocInstallCommandTest : BasePlatformTestCase() {
         assertEquals("Installed Roc &lt;tag&gt;&amp;. Select Downloaded Roc in the Roc settings to use it.", notification.content)
     }
 
+    fun testNotificationInstallSelectsDownloadedRocForEachStartingChoice() {
+        for (choice in RocExecutableDiscovery.entries) {
+            val settings = recoverySettings(choice)
+            var active = false
+            val other = stubProject(disposed = false)
+            runInstall(install = { _, _ ->
+                assertEquals(choice, settings.rocExecutableDiscovery)
+                active = true
+                DownloadedRoc("<tag>&", Instant.EPOCH, Path.of("roc"))
+            }, projects = { arrayOf(project, other) }, restart = {
+                assertTrue(active)
+                assertEquals(DOWNLOADED, settings.rocExecutableDiscovery)
+            }, request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision))
+            assertEquals("Installed Roc &lt;tag&gt;&amp;. This project uses Downloaded Roc.", notifications.removeLast().content)
+        }
+    }
+
+    fun testNotificationInstallRespectsExecutableChangeAndChangeBack() {
+        val settings = recoverySettings(PATH)
+        val installed = DownloadedRoc("test", Instant.EPOCH, Path.of("roc"))
+        val hint = "Installed Roc test. Select Downloaded Roc in the Roc settings to use it."
+        fun install(edit: () -> Unit) = runInstall(install = { _, _ ->
+            edit()
+            installed
+        }, projects = { emptyArray() }, request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision))
+
+        install {
+            settings.rocExecutableDiscovery = SETTINGS
+            settings.rocExecutableDiscovery = PATH
+        }
+        assertEquals(PATH, settings.rocExecutableDiscovery)
+        assertEquals(hint, notifications.removeLast().content)
+        install {
+            settings.rocExecutablePath = "changed"
+            settings.rocExecutablePath = null
+        }
+        assertEquals(PATH, settings.rocExecutableDiscovery)
+        assertEquals(hint, notifications.removeLast().content)
+        install { settings.update { serverArguments = "new arguments" } }
+        assertEquals(DOWNLOADED, settings.rocExecutableDiscovery)
+        assertEquals("Installed Roc test. This project uses Downloaded Roc.", notifications.removeLast().content)
+    }
+
+    fun testNotificationInstallMessageUsesChoiceAtDisplay() {
+        val settings = recoverySettings(PATH)
+        val installed = DownloadedRoc("test", Instant.EPOCH, Path.of("roc"))
+        runInstall(install = { _, _ -> installed }, projects = { arrayOf(project) }, restart = {
+            assertEquals(DOWNLOADED, settings.rocExecutableDiscovery)
+            settings.rocExecutableDiscovery = PATH
+        }, request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision))
+        assertEquals("Installed Roc test. Select Downloaded Roc in the Roc settings to use it.", notifications.single().content)
+    }
+
+    fun testFailedCanceledAndClosedNotificationInstallsDoNotSaveAChoice() {
+        val settings = recoverySettings(PATH)
+        val request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision)
+        runInstall(install = { _, _ -> throw RocReleaseFailure("No release.") }, request = request)
+        assertFailure("No release.")
+        notifications.clear()
+        assertThrows(ProcessCanceledException::class.java) {
+            runInstall(install = { _, _ -> throw ProcessCanceledException() }, request = request)
+        }
+        assertEmpty(notifications)
+        assertEquals(PATH, settings.rocExecutableDiscovery)
+        var closed = false
+        val closing = projectStub { closed }
+        val closingSettings = RocSettings(closing, { null }, { null })
+        runInstall(install = { _, _ ->
+            closed = true
+            DownloadedRoc("test", Instant.EPOCH, Path.of("roc"))
+        }, projects = { emptyArray() }, request = RocInstallCommand.NotificationRequest(closingSettings, 0))
+        assertEquals(PATH, closingSettings.rocExecutableDiscovery)
+        assertEquals("Installed Roc test. Select Downloaded Roc in the Roc settings to use it.", notifications.single().content)
+        assertEquals(PATH, settings.rocExecutableDiscovery)
+    }
+
+    fun testPooledNotificationInstallSendsProjectTextOnlyToRequester() {
+        val settings = recoverySettings(PATH)
+        val folder = Files.createDirectory(tempPath("other"))
+        Files.createDirectory(folder.resolve(".idea"))
+        val other = PlatformTestUtil.loadAndOpenProject(folder, testRootDisposable)
+        val applicationMessages = mutableListOf<Notification>()
+        val projectMessages = mutableListOf<Notification>()
+        val otherMessages = mutableListOf<Notification>()
+        ApplicationManager.getApplication().messageBus.connect(testRootDisposable)
+            .subscribe(Notifications.TOPIC, installMessages(applicationMessages))
+        project.messageBus.connect(testRootDisposable)
+            .subscribe(Notifications.TOPIC, installMessages(projectMessages))
+        other.messageBus.connect(testRootDisposable)
+            .subscribe(Notifications.TOPIC, installMessages(otherMessages))
+
+        AppExecutorUtil.getAppExecutorService().submit {
+            RocInstallCommand.install(
+                installAttempt = { DownloadedRoc("test", Instant.EPOCH, Path.of("roc")) },
+                openProjects = { emptyArray() },
+                request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision),
+            )
+        }.get(10, SECONDS)
+        try {
+            PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+            assertEmpty(applicationMessages)
+            assertEmpty(otherMessages)
+            assertEquals(
+                "Installed Roc test. This project uses Downloaded Roc.",
+                projectMessages.single().content,
+            )
+        } finally {
+            (applicationMessages + projectMessages + otherMessages).forEach { it.expire() }
+        }
+    }
+
+    fun testPooledNotificationInstallReadsTheChoiceInTheDisplayStep() {
+        val settings = recoverySettings(PATH)
+        var deliveredOnUi = false
+        AppExecutorUtil.getAppExecutorService().submit {
+            RocInstallCommand.install(
+                installAttempt = { DownloadedRoc("test", Instant.EPOCH, Path.of("roc")) },
+                openProjects = { emptyArray() },
+                notify = { offer, target ->
+                    deliveredOnUi = ApplicationManager.getApplication().isDispatchThread
+                    assertSame(project, target)
+                    notifications.add(offer)
+                },
+                request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision),
+            )
+        }.get(10, SECONDS)
+        assertEquals(DOWNLOADED, settings.rocExecutableDiscovery)
+        settings.rocExecutableDiscovery = PATH
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+        assertTrue(deliveredOnUi)
+        assertEquals("Installed Roc test. Select Downloaded Roc in the Roc settings to use it.", notifications.single().content)
+    }
+
+    fun testAbsentAndEmptyPathsHaveTheSameExecutableRevision() {
+        val settings = recoverySettings(PATH)
+        val revision = settings.executableRevision
+        settings.update { rocExecutablePath = null }
+        assertNull(settings.rocExecutablePath)
+        assertEquals(revision, settings.executableRevision)
+        settings.loadState(RocSettingsState().apply { lspEnabled = false })
+        assertEquals("", settings.rocExecutablePath)
+        assertEquals(revision, settings.executableRevision)
+    }
+
+    fun testSaveFailureWarnsAndDoesNotInterruptSuccessfulInstall() {
+        val failure = ProcessCanceledException()
+        val closing = Proxy.newProxyInstance(Project::class.java.classLoader, arrayOf(Project::class.java)) { _, method, args ->
+            if (method.name == "getMessageBus") throw failure
+            method.invoke(project, *(args ?: emptyArray()))
+        } as Project
+        val settings = RocSettings(closing, { null }, { null }).apply {
+            loadState(RocSettingsState().apply { lspEnabled = false })
+        }
+        val events = mutableListOf<String>()
+        val first = stubProject(disposed = false)
+        val second = stubProject(disposed = false)
+        val request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision)
+        ApplicationManager.getApplication().messageBus.connect(testRootDisposable)
+            .subscribe(RocInstallCommand.FINISHED, RocInstallCommand.Listener { actual, succeeded ->
+                if (actual === request) {
+                    assertTrue(succeeded)
+                    events.add("finished")
+                }
+            })
+        LoggedErrorProcessor.executeWith<RuntimeException>(object : LoggedErrorProcessor() {
+            override fun processWarn(category: String, message: String, t: Throwable?): Boolean {
+                if (t === failure) events.add("warning")
+                return super.processWarn(category, message, t)
+            }
+        }) {
+            runInstall(
+                install = { _, _ -> DownloadedRoc("test", Instant.EPOCH, Path.of("roc")) },
+                projects = { arrayOf(first, second) },
+                restart = { events.add(if (it === first) "first restart" else "second restart") },
+                request = request,
+            )
+        }
+        assertEquals(listOf("warning", "finished", "first restart", "second restart"), events)
+        assertEquals(NotificationType.INFORMATION, notifications.single().type)
+    }
+
+    fun testCancelAfterActivationSkipsTheProjectSaveAndSuccessMessage() {
+        val indicator = EmptyProgressIndicator()
+        val requestingProject = Proxy.newProxyInstance(Project::class.java.classLoader, arrayOf(Project::class.java)) { _, method, args ->
+            if (method.name == "isOpen") indicator.cancel()
+            method.invoke(project, *(args ?: emptyArray()))
+        } as Project
+        val settings = RocSettings(requestingProject, { null }, { null })
+        var restarted = false
+        RocInstallCommand.install(
+            installAttempt = { DownloadedRoc("test", Instant.EPOCH, Path.of("roc")) },
+            openProjects = { arrayOf(project) },
+            restart = { restarted = true },
+            notify = { offer, _ -> notifications.add(offer) },
+            indicator = indicator,
+            request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision),
+        )
+        assertTrue(indicator.isCanceled)
+        assertEquals(PATH, settings.rocExecutableDiscovery)
+        assertTrue(restarted)
+        assertEmpty(notifications)
+    }
+
+    fun testClosedButNotDisposedRequesterKeepsChoiceAndGetsApplicationHint() {
+        var open = true
+        val closing = Proxy.newProxyInstance(Project::class.java.classLoader, arrayOf(Project::class.java)) { _, method, _ ->
+            when (method.name) {
+                "isOpen" -> open
+                "isDisposed" -> false
+                else -> error("Unexpected call: ${method.name}")
+            }
+        } as Project
+        val settings = RocSettings(closing, { null }, { null })
+        val received = mutableListOf<Notification>()
+        ApplicationManager.getApplication().messageBus.connect(testRootDisposable)
+            .subscribe(Notifications.TOPIC, installMessages(received))
+        RocInstallCommand.install(
+            installAttempt = {
+                open = false
+                DownloadedRoc("test", Instant.EPOCH, Path.of("roc"))
+            },
+            openProjects = { emptyArray() },
+            request = RocInstallCommand.NotificationRequest(settings, settings.executableRevision),
+        )
+        PlatformTestUtil.dispatchAllInvocationEventsInIdeEventQueue()
+        val offer = received.single()
+        try {
+            assertEquals(PATH, settings.rocExecutableDiscovery)
+            assertEquals("Installed Roc test. Select Downloaded Roc in the Roc settings to use it.", offer.content)
+        } finally {
+            offer.expire()
+        }
+    }
+
+    private fun installMessages(received: MutableList<Notification>) = object : Notifications {
+        override fun notify(notification: Notification) {
+            if (notification.groupId == "Roc Installation") received.add(notification)
+        }
+    }
+
+    private fun recoverySettings(choice: RocExecutableDiscovery) = RocSettings(project, { null }, { null }).apply {
+        loadState(RocSettingsState().apply {
+            lspEnabled = false
+            rocExecutableDiscovery = choice
+        })
+        project.replaceService(RocSettings::class.java, this, testRootDisposable)
+    }
+
     private fun assertCancelledLookupReportsNothing(response: () -> Int) {
         val indicator = EmptyProgressIndicator()
         val client = RocReleaseClient(open = { uri ->
@@ -285,7 +536,7 @@ class RocInstallCommandTest : BasePlatformTestCase() {
         detectPlatform = { RocReleasePlatform.WINDOWS_X64 },
         newestRelease = lookup,
         openProjects = { emptyArray() },
-        notify = { notifications.add(it) },
+        notify = { offer, _ -> notifications.add(offer) },
     )
 
     private fun assertInstallFailure(reason: String) {
@@ -305,6 +556,7 @@ class RocInstallCommandTest : BasePlatformTestCase() {
         install: (RocRelease, RocReleasePlatform) -> DownloadedRoc = { _, _ -> error("Unexpected install") },
         projects: () -> Array<Project> = { error("Unexpected restart") },
         restart: (Project) -> Unit = { error("Unexpected restart") },
+        request: Any? = null,
     ) = RocInstallCommand.install(
         detectPlatform = detect,
         newestRelease = lookup,
@@ -314,13 +566,16 @@ class RocInstallCommandTest : BasePlatformTestCase() {
         },
         openProjects = projects,
         restart = restart,
-        notify = { notifications.add(it) },
+        notify = { offer, _ -> notifications.add(offer) },
+        request = request,
     )
 
-    private fun stubProject(disposed: Boolean): Project = Proxy.newProxyInstance(
+    private fun stubProject(disposed: Boolean) = projectStub { disposed }
+
+    private fun projectStub(disposed: () -> Boolean): Project = Proxy.newProxyInstance(
         Project::class.java.classLoader, arrayOf(Project::class.java),
     ) { _, method, _ ->
         check(method.name == "isDisposed")
-        disposed
+        disposed()
     } as Project
 }

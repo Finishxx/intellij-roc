@@ -44,6 +44,8 @@ Choose a Roc executable under **Settings → Languages & Frameworks → Roc**.
 - **PATH** searches the folders listed in the system variable `PATH`. The plugin uses this choice if the project has no saved choice.
 - **Fixed path** uses the path you enter. A leading `~` before a path separator or on its own means your home folder. A leading `${userHome}` also means your home folder. A relative path starts at the project folder. The plugin reports an error if the path does not point to an executable file. IntelliJ must trust the project before the plugin checks or uses that path.
 
+If Roc is missing or the fixed path is invalid, the plugin offers **Download Roc**, **Select Executable**, and **Install Instructions**. The plugin shows this notification at most once per project until saved Roc settings change.
+
 Each choice uses only its own source.
 Check fixed paths and `PATH` before you delete old release folders.
 

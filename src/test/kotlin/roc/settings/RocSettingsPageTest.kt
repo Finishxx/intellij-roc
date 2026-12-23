@@ -201,7 +201,7 @@ class RocSettingsPageTest : BasePlatformTestCase() {
                     if (!Files.isExecutable(path)) assertTrue(path.toFile().setExecutable(true))
                     DownloadedRoc(release.tag, release.publishedAt, path).also { installed = it }
                 },
-                openProjects = { emptyArray() }, notify = {}, request = checkNotNull(request),
+                openProjects = { emptyArray() }, notify = { _, _ -> }, request = checkNotNull(request),
             )
             finishChecks()
             assertTrue(other.has("$tag, published 1970-01-01"))
@@ -229,7 +229,7 @@ class RocSettingsPageTest : BasePlatformTestCase() {
                 version = "after install"
                 DownloadedRoc(release.tag, release.publishedAt, executable("new")).also { installed = it }
             },
-            openProjects = { emptyArray() }, notify = {}, request = checkNotNull(request),
+            openProjects = { emptyArray() }, notify = { _, _ -> }, request = checkNotNull(request),
         )
         finishChecks()
         for (page in listOf(first, other)) {
@@ -431,6 +431,15 @@ class RocSettingsPageTest : BasePlatformTestCase() {
         assertTrue(page.choice("Downloaded Roc").isSelected)
         assertTrue(page.configurable.isModified())
         assertEquals(RocExecutableDiscovery.SETTINGS, settings.rocExecutableDiscovery)
+    }
+
+    fun testApplyOfOtherSettingDoesNotChangeExecutableRevision() {
+        val page = Page()
+        val revision = settings.executableRevision
+        page.lsp.doClick()
+        page.configurable.apply()
+        assertTrue(settings.lspEnabled)
+        assertEquals(revision, settings.executableRevision)
     }
 
     private fun finishInstall() {

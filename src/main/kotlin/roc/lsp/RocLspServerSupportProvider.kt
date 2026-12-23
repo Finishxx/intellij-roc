@@ -12,6 +12,7 @@ import com.intellij.platform.lsp.api.ProjectWideLspServerDescriptor
 import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
 import com.intellij.util.execution.ParametersListUtil
 import org.roc.community.roc.settings.RocServerDebugFlag
+import org.roc.community.roc.settings.reportRocExecutableFailure
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
 import org.roc.community.roc.util.RocFileUtil
@@ -58,7 +59,12 @@ internal class RocServerDescriptor(
     override fun startServerProcess(): OSProcessHandler {
         checkCanStart()
         val selection = settings.snapshot()
-        val command = createCommandLine(selection)
+        val command = try {
+            createCommandLine(selection)
+        } catch (failure: IllegalStateException) {
+            if (canStartRocServer(project)) reportRocExecutableFailure(project, failure)
+            throw failure
+        }
         checkCurrent(selection)
         version = readVersion(command.exePath)
         checkCurrent(selection)

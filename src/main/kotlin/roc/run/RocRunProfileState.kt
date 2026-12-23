@@ -13,6 +13,7 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.util.execution.ParametersListUtil
 import org.roc.community.roc.RocMessageBundle.message
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.reportRocExecutableFailure
 import org.roc.community.roc.util.RocFileUtil
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,7 +24,12 @@ internal class RocRunProfileState(environment: ExecutionEnvironment, private val
     private val project = configuration.project
 
     override fun startProcess(): OSProcessHandler {
-        val commandLine = createCommandLine()
+        val commandLine = try {
+            createCommandLine()
+        } catch (failure: ExecutionException) {
+            failure.cause?.let { reportRocExecutableFailure(project, it) }
+            throw failure
+        }
         requireRocRunTrust(project)
         val process = try {
             OSProcessHandler(commandLine)

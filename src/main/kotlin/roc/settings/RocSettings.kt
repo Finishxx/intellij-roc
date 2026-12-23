@@ -38,6 +38,10 @@ class RocSettings internal constructor(
 
     private val currentState = RocSettingsState()
     private var hasLoadedState = false
+    @Volatile internal var revision = 0L
+        private set
+    @Volatile internal var executableRevision = 0L
+        private set
 
     var lspEnabled: Boolean
         get() = synchronized(this) { currentState.lspEnabled }
@@ -102,20 +106,33 @@ class RocSettings internal constructor(
     override fun loadState(state: RocSettingsState) {
         val shouldRestart = synchronized(this) {
             val shouldRestart = hasLoadedState && state != currentState
-            currentState.copyFrom(state)
+            if (state != currentState) store(state)
             hasLoadedState = true
             shouldRestart
         }
         if (shouldRestart) settingsChanged()
     }
 
-    internal fun update(change: RocSettingsState.() -> Unit) {
+    internal fun update(change: RocSettingsState.() -> Unit) = update(null, change)
+
+    internal fun update(expectedExecutableRevision: Long?, change: RocSettingsState.() -> Unit) {
         synchronized(this) {
+            if (expectedExecutableRevision != null &&
+                (expectedExecutableRevision != executableRevision || project.isDisposed || !project.isOpen)
+            ) return
             val next = snapshot().apply(change)
             if (next == currentState) return
-            currentState.copyFrom(next)
+            store(next)
         }
         settingsChanged()
+    }
+
+    private fun store(next: RocSettingsState) {
+        if (next.rocExecutableDiscovery != currentState.rocExecutableDiscovery ||
+            next.rocExecutablePath.orEmpty() != currentState.rocExecutablePath.orEmpty()
+        ) executableRevision++
+        currentState.copyFrom(next)
+        revision++
     }
 
     private fun settingsChanged() {

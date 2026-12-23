@@ -26,6 +26,7 @@ import kotlinx.coroutines.withContext
 import org.roc.community.roc.RocFileType
 import org.roc.community.roc.RocMessageBundle
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.reportRocExecutableFailure
 import java.io.IOException
 import java.time.Duration
 
@@ -52,8 +53,8 @@ class RocFormatOnSave internal constructor(
             Input(file, binding, document.text, document.modificationSequence)
         } ?: return
         val context = currentCoroutineContext()
+        val settings = project.service<RocSettings>()
         try {
-            val settings = project.service<RocSettings>()
             val process = RocFormatProcess({ resolveExecutable(settings) }, input.text, timeout)
             val output = StringUtilRt.convertLineSeparators(runInterruptible(Dispatchers.IO) { process.await() })
             if (output == input.text) return
@@ -79,6 +80,7 @@ class RocFormatOnSave internal constructor(
                             presentableName,
                             formatterError(e, headless),
                         )
+                        reportRocExecutableFailure(project, e)
                     }
                 }
             }

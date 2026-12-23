@@ -42,6 +42,7 @@ import org.jdom.Element
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import org.roc.community.roc.settings.RocExecutableDiscovery
+import org.roc.community.roc.settings.RocHelpTestProbe
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
 import org.roc.community.roc.settings.withControlledRocPath
@@ -300,6 +301,7 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
     }
 
     fun testMissingRocReportsResolverReason() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
         val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
         val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = { null })
         isolatedSettings.loadState(RocSettingsState().apply { lspEnabled = false })
@@ -307,6 +309,12 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
         assertEquals("Could not start Roc: roc not found on PATH", expectExecutionFailure {
             state(configuration).createCommandLine()
         })
+        val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
+        assertEquals("Could not start Roc: roc not found on PATH", expectExecutionFailure {
+            state(configuration).execute(executor, environment.runner)
+        })
+        help.finish()
+        assertEquals("roc not found on PATH", help.notifications.single().content)
     }
 
     fun testRunDoesNotFallBackToPath() {
@@ -427,6 +435,7 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
 
     fun testProcessStartErrorEscapesInsertedText() {
         assumeTrue(SystemInfoRt.isUnix)
+        val help = RocHelpTestProbe(project, testRootDisposable)
         val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
         val executable = Path.of(myFixture.tempDirFixture.tempDirPath, notificationText, "roc")
         Files.createDirectories(executable.parent)
@@ -439,6 +448,8 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
             state(configuration).execute(executor, environment.runner)
         }
         assertTrue(failure.message, failure.message.orEmpty().contains("$escapedNotificationText/roc"))
+        help.finish()
+        assertEmpty(help.notifications)
     }
 
     fun testProcessStartErrorEscapesRemovedWorkingDirectory() {

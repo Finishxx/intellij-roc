@@ -47,6 +47,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import org.roc.community.roc.RocFileType
 import org.roc.community.roc.settings.RocExecutableDiscovery
+import org.roc.community.roc.settings.RocHelpTestProbe
 import org.roc.community.roc.settings.RocSettings
 import java.io.File
 import java.nio.file.Files
@@ -243,6 +244,7 @@ class RocFormatOnSaveTest : BasePlatformTestCase() {
     }
 
     fun testMissingExecutableReportsOneError() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
         configureFile()
         val missing = scratch("missing")
         assertFalse(missing.exists())
@@ -250,6 +252,21 @@ class RocFormatOnSaveTest : BasePlatformTestCase() {
         save()
         assertSaved("f=2")
         assertError("Fixed path does not name an executable file: ${missing.path}")
+        help.finish()
+        assertSize(1, help.notifications)
+    }
+
+    fun testFormatterLaunchFailureDoesNotOfferRocHelp() {
+        val help = RocHelpTestProbe(project, testRootDisposable)
+        configureFile()
+        val script = File(executable())
+        script.writeText("#!/no-such-roc-test-interpreter\n")
+        assertEquals(script.path, settings.resolveRocExecutable())
+        save()
+        assertSaved("f=2")
+        assertError("Cannot run program")
+        help.finish()
+        assertEmpty(help.notifications)
     }
 
     fun testTimeoutReportsOneError() {
