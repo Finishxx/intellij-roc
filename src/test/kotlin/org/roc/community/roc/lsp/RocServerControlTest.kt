@@ -68,18 +68,19 @@ class RocServerControlTest : BasePlatformTestCase() {
     }
 
     fun testOldSettingsAndCommandArguments() {
+        val executable = executable("fixed path roc")
         val old = XmlSerializer.deserialize(JDOMUtil.load("""
             <component name="RocSettings">
                 <option name="lspEnabled" value="false" />
                 <option name="rocExecutableDiscovery" value="SETTINGS" />
-                <option name="rocExecutablePath" value="/fixed path/roc" />
+                <option name="rocExecutablePath" value="${executable.path}" />
             </component>
         """.trimIndent()), RocSettingsState::class.java)
         settings.loadState(old)
         val descriptor = RocServerDescriptor(project)
         assertFalse(settings.lspEnabled)
         assertEmpty(old.serverDebugFlags)
-        assertEquals(listOf("/fixed path/roc", "experimental-lsp"), descriptor.createCommandLine().getCommandLineList(null))
+        assertEquals(listOf(executable.path, "experimental-lsp"), descriptor.createCommandLine().getCommandLineList(null))
 
         settings.update {
             serverArguments = """experimental-lsp --example "two words" 'three words'"""
@@ -88,7 +89,7 @@ class RocServerControlTest : BasePlatformTestCase() {
         val restored = XmlSerializer.deserialize(XmlSerializer.serialize(settings.snapshot()), RocSettingsState::class.java)
         settings.loadState(restored)
         assertEquals(
-            listOf("/fixed path/roc", "experimental-lsp", "--example", "two words", "three words",
+            listOf(executable.path, "experimental-lsp", "--example", "two words", "three words",
                 "--debug-transport", "--debug-build", "--debug-syntax", "--debug-server"),
             descriptor.createCommandLine().getCommandLineList(null),
         )
@@ -181,13 +182,14 @@ class RocServerControlTest : BasePlatformTestCase() {
         assertEquals("Trust the project before using the fixed path.", resolutionFailure { settings.resolveRocExecutable() })
         assertEquals("The Roc language server is disabled or the project is not trusted.",
             resolutionFailure { descriptor.startServerProcess() })
-        settings.rocExecutablePath = "/new/roc"
+        val new = executable("new roc")
+        settings.rocExecutablePath = new.path
         assertEquals(listOf("stop", "stop"), drainRequests())
         TrustedProjects.setProjectTrusted(project, true)
         assertEquals(listOf("restart"), drainRequests())
         provider.fileOpened(project, file, starter)
         assertTrue(requested)
-        assertEquals("/new/roc", descriptor.createCommandLine().exePath)
+        assertEquals(new.path, descriptor.createCommandLine().exePath)
 
         settings.rocExecutablePath = "/latest/roc"
         TrustedProjects.setProjectTrusted(project, false)
@@ -305,12 +307,14 @@ class RocServerControlTest : BasePlatformTestCase() {
 
     fun testSettingsChangeRestartsServerDuringVersionProbe() {
         settings.rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
-        settings.rocExecutablePath = "/old/roc"
+        val old = executable("old roc")
+        val new = executable("new roc")
+        settings.rocExecutablePath = old.path
         drainRequests()
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val descriptor = RocServerDescriptor(project) {
-            assertEquals("/old/roc", it)
+            assertEquals(old.path, it)
             entered.countDown()
             assertTrue(release.await(10, SECONDS))
             "1.0"
@@ -320,13 +324,13 @@ class RocServerControlTest : BasePlatformTestCase() {
         }
         try {
             assertTrue(entered.await(10, SECONDS))
-            settings.rocExecutablePath = "/new/roc"
+            settings.rocExecutablePath = new.path
             assertEquals(listOf("restart"), drainRequests())
         } finally {
             release.countDown()
         }
         assertEquals("The Roc settings changed during server startup.", starting.get(10, SECONDS))
-        assertEquals("/new/roc", RocServerDescriptor(project).createCommandLine().exePath)
+        assertEquals(new.path, RocServerDescriptor(project).createCommandLine().exePath)
     }
 
     fun testStartingSameDescriptorTwiceReadsNewExecutable() {
@@ -406,6 +410,8 @@ class RocServerControlTest : BasePlatformTestCase() {
     private fun tempFile(name: String) = File(myFixture.tempDirFixture.tempDirPath, name).apply {
         writeText("")
     }
+
+    private fun executable(name: String) = tempFile("$name.exe").apply { assertTrue(setExecutable(true)) }
 
     private fun record(executable: File) = DownloadedRoc("test", Instant.EPOCH, executable.toPath())
 

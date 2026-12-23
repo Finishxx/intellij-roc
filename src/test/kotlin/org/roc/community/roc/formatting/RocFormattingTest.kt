@@ -95,8 +95,10 @@ class RocFormattingTest : BasePlatformTestCase() {
     }
 
     fun testSyntaxError() = fails("expected expression") { script("echo 'expected expression' >&2\nexit 1") }
-    fun testMissingExecutable() = fails("Cannot run program") { settings.rocExecutablePath = scratch("missing").path }
-    fun testNotRunnableExecutable() = fails("Cannot run program") {
+    fun testMissingExecutable() {
+        fails("Fixed path does not name an executable file:") { settings.rocExecutablePath = scratch("missing").path }
+    }
+    fun testNotRunnableExecutable() = fails("Fixed path does not name an executable file:") {
         val executable = script("exit 0").toPath()
         val permissions = Files.getPosixFilePermissions(executable)
         Files.setPosixFilePermissions(executable, permissions.filterNot {
@@ -163,8 +165,12 @@ class RocFormattingTest : BasePlatformTestCase() {
     fun testWhitespaceOutputForFileWithText() = fails("returned no text") { script("cat >/dev/null\nprintf ' \\n'") }
 
     fun testServerCommandLine() {
-        settings.rocExecutablePath = "/test path/roc"
-        assertEquals(listOf("/test path/roc", "experimental-lsp"), RocServerDescriptor(project).createCommandLine().getCommandLineList(null))
+        val executable = scratch("test path roc").apply {
+            writeText("")
+            assertTrue(setExecutable(true))
+        }
+        settings.rocExecutablePath = executable.path
+        assertEquals(listOf(executable.path, "experimental-lsp"), RocServerDescriptor(project).createCommandLine().getCommandLineList(null))
     }
 
     fun testBlankFile() {

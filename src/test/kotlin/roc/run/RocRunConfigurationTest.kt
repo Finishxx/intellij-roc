@@ -53,6 +53,7 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
     private val notificationText = """<b>x</b> & "q""""
     private val escapedNotificationText = "&lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;"
     private val settings get() = project.service<RocSettings>()
+    private lateinit var fixedExecutable: String
     private val executor get() = DefaultRunExecutor.getRunExecutorInstance()
     private val factory get() =
         ConfigurationTypeUtil.findConfigurationType(RocRunConfigurationType::class.java).configurationFactories.single()
@@ -68,10 +69,13 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
             originalService.loadState(previousSettings)
             TrustedProjects.setProjectTrusted(project, wasTrusted)
         })
+        val executable = myFixture.tempDirFixture.createFile("test roc executable.exe").toNioPath().toFile()
+        assertTrue(executable.setExecutable(true))
+        fixedExecutable = executable.path
         settings.update {
             lspEnabled = false
             rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
-            rocExecutablePath = "test roc executable"
+            rocExecutablePath = fixedExecutable
         }
         TrustedProjects.setProjectTrusted(project, true)
     }
@@ -218,7 +222,7 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
             val line = state(configuration).createCommandLine()
             assertEquals(
                 listOf(
-                    "test roc executable", command.argument, script.virtualFile.toNioPath().toString(),
+                    fixedExecutable, command.argument, script.virtualFile.toNioPath().toString(),
                     "--flag", "two words", "three words", "", "a|b",
                 ),
                 line.getCommandLineList(null),
@@ -267,7 +271,7 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
         configuration.filePath = "main.roc"
         val line = state(configuration).createCommandLine()
         assertEquals(
-            listOf("test roc executable", "run", file.virtualFile.toNioPath().toString()),
+            listOf(fixedExecutable, "run", file.virtualFile.toNioPath().toString()),
             line.getCommandLineList(null),
         )
     }
@@ -424,7 +428,11 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
     fun testProcessStartErrorEscapesInsertedText() {
         assumeTrue(SystemInfoRt.isUnix)
         val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
-        settings.rocExecutablePath = "$notificationText/roc"
+        val executable = Path.of(myFixture.tempDirFixture.tempDirPath, notificationText, "roc")
+        Files.createDirectories(executable.parent)
+        Files.writeString(executable, "#!/no/such/interpreter\n")
+        assertTrue(executable.toFile().setExecutable(true))
+        settings.rocExecutablePath = executable.toString()
         val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
 
         val failure = org.junit.Assert.assertThrows(ProcessNotCreatedException::class.java) {

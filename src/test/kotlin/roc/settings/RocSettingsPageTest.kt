@@ -23,6 +23,8 @@ import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.SECONDS
 import javax.swing.JButton
+import javax.swing.JCheckBox
+import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import javax.swing.JLabel
 import javax.swing.JRadioButton
 
@@ -46,6 +48,7 @@ class RocSettingsPageTest : BasePlatformTestCase() {
     fun testLatestProbeWinsAndDisposalDiscardsResults() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val fixed = executable("fixed")
         val page = Page {
             assertFalse(javax.swing.SwingUtilities.isEventDispatchThread())
             if (it == "/path/roc") {
@@ -61,16 +64,16 @@ class RocSettingsPageTest : BasePlatformTestCase() {
             assertTrue(entered.await(10, SECONDS))
             settings.update {
                 rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
-                rocExecutablePath = "/fixed/roc"
+                rocExecutablePath = fixed.toString()
             }
             finishChecks()
-            assertTrue(page.has("Fixed path: /fixed/roc, version unknown"))
+            assertTrue(page.has("Fixed path: $fixed, version unknown"))
         } finally {
             release.countDown()
             old.get(10, SECONDS)
         }
         drain()
-        assertTrue(page.has("Fixed path: /fixed/roc, version unknown"))
+        assertTrue(page.has("Fixed path: $fixed, version unknown"))
         assertFalse(page.has("old version"))
 
         page.configurable.reset()
@@ -86,23 +89,25 @@ class RocSettingsPageTest : BasePlatformTestCase() {
     }
 
     fun testSavedPathChangeDropsResultBeforePageReceivesRefresh() {
+        val old = executable("old")
+        val new = executable("new")
         settings.update {
             rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
-            rocExecutablePath = "/old/roc"
+            rocExecutablePath = old.toString()
         }
         lateinit var page: Page
         var sawOldResult = false
         project.messageBus.connect(testRootDisposable).subscribe(RocSettings.CHANGED, Runnable {
             drain()
-            sawOldResult = page.has("Fixed path: /old/roc, 1.0")
+            sawOldResult = page.has("Fixed path: $old, 1.0")
         })
         page = Page { "1.0" }
         drain()
         runChecks()
-        settings.rocExecutablePath = "/new/roc"
+        settings.rocExecutablePath = new.toString()
         assertFalse("The old path became visible after the saved path changed", sawOldResult)
         finishChecks()
-        assertTrue(page.has("Fixed path: /new/roc, 1.0"))
+        assertTrue(page.has("Fixed path: $new, 1.0"))
     }
 
     fun testTrustAndApplyUseSavedChoiceWithoutStartingUnqualifiedProgram() {
@@ -115,14 +120,15 @@ class RocSettingsPageTest : BasePlatformTestCase() {
         assertTrue(page.has("Roc in use from saved settings"))
         assertTrue(page.has("PATH: /path/roc, 1.0"))
         page.choice("Fixed path").doClick()
-        settings.rocExecutablePath = "/fixed/roc"
+        val fixed = executable("fixed")
+        settings.rocExecutablePath = fixed.toString()
         finishChecks()
         assertTrue(page.has("PATH: /path/roc, 1.0"))
         page.configurable.reset()
         page.choice("Fixed path").doClick()
         page.configurable.apply()
         finishChecks()
-        assertTrue(page.has("Fixed path: /fixed/roc, 1.0"))
+        assertTrue(page.has("Fixed path: $fixed, 1.0"))
         assertEquals(3, probes)
         TrustedProjects.setProjectTrusted(project, false)
         finishChecks()
@@ -133,7 +139,7 @@ class RocSettingsPageTest : BasePlatformTestCase() {
     fun testFixedPathProbeRequiresTrustAtResolution() {
         settings.update {
             rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
-            rocExecutablePath = "/fixed/roc"
+            rocExecutablePath = executable("fixed").toString()
         }
         val trustedRoot = myFixture.tempDirFixture.findOrCreateDir("trusted").toNioPath()
         val untrustedRoot = myFixture.tempDirFixture.findOrCreateDir("untrusted").toNioPath()
@@ -283,6 +289,156 @@ class RocSettingsPageTest : BasePlatformTestCase() {
         assertEmpty(queued)
     }
 
+    fun testUntouchedExecutableFieldsTakeOverSavedValuesAndKeepOtherEdits() {
+        val page = Page()
+        page.lsp.doClick()
+        val fixed = executable("selected").toString()
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
+            rocExecutablePath = fixed
+        }
+        finishChecks()
+        assertTrue(page.choice("Fixed path").isSelected)
+        assertEquals(fixed, page.path.text)
+        assertTrue(page.lsp.isSelected)
+        assertTrue(page.configurable.isModified())
+    }
+
+    fun testEditedFieldsStayOnPageAndApplyOnlyWritesTheEditedField() {
+        val page = Page()
+        page.path.text = "draft"
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+            rocExecutablePath = "outside"
+        }
+        finishChecks()
+        assertTrue(page.choice("PATH").isSelected)
+        assertEquals("draft", page.path.text)
+        page.configurable.apply()
+        assertEquals(RocExecutableDiscovery.DOWNLOADED, settings.rocExecutableDiscovery)
+        assertEquals("draft", settings.rocExecutablePath)
+
+        page.choice("Fixed path").doClick()
+        settings.rocExecutablePath = "newer"
+        finishChecks()
+        assertTrue(page.choice("Fixed path").isSelected)
+        assertEquals("draft", page.path.text)
+        page.configurable.apply()
+        assertEquals(RocExecutableDiscovery.SETTINGS, settings.rocExecutableDiscovery)
+        assertEquals("newer", settings.rocExecutablePath)
+    }
+
+    fun testPageInstallSelectionSurvivesAnOutsidePathChange() {
+        val page = Page()
+        page.install()
+        ApplicationManager.getApplication().messageBus.syncPublisher(RocInstallCommand.FINISHED).finished(request, true)
+        finishChecks()
+        settings.rocExecutablePath = "outside"
+        finishChecks()
+        assertTrue(page.choice("Downloaded Roc").isSelected)
+        assertEquals("", page.path.text)
+        page.configurable.apply()
+        assertEquals(RocExecutableDiscovery.DOWNLOADED, settings.rocExecutableDiscovery)
+        assertEquals("outside", settings.rocExecutablePath)
+    }
+
+    fun testApplyBeforeQueuedRefreshDoesNotRestoreOldValues() {
+        val page = Page()
+        page.lsp.doClick()
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+            rocExecutablePath = "outside"
+        }
+        assertTrue(page.choice("PATH").isSelected)
+        page.configurable.apply()
+        assertEquals(RocExecutableDiscovery.DOWNLOADED, settings.rocExecutableDiscovery)
+        assertEquals("outside", settings.rocExecutablePath)
+        assertTrue(settings.lspEnabled)
+    }
+
+    fun testRevertedEditsStillSaveBothControlsAfterAnOutsideChange() {
+        val page = Page()
+        page.choice("Fixed path").doClick()
+        page.path.text = "draft"
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+            rocExecutablePath = "outside"
+        }
+        finishChecks()
+        page.choice("PATH").doClick()
+        page.path.text = ""
+        assertTrue(page.configurable.isModified())
+        page.configurable.apply()
+        assertEquals(RocExecutableDiscovery.PATH, settings.rocExecutableDiscovery)
+        assertEquals("", settings.rocExecutablePath.orEmpty())
+        assertFalse(page.configurable.isModified())
+    }
+
+    fun testInstallWithDownloadedAlreadySelectedDoesNotMarkPageEdited() {
+        settings.rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+        val page = Page()
+        page.install()
+        finishInstall()
+        assertFalse(page.configurable.isModified())
+
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
+            rocExecutablePath = "outside"
+        }
+        finishChecks()
+        assertTrue(page.choice("Fixed path").isSelected)
+        assertEquals("outside", page.path.text)
+        assertFalse(page.configurable.isModified())
+    }
+
+    fun testExecutableControlsAndApplyEnablement() {
+        val page = Page()
+        assertFalse(page.configurable.isModified())
+        page.choice("Fixed path").doClick()
+        assertTrue(page.configurable.isModified())
+        page.choice("PATH").doClick()
+        assertFalse(page.configurable.isModified())
+        page.path.text = "draft"
+        assertTrue(page.configurable.isModified())
+        page.path.text = ""
+        assertFalse(page.configurable.isModified())
+        page.path.text = "saved"
+        page.configurable.apply()
+        assertEquals("saved", settings.rocExecutablePath)
+        assertFalse(page.configurable.isModified())
+        page.choice("Fixed path").doClick()
+        page.path.text = "discard"
+        assertTrue(page.configurable.isModified())
+        page.configurable.reset()
+        assertFalse(page.configurable.isModified())
+        settings.update {
+            rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+            rocExecutablePath = "newer"
+        }
+        finishChecks()
+        assertTrue(page.choice("Downloaded Roc").isSelected)
+        assertEquals("newer", page.path.text)
+    }
+
+    fun testOutsideChoiceChangeDoesNotOverridePendingPageInstallSelection() {
+        val page = Page()
+        page.install()
+        settings.rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
+        finishChecks()
+        assertTrue(page.choice("Fixed path").isSelected)
+        assertFalse(page.configurable.isModified())
+        finishInstall()
+        assertTrue(page.choice("Downloaded Roc").isSelected)
+        assertTrue(page.configurable.isModified())
+        assertEquals(RocExecutableDiscovery.SETTINGS, settings.rocExecutableDiscovery)
+    }
+
+    private fun finishInstall() {
+        ApplicationManager.getApplication().messageBus.syncPublisher(RocInstallCommand.FINISHED)
+            .finished(checkNotNull(request), true)
+        finishChecks()
+    }
+
     private fun executable(tag: String) = myFixture.tempDirFixture.createFile("$tag.exe").toNioPath().also {
         if (!Files.isExecutable(it)) assertTrue(it.toFile().setExecutable(true))
     }
@@ -293,6 +449,8 @@ class RocSettingsPageTest : BasePlatformTestCase() {
         init {
             disposeOnTearDown(Disposable { configurable.disposeUIResources() })
         }
+        val path get() = UIUtil.findComponentsOfType(component, TextFieldWithBrowseButton::class.java).single().textField
+        val lsp get() = UIUtil.findComponentsOfType(component, JCheckBox::class.java).single { it.text == "LSP enabled" }
         fun has(text: String) = UIUtil.findComponentsOfType(component, JLabel::class.java).any { it.text?.contains(text) == true }
         fun choice(text: String) = UIUtil.findComponentsOfType(component, JRadioButton::class.java).single { it.text == text }
         fun install() = UIUtil.findComponentsOfType(component, JButton::class.java).single { it.text == "Install or Update Roc" }.doClick()

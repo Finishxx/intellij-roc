@@ -15,6 +15,10 @@ import org.roc.community.roc.install.DownloadedRoc
 import org.roc.community.roc.install.RocInstaller
 import org.roc.community.roc.install.usableDownloadedRoc
 import org.roc.community.roc.lsp.scheduleRocServerUpdate
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.InvalidPathException
+import java.nio.file.Path
 
 @Service(Service.Level.PROJECT)
 @State(name = "RocSettings", storages = [(Storage("roc.xml"))])
@@ -22,6 +26,8 @@ class RocSettings internal constructor(
     internal val project: Project,
     private val downloadedRoc: () -> DownloadedRoc?,
     private val findOnPath: () -> String?,
+    private val isExecutableFile: (Path) -> Boolean = { Files.isRegularFile(it) && Files.isExecutable(it) },
+    private val projectBasePath: () -> String? = { project.basePath },
 ) : PersistentStateComponentWithModificationTracker<RocSettingsState> {
 
     constructor(project: Project) : this(
@@ -55,17 +61,40 @@ class RocSettings internal constructor(
 
     internal fun resolveRocExecutable(selection: RocSettingsState): String = when (selection.rocExecutableDiscovery) {
         RocExecutableDiscovery.DOWNLOADED ->
-            (usableDownloadedRoc() ?: error(message("roc.executable.downloaded.missing"))).executable.toString()
-        RocExecutableDiscovery.PATH -> findOnPath() ?: error("roc not found on PATH")
+            (usableDownloadedRoc() ?: throw RocNotFound(message("roc.executable.downloaded.missing"))).executable.toString()
+        RocExecutableDiscovery.PATH -> findOnPath() ?: throw RocNotFound("roc not found on PATH")
         RocExecutableDiscovery.SETTINGS -> {
-            check(TrustedProjects.isProjectTrusted(project)) { message("roc.executable.fixed.untrusted") }
-            selection.rocExecutablePath ?: error("Roc executable path is not configured")
+            if (!TrustedProjects.isProjectTrusted(project)) throw RocFixedPathUntrusted()
+            resolveFixedPath(selection.rocExecutablePath.orEmpty())
+        }
+    }
+
+    private fun resolveFixedPath(value: String): String {
+        if (value.isBlank()) throw RocInvalidFixedPath(value)
+        try {
+            val home = System.getProperty("user.home")
+            val path = Path.of(when {
+                value == "~" -> home
+                value.startsWith("~/") || value.startsWith("~\\") -> home + File.separator + value.drop(2)
+                value.startsWith("\${userHome}") -> home + value.removePrefix("\${userHome}")
+                else -> value
+            })
+            val absolute = if (path.isAbsolute) path else {
+                val base = projectBasePath() ?: throw RocInvalidFixedPath(value)
+                Path.of(base).resolve(path)
+            }
+            if (!absolute.isAbsolute || !isExecutableFile(absolute)) throw RocInvalidFixedPath(value)
+            return absolute.toString()
+        } catch (_: InvalidPathException) {
+            throw RocInvalidFixedPath(value)
+        } catch (_: SecurityException) {
+            throw RocInvalidFixedPath(value)
         }
     }
 
     internal fun usableDownloadedRoc(): DownloadedRoc? = usableDownloadedRoc(downloadedRoc) { e ->
         Logger.getInstance(RocSettings::class.java).debug("Could not use the downloaded Roc.", e)
-        error(message("roc.executable.downloaded.unusable"))
+        throw RocNotFound(message("roc.executable.downloaded.unusable"))
     }
 
     override fun noStateLoaded() = loadState(RocSettingsState())
@@ -98,3 +127,10 @@ class RocSettings internal constructor(
         val CHANGED = Topic.create("Saved Roc settings changed", Runnable::class.java, Topic.BroadcastDirection.NONE)
     }
 }
+
+internal sealed class RocExecutableFailure(reason: String) : IllegalStateException(reason)
+internal class RocNotFound(reason: String) : RocExecutableFailure(reason)
+internal class RocInvalidFixedPath(path: String) : RocExecutableFailure(
+    if (path.isBlank()) message("roc.executable.fixed.blank") else message("roc.executable.fixed.invalid", path)
+)
+internal class RocFixedPathUntrusted : RocExecutableFailure(message("roc.executable.fixed.untrusted"))

@@ -249,7 +249,7 @@ class RocFormatOnSaveTest : BasePlatformTestCase() {
         settings.rocExecutablePath = missing.path
         save()
         assertSaved("f=2")
-        assertError("Cannot run program")
+        assertError("Fixed path does not name an executable file: ${missing.path}")
     }
 
     fun testTimeoutReportsOneError() {

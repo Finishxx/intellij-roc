@@ -18,6 +18,7 @@ internal class RocSettingsInfo(
     lifetime: Disposable,
     private val executor: Executor,
     private val readVersion: (String) -> String?,
+    savedExecutableChanged: () -> Unit,
     selectDownloaded: () -> Unit,
 ) {
     val inUse = plainLabel()
@@ -31,7 +32,10 @@ internal class RocSettingsInfo(
 
     init {
         Disposer.register(lifetime, Disposable { closed = true })
-        settings.project.messageBus.connect(lifetime).subscribe(RocSettings.CHANGED, Runnable(::refresh))
+        settings.project.messageBus.connect(lifetime).subscribe(RocSettings.CHANGED, Runnable {
+            onUi(savedExecutableChanged)
+            refresh()
+        })
         val connection = app.messageBus.connect(lifetime)
         connection.subscribe(TrustedProjectsListener.TOPIC, object : TrustedProjectsListener {
             override fun onProjectTrusted(project: Project) {
