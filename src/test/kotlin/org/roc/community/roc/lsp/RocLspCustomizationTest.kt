@@ -27,6 +27,19 @@ class RocLspCustomizationTest : BasePlatformTestCase() {
         assertFalse(support.shouldAskServerForSemanticTokens(files.createFileFromText("test.txt", PlainTextFileType.INSTANCE, "")))
     }
 
+    fun testServerRenameAndDocumentHighlightsOnlyForRocFiles() {
+        val files = PsiFileFactory.getInstance(project)
+        val roc = files.createFileFromText("test.roc", RocFileType, "name = 1")
+        val text = files.createFileFromText("test.txt", PlainTextFileType.INSTANCE, "name = 1")
+        val rename = RocLspCustomization.renameCustomizer
+        val highlights = RocLspCustomization.documentHighlightsCustomizer
+
+        assertTrue(rename.shouldRunRename(roc))
+        assertFalse(rename.shouldRunRename(text))
+        assertTrue(highlights.shouldAskServerForDocumentHighlights(roc))
+        assertFalse(highlights.shouldAskServerForDocumentHighlights(text))
+    }
+
     fun testSemanticTokenColors() {
         val support = RocLspCustomization.semanticTokensCustomizer
         val mappings = listOf(

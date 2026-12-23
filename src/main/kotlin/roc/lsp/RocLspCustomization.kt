@@ -7,7 +7,9 @@ import com.intellij.openapi.util.text.StringUtilRt
 import com.intellij.platform.lsp.api.customization.LspCompletionSupport
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
+import com.intellij.platform.lsp.api.customization.LspDocumentHighlightsSupport
 import com.intellij.platform.lsp.api.customization.LspFormattingDisabled
+import com.intellij.platform.lsp.api.customization.LspRenameSupport
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensSupport
 import com.intellij.psi.PsiFile
 import com.intellij.xml.util.XmlStringUtil
@@ -20,6 +22,14 @@ import org.roc.community.roc.colors.RocColor
 
 internal object RocLspCustomization : LspCustomization() {
     override val formattingCustomizer = LspFormattingDisabled
+
+    override val renameCustomizer: LspRenameSupport = object : LspRenameSupport() {
+        override fun shouldRunRename(psiFile: PsiFile): Boolean = psiFile.language == RocLanguage
+    }
+
+    override val documentHighlightsCustomizer: LspDocumentHighlightsSupport = object : LspDocumentHighlightsSupport() {
+        override fun shouldAskServerForDocumentHighlights(psiFile: PsiFile): Boolean = psiFile.language == RocLanguage
+    }
 
     override val semanticTokensCustomizer: LspSemanticTokensSupport = object : LspSemanticTokensSupport() {
         override fun shouldAskServerForSemanticTokens(psiFile: PsiFile): Boolean = psiFile.language == RocLanguage
