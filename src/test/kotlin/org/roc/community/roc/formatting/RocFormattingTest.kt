@@ -12,6 +12,7 @@ import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
@@ -35,7 +36,9 @@ import org.roc.community.roc.lsp.RocServerDescriptor
 import org.roc.community.roc.settings.RocExecutableDiscovery
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.PrintStream
 import java.time.Duration
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermission
@@ -48,6 +51,7 @@ import java.util.function.Consumer
 @RunWith(JUnit38AssumeSupportRunner::class)
 class RocFormattingTest : BasePlatformTestCase() {
     private val errors = CopyOnWriteArrayList<String>()
+    private lateinit var platformNotifications: FormattingNotificationService
     private val settings get() = project.service<RocSettings>()
     private val document get() = myFixture.editor.document
     private val context get() = FormattingContext.create(myFixture.file, CodeStyle.getSettings(myFixture.file))
@@ -64,6 +68,7 @@ class RocFormattingTest : BasePlatformTestCase() {
         })
         settings.lspEnabled = false
         settings.rocExecutableDiscovery = RocExecutableDiscovery.SETTINGS
+        platformNotifications = FormattingNotificationService.getInstance(project)
         project.replaceService(FormattingNotificationService::class.java, object : FormattingNotificationService {
             override fun reportError(groupId: String, displayId: String?, title: String, message: String, vararg actions: AnAction) {
                 errors.add(message)
@@ -101,6 +106,38 @@ class RocFormattingTest : BasePlatformTestCase() {
         assertFalse(Files.isExecutable(executable))
     }
     fun testNonzeroExitWithOutput() = fails("code 7") { script("printf 'f = 1'\nexit 7") }
+    fun testNotificationEscapesFormatterError() {
+        configure()
+        script("printf '%s' '<b>x</b> & \"q\"' >&2\nexit 7")
+        RocFormattingService(ROC_FORMAT_TIMEOUT, headless = false)
+            .formatDocument(document, listOf(myFixture.file.textRange), context, false, false)
+        assertEquals("f=1", document.text)
+        assertEquals(
+            listOf("Could not format Roc code: roc fmt exited with code 7. &lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;"),
+            errors,
+        )
+    }
+
+    fun testHeadlessFormatterReportsRawError() {
+        assertTrue(ApplicationManager.getApplication().isHeadlessEnvironment)
+        configure()
+        script("printf '%s' '<x> &' >&2\nexit 7")
+        project.replaceService(FormattingNotificationService::class.java, platformNotifications, testRootDisposable)
+        val output = ByteArrayOutputStream()
+        val previous = System.err
+        PrintStream(output, true, Charsets.UTF_8).use {
+            try {
+                System.setErr(it)
+                reformat()
+            } finally {
+                System.setErr(previous)
+            }
+        }
+        val text = output.toString(Charsets.UTF_8)
+        assertTrue(text, text.contains("Could not format Roc code: roc fmt exited with code 7. <x> &"))
+        assertFalse(text, text.contains("&lt;x&gt; &amp;"))
+    }
+
     fun testFormatterDoesNotFallBackToPath() = fails("No downloaded Roc is installed.") {
         val isolated = RocSettings(project, downloadedRoc = { null }, findOnPath = { error("Unexpected PATH lookup") })
         isolated.loadState(RocSettingsState().apply {

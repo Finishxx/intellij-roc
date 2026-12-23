@@ -185,6 +185,18 @@ class RocFormatOnSaveTest : BasePlatformTestCase() {
         assertError("code 7")
     }
 
+    fun testNotificationEscapesFormatterError() {
+        replaceSaveAction(RocFormatOnSave(ROC_FORMAT_TIMEOUT, headless = false))
+        configureFile()
+        executable("printf '%s' '<b>x</b> & \"q\"' >&2\nexit 7")
+        save()
+        assertSaved("f=2")
+        assertEquals(
+            listOf("Could not format Roc code: roc fmt exited with code 7. &lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;"),
+            errors,
+        )
+    }
+
     fun testOtherExitReportsOneErrorAfterAnotherSaveActionEditsDocument() {
         configureFile()
         val target = document

@@ -10,11 +10,14 @@ import com.intellij.execution.configurations.RunnerSettings
 import com.intellij.execution.configurations.RuntimeConfigurationError
 import com.intellij.execution.executors.DefaultRunExecutor
 import com.intellij.execution.process.CapturingProcessAdapter
+import com.intellij.execution.process.ProcessNotCreatedException
 import com.intellij.execution.process.ProcessOutput
 import com.intellij.execution.runners.ExecutionEnvironment
 import com.intellij.execution.runners.ExecutionEnvironmentBuilder
 import com.intellij.execution.runners.ProgramRunner
 import com.intellij.ide.trustedProjects.TrustedProjects
+import com.intellij.notification.Notification
+import com.intellij.notification.Notifications
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.actionSystem.ActionPlaces
@@ -30,6 +33,7 @@ import com.intellij.openapi.util.registry.Registry
 import com.intellij.psi.PsiFile
 import com.intellij.testFramework.ExtensionTestUtil
 import com.intellij.testFramework.JUnit38AssumeSupportRunner
+import com.intellij.testFramework.LoggedErrorProcessor
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
@@ -41,10 +45,13 @@ import org.roc.community.roc.settings.RocExecutableDiscovery
 import org.roc.community.roc.settings.RocSettings
 import org.roc.community.roc.settings.RocSettingsState
 import org.roc.community.roc.settings.withControlledRocPath
+import java.nio.file.Files
 import java.nio.file.Path
 
 @RunWith(JUnit38AssumeSupportRunner::class)
 class RocRunConfigurationTest : BasePlatformTestCase() {
+    private val notificationText = """<b>x</b> & "q""""
+    private val escapedNotificationText = "&lt;b&gt;x&lt;/b&gt; &amp; &quot;q&quot;"
     private val settings get() = project.service<RocSettings>()
     private val executor get() = DefaultRunExecutor.getRunExecutorInstance()
     private val factory get() =
@@ -315,6 +322,17 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
         }
     }
 
+    fun testResolverErrorEscapesInsertedText() {
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
+        val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = { error(notificationText) })
+        isolatedSettings.loadState(RocSettingsState().apply { lspEnabled = false })
+        project.replaceService(RocSettings::class.java, isolatedSettings, testRootDisposable)
+
+        assertEquals("Could not start Roc: $escapedNotificationText", expectExecutionFailure {
+            state(configuration).createCommandLine()
+        })
+    }
+
     fun testRunUsesDefaultPathLookup() {
         val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
         settings.rocExecutableDiscovery = RocExecutableDiscovery.PATH
@@ -348,6 +366,121 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
         assertEquals("The file is not a Roc file: ${configuration.filePath}", expectExecutionFailure {
             state(configuration).createCommandLine()
         })
+    }
+
+    fun testInvalidWorkingDirectoryErrorEscapesInsertedText() {
+        val configuration = manualConfiguration().apply { workingDirectory = "$notificationText\u0000" }
+        assertEquals(
+            "The Roc working directory does not exist or is not a directory: $escapedNotificationText\u0000",
+            expectExecutionFailure { state(configuration).createCommandLine() },
+        )
+    }
+
+    fun testInvalidFilePathErrorEscapesInsertedText() {
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1")).apply {
+            filePath = "$notificationText\u0000"
+        }
+        assertEquals(
+            "The Roc file does not exist or is not a regular file: $escapedNotificationText\u0000",
+            expectExecutionFailure { state(configuration).createCommandLine() },
+        )
+    }
+
+    fun testMissingWorkingDirectoryErrorEscapesInsertedText() {
+        assumeTrue(SystemInfoRt.isUnix)
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1")).apply {
+            workingDirectory = notificationText
+        }
+        assertEquals(
+            "The Roc working directory does not exist or is not a directory: $escapedNotificationText",
+            expectExecutionFailure { state(configuration).createCommandLine() },
+        )
+    }
+
+    fun testMissingFileErrorEscapesInsertedText() {
+        assumeTrue(SystemInfoRt.isUnix)
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1")).apply {
+            filePath = notificationText
+        }
+        assertEquals(
+            "The Roc file does not exist or is not a regular file: $escapedNotificationText",
+            expectExecutionFailure { state(configuration).createCommandLine() },
+        )
+    }
+
+    fun testNonRocFileErrorEscapesInsertedText() {
+        assumeTrue(SystemInfoRt.isUnix)
+        val file = myFixture.addFileToProject("$notificationText.txt", "not Roc")
+        val configuration = configurationFor(file).apply {
+            workingDirectory = file.virtualFile.parent.parent.path
+            filePath = "$notificationText.txt"
+        }
+        assertEquals(
+            "The file is not a Roc file: $escapedNotificationText.txt",
+            expectExecutionFailure { state(configuration).createCommandLine() },
+        )
+    }
+
+    fun testProcessStartErrorEscapesInsertedText() {
+        assumeTrue(SystemInfoRt.isUnix)
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
+        settings.rocExecutablePath = "$notificationText/roc"
+        val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
+
+        val failure = org.junit.Assert.assertThrows(ProcessNotCreatedException::class.java) {
+            state(configuration).execute(executor, environment.runner)
+        }
+        assertTrue(failure.message, failure.message.orEmpty().contains("$escapedNotificationText/roc"))
+    }
+
+    fun testProcessStartErrorEscapesRemovedWorkingDirectory() {
+        assumeTrue(SystemInfoRt.isUnix)
+        val file = myFixture.addFileToProject("main.roc", "f = 1")
+        val directory = Path.of(myFixture.tempDirFixture.tempDirPath, notificationText)
+        Files.createDirectories(directory)
+        val configuration = configurationFor(file).apply { workingDirectory = directory.toString() }
+        val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = {
+            Files.delete(directory)
+            "unused-roc"
+        })
+        isolatedSettings.loadState(RocSettingsState().apply { lspEnabled = false })
+        project.replaceService(RocSettings::class.java, isolatedSettings, testRootDisposable)
+        val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
+
+        val failure = expectExecutionFailure { state(configuration).execute(executor, environment.runner) }.orEmpty()
+        assertTrue(failure, failure.contains(escapedNotificationText))
+    }
+
+    fun testRunFailureNotificationEscapesInsertedText() {
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
+        configuration.name = "Failed Roc run"
+        val resolverFailure = IllegalStateException(notificationText)
+        val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = { throw resolverFailure })
+        isolatedSettings.loadState(RocSettingsState().apply { lspEnabled = false })
+        project.replaceService(RocSettings::class.java, isolatedSettings, testRootDisposable)
+        val received = mutableListOf<Notification>()
+        project.messageBus.connect(testRootDisposable).subscribe(Notifications.TOPIC, object : Notifications {
+            override fun notify(notification: Notification) {
+                if (notification.groupId == "Execution") received.add(notification)
+            }
+        })
+
+        val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
+        LoggedErrorProcessor.executeWith<RuntimeException>(object : LoggedErrorProcessor() {
+            override fun processError(category: String, message: String, details: Array<String>, t: Throwable?) =
+                if (t is ExecutionException && t.cause === resolverFailure) Action.NONE
+                else super.processError(category, message, details, t)
+        }) {
+            environment.runner.execute(environment)
+            PlatformTestUtil.waitWithEventsDispatching("Roc did not report the run failure", { received.isNotEmpty() }, 10)
+        }
+        val notification = received.single()
+        try {
+            assertTrue(notification.title, notification.title.contains(configuration.name))
+            assertEquals("Could not start Roc: $escapedNotificationText", notification.content)
+        } finally {
+            notification.expire()
+        }
     }
 
     fun testPersistenceRoundTrip() {

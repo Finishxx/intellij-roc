@@ -3,6 +3,7 @@ package org.roc.community.roc.formatting
 import com.intellij.codeInsight.actions.onSave.FormatOnSaveOptions
 import com.intellij.formatting.service.FormattingNotificationService
 import com.intellij.ide.actionsOnSave.impl.ActionsOnSaveFileDocumentManagerListener.DocumentUpdatingActionOnSave
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.application.writeIntentReadAction
@@ -30,6 +31,7 @@ import java.time.Duration
 
 class RocFormatOnSave internal constructor(
     internal val timeout: Duration,
+    private val headless: Boolean = ApplicationManager.getApplication().isHeadlessEnvironment,
     private val resolveExecutable: (RocSettings) -> String = RocSettings::resolveRocExecutable,
 ) : DocumentUpdatingActionOnSave() {
     constructor() : this(ROC_FORMAT_TIMEOUT)
@@ -75,7 +77,7 @@ class RocFormatOnSave internal constructor(
                         FormattingNotificationService.getInstance(project).reportError(
                             ROC_FORMAT_NOTIFICATION_GROUP,
                             presentableName,
-                            RocMessageBundle.message("roc.format.failed", e.message ?: e.javaClass.simpleName),
+                            formatterError(e, headless),
                         )
                     }
                 }

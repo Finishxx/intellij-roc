@@ -5,12 +5,14 @@ import com.intellij.formatting.FormattingContext
 import com.intellij.formatting.service.AsyncDocumentFormattingService
 import com.intellij.formatting.service.AsyncFormattingRequest
 import com.intellij.formatting.service.FormattingService.Feature
+import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Document
 import com.intellij.openapi.editor.ex.DocumentEx
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.util.TextRange
+import com.intellij.openapi.util.text.StringUtil.escapeXmlEntities
 import com.intellij.openapi.util.text.StringUtilRt
 import com.intellij.psi.PsiDocumentManager
 import com.intellij.psi.PsiFile
@@ -22,11 +24,18 @@ import java.util.concurrent.CancellationException
 
 internal const val ROC_FORMAT_NOTIFICATION_GROUP = "Roc Formatter"
 
+// The platform sends this message to standard error in headless mode and to a notification in the IDE.
+internal fun formatterError(error: Throwable, headless: Boolean): String {
+    val detail = error.message ?: error.javaClass.simpleName
+    return RocMessageBundle.message("roc.format.failed", if (headless) detail else escapeXmlEntities(detail))
+}
+
 internal fun canFormatRoc(file: PsiFile): Boolean =
     RocFileUtil.isRocFile(file.viewProvider.virtualFile) && CodeStyle.isFormattingEnabled(file)
 
 class RocFormattingService internal constructor(
     private val processTimeout: Duration,
+    private val headless: Boolean = ApplicationManager.getApplication().isHeadlessEnvironment,
     private val resolveExecutable: (RocSettings) -> String = RocSettings::resolveRocExecutable,
 ) : AsyncDocumentFormattingService() {
     constructor() : this(ROC_FORMAT_TIMEOUT)
@@ -91,7 +100,7 @@ class RocFormattingService internal constructor(
                         Thread.currentThread().interrupt()
                     } catch (e: Throwable) {
                         if (!completed && !cancelled) {
-                            fail(RocMessageBundle.message("roc.format.failed", e.message ?: e.javaClass.simpleName))
+                            fail(formatterError(e, headless))
                         }
                         if (e !is Exception) throw e
                     } finally {
