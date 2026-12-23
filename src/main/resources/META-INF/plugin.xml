@@ -8,6 +8,7 @@
 
     <description><![CDATA[
         <p>Support for the <a href="https://www.roc-lang.org">Roc</a> programming language. Code intelligence comes from the language server in the <code>roc</code> compiler.</p>
+        <p>This is a community plugin. It is not an official product of the Roc team.</p>
         <ul>
             <li>Syntax highlighting and semantic highlighting</li>
             <li>Errors and warnings, code completion and quick documentation</li>
