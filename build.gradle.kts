@@ -1,3 +1,4 @@
+import org.jetbrains.changelog.Changelog
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateLexerTask
 import org.jetbrains.intellij.platform.gradle.tasks.GenerateParserTask
@@ -7,6 +8,22 @@ plugins {
     id("org.jetbrains.changelog")
     id("org.jetbrains.intellij.platform")
     id("org.jetbrains.intellij.platform.grammarkit")
+}
+
+intellijPlatform {
+    pluginConfiguration {
+        changeNotes = provider {
+            changelog.renderItem(
+                changelog.get(version.get()).withHeader(false).withEmptySections(false),
+                Changelog.OutputType.HTML,
+            )
+        }
+    }
+    signing {
+        certificateChainFile = layout.projectDirectory.file(providers.environmentVariable("CERTIFICATE_CHAIN_FILE"))
+        privateKeyFile = layout.projectDirectory.file(providers.environmentVariable("PRIVATE_KEY_FILE"))
+        password = providers.environmentVariable("PRIVATE_KEY_PASSWORD")
+    }
 }
 
 val generatedSources = layout.projectDirectory.dir("src/main/gen")

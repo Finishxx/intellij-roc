@@ -1,13 +1,25 @@
 <idea-plugin>
     <id>org.roc.community.intellij-roc</id>
 
-    <name>Roc</name>
+    <name>Roc Community</name>
 
     <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
     <vendor url="https://github.com/Finishxx/intellij-roc">Roc Community</vendor>
 
     <description><![CDATA[
-        Adds support for the Roc programming language in IntelliJ IDEA.
+        <p>Support for the <a href="https://www.roc-lang.org">Roc</a> programming language. Code intelligence comes from the language server in the <code>roc</code> compiler.</p>
+        <ul>
+            <li>Syntax highlighting and semantic highlighting</li>
+            <li>Errors and warnings, code completion and quick documentation</li>
+            <li>Go to definition, find usages, rename and structure view</li>
+            <li>Inlay hints and intention actions</li>
+            <li>Formatting with <code>roc fmt</code></li>
+            <li>Run configurations for <code>roc run</code>, <code>roc test</code>, <code>roc check</code> and <code>roc build</code></li>
+            <li>Roc code blocks in Markdown files</li>
+            <li>Download of official Roc releases</li>
+        </ul>
+        <p><b>Requirements:</b> an IDE with support for the Language Server Protocol (LSP), version 2026.1 or later. Android Studio and open-source builds of IntelliJ IDEA do not have this support.</p>
+        <p><b>Network use:</b> the plugin downloads Roc from GitHub only when you ask for it. If you installed Roc with the plugin, the plugin checks GitHub for a new release once a week. You can turn off this check in <b>Settings | Tools | Roc</b>.</p>
         ]]></description>
 
     <depends>com.intellij.modules.lsp</depends>
