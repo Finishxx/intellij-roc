@@ -8,6 +8,7 @@ import com.intellij.platform.lsp.api.customization.LspCompletionSupport
 import com.intellij.platform.lsp.api.customization.LspCustomization
 import com.intellij.platform.lsp.api.customization.LspDiagnosticsSupport
 import com.intellij.platform.lsp.api.customization.LspDocumentHighlightsSupport
+import com.intellij.platform.lsp.api.customization.LspFoldingRangeDisabled
 import com.intellij.platform.lsp.api.customization.LspFormattingDisabled
 import com.intellij.platform.lsp.api.customization.LspRenameSupport
 import com.intellij.platform.lsp.api.customization.LspSemanticTokensSupport
@@ -22,6 +23,7 @@ import org.roc.community.roc.colors.RocColor
 
 internal object RocLspCustomization : LspCustomization() {
     override val formattingCustomizer = LspFormattingDisabled
+    override val foldingRangeCustomizer = LspFoldingRangeDisabled
 
     override val renameCustomizer: LspRenameSupport = object : LspRenameSupport() {
         override fun shouldRunRename(psiFile: PsiFile): Boolean = psiFile.language == RocLanguage

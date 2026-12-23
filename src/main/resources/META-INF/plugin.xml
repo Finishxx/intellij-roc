@@ -52,6 +52,7 @@
 
         <lang.commenter language="Roc" implementationClass="org.roc.community.roc.editing.RocCommenter"/>
         <lang.braceMatcher language="Roc" implementationClass="org.roc.community.roc.editing.RocBraceMatcher"/>
+        <lang.foldingBuilder language="Roc" implementationClass="org.roc.community.roc.editing.RocFoldingBuilder"/>
     </extensions>
 
 </idea-plugin>
