@@ -52,9 +52,18 @@
         <actionOnSave implementation="org.roc.community.roc.formatting.RocFormatOnSave"/>
         <lang.formatter.restriction implementation="org.roc.community.roc.formatting.RocFormattingRestriction"/>
 
+        <configurationType implementation="org.roc.community.roc.run.RocRunConfigurationType"/>
+        <runConfigurationProducer implementation="org.roc.community.roc.run.RocRunConfigurationProducer"/>
+
         <lang.commenter language="Roc" implementationClass="org.roc.community.roc.editing.RocCommenter"/>
         <lang.braceMatcher language="Roc" implementationClass="org.roc.community.roc.editing.RocBraceMatcher"/>
         <lang.foldingBuilder language="Roc" implementationClass="org.roc.community.roc.editing.RocFoldingBuilder"/>
     </extensions>
+
+    <actions>
+        <action id="Roc.TestFile" class="org.roc.community.roc.run.RocTestFileAction">
+            <add-to-group group-id="RunContextPopupGroup" anchor="last"/>
+        </action>
+    </actions>
 
 </idea-plugin>
