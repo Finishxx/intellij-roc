@@ -13,6 +13,7 @@ import com.intellij.platform.lsp.api.lsWidget.LspServerWidgetItem
 import com.intellij.util.execution.ParametersListUtil
 import org.roc.community.roc.settings.RocServerDebugFlag
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.RocSettingsState
 import org.roc.community.roc.util.RocFileUtil
 
 class RocLspServerSupportProvider : LspServerSupportProvider {
@@ -32,7 +33,12 @@ class RocLspServerSupportProvider : LspServerSupportProvider {
     ): LspServerWidgetItem = RocServerWidgetItem(lspServer, currentFile)
 }
 
-internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescriptor(project, "Roc") {
+internal class RocServerDescriptor(
+    project: Project,
+    private val readVersion: (String) -> String?,
+) : ProjectWideLspServerDescriptor(project, "Roc") {
+    constructor(project: Project) : this(project, ::readRocVersion)
+
     override val lspCustomization = RocLspCustomization
 
     private val settings: RocSettings
@@ -41,7 +47,8 @@ internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescr
     @Volatile
     internal var version: String? = null
         private set
-    private var probedExecutable: String? = null
+    // The platform calls createCommandLine on the same thread when it starts the process.
+    private val startingCommand = ThreadLocal<GeneralCommandLine>()
 
     override fun isSupportedFile(file: VirtualFile): Boolean = RocFileUtil.isRocFile(file)
 
@@ -50,11 +57,17 @@ internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescr
 
     override fun startServerProcess(): OSProcessHandler {
         checkCanStart()
-        val executable = settings.resolveRocExecutable()
-        probedExecutable = executable
-        version = readRocVersion(executable)
-        checkCanStart()
-        return super.startServerProcess()
+        val selection = settings.snapshot()
+        val command = createCommandLine(selection)
+        checkCurrent(selection)
+        version = readVersion(command.exePath)
+        checkCurrent(selection)
+        startingCommand.set(command)
+        try {
+            return super.startServerProcess()
+        } finally {
+            startingCommand.remove()
+        }
     }
 
     private fun checkCanStart() {
@@ -63,12 +76,17 @@ internal class RocServerDescriptor(project: Project) : ProjectWideLspServerDescr
         }
     }
 
-    override fun createCommandLine(): GeneralCommandLine {
-        val selection = settings.snapshot()
-        val executable = settings.resolveRocExecutable(selection)
-        if (executable != probedExecutable) version = null
+    private fun checkCurrent(selection: RocSettingsState) {
+        checkCanStart()
+        if (settings.snapshot() != selection) throw ExecutionException("The Roc settings changed during server startup.")
+    }
+
+    override fun createCommandLine(): GeneralCommandLine =
+        startingCommand.get() ?: createCommandLine(settings.snapshot())
+
+    private fun createCommandLine(selection: RocSettingsState): GeneralCommandLine {
         val args = ParametersListUtil.parse(selection.serverArguments, false, true)
         val flags = RocServerDebugFlag.entries.map { it.argument }.filter { it in selection.serverDebugFlags }
-        return GeneralCommandLine(listOf(executable) + args + flags)
+        return GeneralCommandLine(listOf(settings.resolveRocExecutable(selection)) + args + flags)
     }
 }

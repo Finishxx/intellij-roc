@@ -33,13 +33,15 @@ import com.intellij.testFramework.JUnit38AssumeSupportRunner
 import com.intellij.testFramework.PlatformTestUtil
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 import com.intellij.testFramework.fixtures.impl.TempDirTestFixtureImpl
-import com.intellij.util.EnvironmentUtil
-import kotlinx.coroutines.CompletableDeferred
+import com.intellij.testFramework.replaceService
 import org.jdom.Element
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import org.roc.community.roc.settings.RocExecutableDiscovery
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.RocSettingsState
+import org.roc.community.roc.settings.withControlledRocPath
+import java.nio.file.Path
 
 @RunWith(JUnit38AssumeSupportRunner::class)
 class RocRunConfigurationTest : BasePlatformTestCase() {
@@ -52,10 +54,11 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
 
     override fun setUp() {
         super.setUp()
-        val previousSettings = settings.snapshot()
+        val originalService = settings
+        val previousSettings = originalService.snapshot()
         val wasTrusted = TrustedProjects.isProjectTrusted(project)
         disposeOnTearDown(Disposable {
-            settings.loadState(previousSettings)
+            originalService.loadState(previousSettings)
             TrustedProjects.setProjectTrusted(project, wasTrusted)
         })
         settings.update {
@@ -287,16 +290,39 @@ class RocRunConfigurationTest : BasePlatformTestCase() {
 
     fun testMissingRocReportsResolverReason() {
         val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
-        val path = myFixture.tempDirFixture.findOrCreateDir("empty-path").path
-        val previousEnvironment = EnvironmentUtil.getEnvironmentMap()
-        EnvironmentUtil.setEnvironmentLoader(CompletableDeferred(previousEnvironment + ("PATH" to path)))
-        try {
-            settings.rocExecutableDiscovery = RocExecutableDiscovery.PATH
+        val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = { null })
+        isolatedSettings.loadState(RocSettingsState().apply { lspEnabled = false })
+        project.replaceService(RocSettings::class.java, isolatedSettings, testRootDisposable)
+        assertEquals("Could not start Roc: roc not found on PATH", expectExecutionFailure {
+            state(configuration).createCommandLine()
+        })
+    }
+
+    fun testRunDoesNotFallBackToPath() {
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
+        withControlledRocPath(Path.of(myFixture.tempDirFixture.tempDirPath, "run-path"), testRootDisposable) { path ->
+            val candidate = path.createExecutable()
+            val isolatedSettings = RocSettings(project, downloadedRoc = { null }, findOnPath = { candidate.toString() })
+            isolatedSettings.loadState(RocSettingsState().apply {
+                lspEnabled = false
+                rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+            })
+            project.replaceService(RocSettings::class.java, isolatedSettings, testRootDisposable)
+            val environment = ExecutionEnvironmentBuilder.create(executor, configuration).build()
+            assertEquals("Could not start Roc: No downloaded Roc is installed.", expectExecutionFailure {
+                configuration.getState(executor, environment).execute(executor, environment.runner)
+            })
+        }
+    }
+
+    fun testRunUsesDefaultPathLookup() {
+        val configuration = configurationFor(myFixture.addFileToProject("main.roc", "f = 1"))
+        settings.rocExecutableDiscovery = RocExecutableDiscovery.PATH
+        withControlledRocPath(Path.of(myFixture.tempDirFixture.tempDirPath, "empty-path"), testRootDisposable) { path ->
             assertEquals("Could not start Roc: roc not found on PATH", expectExecutionFailure {
                 state(configuration).createCommandLine()
             })
-        } finally {
-            EnvironmentUtil.setEnvironmentLoader(CompletableDeferred(previousEnvironment))
+            assertEquals(path.createExecutable().toString(), state(configuration).createCommandLine().exePath)
         }
     }
 

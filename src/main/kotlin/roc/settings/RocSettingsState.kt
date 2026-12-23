@@ -1,10 +1,19 @@
 package org.roc.community.roc.settings
 
 import com.intellij.openapi.components.BaseState
+import org.roc.community.roc.RocMessageBundle.message
 
 enum class RocExecutableDiscovery {
     PATH,
     SETTINGS,
+    DOWNLOADED;
+
+    internal val label: String
+        get() = message(when (this) {
+            PATH -> "settings.roc.executable.path"
+            SETTINGS -> "settings.roc.executable.fixed"
+            DOWNLOADED -> "settings.roc.executable.downloaded"
+        })
 }
 
 internal enum class RocServerDebugFlag(val argument: String) {

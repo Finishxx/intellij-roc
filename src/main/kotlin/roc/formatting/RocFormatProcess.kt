@@ -24,9 +24,9 @@ internal class RocFormatTaskFactory(val create: (() -> String) -> FutureTask<Str
     constructor() : this({ FutureTask(it) })
 }
 
-internal class RocFormatProcess(executable: () -> String, input: String, private val timeout: Duration) {
+internal class RocFormatProcess(private val executable: () -> String, input: String, private val timeout: Duration) {
     private val executor = AppExecutorUtil.getAppExecutorService()
-    private val worker = service<RocFormatTaskFactory>().create { format(executable(), input) }
+    private val worker = service<RocFormatTaskFactory>().create { format(input) }
 
     fun await(): String {
         executor.execute(worker)
@@ -45,7 +45,7 @@ internal class RocFormatProcess(executable: () -> String, input: String, private
         worker.cancel(true)
     }
 
-    private fun format(executable: String, input: String): String {
+    private fun format(input: String): String {
         // Java creates this directory with owner-only permissions on POSIX file systems.
         val directory = Files.createTempDirectory("roc-format-")
         val stdin = directory.resolve("in")
@@ -55,10 +55,11 @@ internal class RocFormatProcess(executable: () -> String, input: String, private
             Files.writeString(stdin, input)
             if (Thread.currentThread().isInterrupted) throw InterruptedException()
             // Regular files allow us to read Roc's output without waiting for its children.
-            val process = ProcessBuilder(executable, "fmt", "--stdin")
+            val process = ProcessBuilder()
                 .redirectInput(stdin.toFile())
                 .redirectOutput(stdout.toFile())
                 .redirectError(stderr.toFile())
+                .command(executable(), "fmt", "--stdin")
                 .start()
             val exit = try {
                 process.waitFor()

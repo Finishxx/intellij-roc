@@ -39,9 +39,12 @@ internal class RocInstaller(
 
     constructor() : this(null, RocReleaseClient()::downloadVerified)
 
-    fun install(release: RocRelease, platform: RocReleasePlatform): DownloadedRoc {
+    fun install(release: RocRelease, platform: RocReleasePlatform): DownloadedRoc = install { release to platform }
+
+    fun install(selectRelease: () -> Pair<RocRelease, RocReleasePlatform>): DownloadedRoc {
         if (!installing.compareAndSet(false, true)) throw RocReleaseFailure("A Roc install is already in progress.")
         try {
+            val (release, platform) = selectRelease()
             val tag = release.tag
             if (!safeTag.matches(tag)) throw RocReleaseFailure("The Roc release tag is not a safe folder name: $tag")
             checkCanceled()

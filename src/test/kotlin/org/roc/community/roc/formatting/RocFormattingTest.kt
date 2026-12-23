@@ -8,6 +8,7 @@ import com.intellij.formatting.service.AsyncDocumentFormattingService
 import com.intellij.formatting.service.AsyncFormattingRequest
 import com.intellij.formatting.service.FormattingNotificationService
 import com.intellij.formatting.service.structuredAsyncDocumentFormattingScope
+import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.IdeActions
@@ -33,6 +34,7 @@ import org.junit.runner.RunWith
 import org.roc.community.roc.lsp.RocServerDescriptor
 import org.roc.community.roc.settings.RocExecutableDiscovery
 import org.roc.community.roc.settings.RocSettings
+import org.roc.community.roc.settings.RocSettingsState
 import java.io.File
 import java.time.Duration
 import java.nio.file.Files
@@ -99,6 +101,27 @@ class RocFormattingTest : BasePlatformTestCase() {
         assertFalse(Files.isExecutable(executable))
     }
     fun testNonzeroExitWithOutput() = fails("code 7") { script("printf 'f = 1'\nexit 7") }
+    fun testFormatterDoesNotFallBackToPath() = fails("No downloaded Roc is installed.") {
+        val isolated = RocSettings(project, downloadedRoc = { null }, findOnPath = { error("Unexpected PATH lookup") })
+        isolated.loadState(RocSettingsState().apply {
+            lspEnabled = false
+            rocExecutableDiscovery = RocExecutableDiscovery.DOWNLOADED
+        })
+        project.replaceService(RocSettings::class.java, isolated, testRootDisposable)
+    }
+
+    fun testUntrustedFormatterDoesNotStartFixedPath() {
+        val trusted = TrustedProjects.isProjectTrusted(project)
+        try {
+            fails("Trust the project before using the fixed path.") {
+                script("printf 'unexpected'")
+                TrustedProjects.setProjectTrusted(project, false)
+            }
+        } finally {
+            TrustedProjects.setProjectTrusted(project, trusted)
+        }
+    }
+
     fun testEmptyOutputForFileWithText() = fails("returned no text") { script("cat >/dev/null") }
     fun testWhitespaceOutputForFileWithText() = fails("returned no text") { script("cat >/dev/null\nprintf ' \\n'") }
 

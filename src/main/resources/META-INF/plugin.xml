@@ -49,6 +49,7 @@
 
         <formattingService implementation="org.roc.community.roc.formatting.RocFormattingService"/>
         <notificationGroup id="Roc Formatter" displayType="BALLOON"/>
+        <notificationGroup id="Roc Installation" displayType="BALLOON"/>
         <actionOnSave implementation="org.roc.community.roc.formatting.RocFormatOnSave"/>
         <lang.formatter.restriction implementation="org.roc.community.roc.formatting.RocFormattingRestriction"/>
 
@@ -61,6 +62,9 @@
     </extensions>
 
     <actions>
+        <action id="Roc.InstallOrUpdate" class="org.roc.community.roc.install.RocInstallAction">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
         <action id="Roc.TestFile" class="org.roc.community.roc.run.RocTestFileAction">
             <add-to-group group-id="RunContextPopupGroup" anchor="last"/>
         </action>

@@ -38,9 +38,14 @@ Before you delete a release folder, stop Roc.
 In IntelliJ, close the projects that run Roc or close IntelliJ.
 If you run Roc from a terminal or another editor, stop Roc there too.
 
-If **Automatic** mode uses a downloaded release, an update changes which release it uses.
-An update does not change a **Fixed path** setting, which names a Roc executable.
-Check fixed paths before you delete a release folder.
+Choose a Roc executable under **Settings → Languages & Frameworks → Roc**.
+
+- **Downloaded Roc** uses the release installed by **Install or Update Roc**. An update changes the release this choice uses.
+- **PATH** searches the folders listed in the system variable `PATH`. The plugin uses this choice if the project has no saved choice.
+- **Fixed path** uses the path you enter. IntelliJ must trust the project before the plugin uses that path.
+
+Each choice uses only its own source.
+Check fixed paths and `PATH` before you delete old release folders.
 
 # Contributing
 
